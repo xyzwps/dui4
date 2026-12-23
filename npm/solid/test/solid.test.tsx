@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { For, Show, createRoot, createSignal, type Element as SolidElement } from "solid-js";
-import type { ButtonSpec, InputSpec, TreeOp } from "@nui/core/protocol";
+import type { ButtonSpec, InputSpec, TextSpec, TreeOp } from "@nui/core/protocol";
 import { setTheme } from "@nui/core/theme";
 import {
   createSolidRenderer,
@@ -82,6 +82,38 @@ test("首次挂载按先父后子输出 insert，按钮回调可触发", () => {
   expect(typeof spec.on_press).toBe("number");
   cap.callbacks.get(spec.on_press!)!();
   expect(pressed).toBe(1);
+
+  dispose();
+  inst.dispose();
+});
+
+test("文本默认换行，按钮内文本默认不换行且可显式覆盖", () => {
+  setTheme("dark");
+  const { cap, inst, dispose } = mountTree(() => (
+    <view direction="column">
+      <text>auto wrap</text>
+      <text wrap={false}>
+        no wrap
+      </text>
+      <button>button label</button>
+      <button>
+        <text>button text node</text>
+      </button>
+      <button>
+        <text wrap={true}>button wrap override</text>
+      </button>
+    </view>
+  ));
+
+  const textSpecs = cap.ops
+    .filter((o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "text")
+    .map((o) => (o.node as { type: "text"; spec: TextSpec }).spec);
+  const byContent = new Map(textSpecs.map((s) => [s.content, s]));
+  expect(byContent.get("auto wrap")?.wrap).toBe(true);
+  expect(byContent.get("no wrap")?.wrap).toBe(false);
+  expect(byContent.get("button label")?.wrap).toBe(false);
+  expect(byContent.get("button text node")?.wrap).toBe(false);
+  expect(byContent.get("button wrap override")?.wrap).toBe(true);
 
   dispose();
   inst.dispose();

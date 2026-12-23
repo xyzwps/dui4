@@ -291,7 +291,7 @@ impl Runtime {
         let focused = self.focus.focused();
         for node in ids {
             let l = self.tree.node(node).layout;
-            let Some((props, text, cursor, preedit, pcur, old_scroll)) = self
+            let Some((props, text, cursor, preedit, pcur, old_scroll_x, old_scroll_y)) = self
                 .inputs
                 .get(&node)
                 .map(|s| {
@@ -302,6 +302,7 @@ impl Runtime {
                         s.edit.preedit.clone(),
                         s.edit.preedit_cursor_byte(),
                         s.scroll_x,
+                        s.scroll_y,
                     )
                 })
             else {
@@ -310,10 +311,62 @@ impl Runtime {
             let ts = props.text_style(scale);
             let pad_l = props.padding.left * scale;
             let pad_r = props.padding.right * scale;
+            let pad_t = props.padding.top * scale;
+            let pad_b = props.padding.bottom * scale;
             let inner_w = (l.w - pad_l - pad_r).max(0.0);
+            let inner_h = (l.h - pad_t - pad_b).max(0.0);
             let text_x = l.x + pad_l;
-            let text_y = l.y + ((l.h - ts.line_height_px) * 0.5).max(0.0);
+            let margin = 2.0 * scale;
 
+            if props.wrap {
+                let display = if preedit.is_empty() {
+                    text.clone()
+                } else {
+                    let c = cursor.min(text.len());
+                    format!("{}{}{}", &text[..c], preedit, &text[c..])
+                };
+                let caret_index = if preedit.is_empty() {
+                    cursor
+                } else {
+                    (cursor + pcur).min(display.len())
+                };
+                let max_w = (inner_w > 0.0).then_some(inner_w);
+                let caret = self.painter.caret_pos(&display, &ts, max_w, caret_index);
+                let total_h = if display.is_empty() {
+                    ts.line_height_px
+                } else {
+                    self.painter.measure(&display, &ts, max_w)[1]
+                };
+                let mut scroll_y = old_scroll_y;
+                if total_h <= inner_h {
+                    scroll_y = 0.0;
+                } else {
+                    if caret[1] + ts.line_height_px > scroll_y + inner_h - margin {
+                        scroll_y = caret[1] + ts.line_height_px - inner_h + margin;
+                    }
+                    if caret[1] < scroll_y + margin {
+                        scroll_y = (caret[1] - margin).max(0.0);
+                    }
+                    scroll_y = scroll_y.clamp(0.0, (total_h - inner_h).max(0.0));
+                }
+                if let Some(state) = self.inputs.get_mut(&node) {
+                    state.scroll_x = 0.0;
+                    state.scroll_y = scroll_y;
+                    state.inner_w = inner_w;
+                    state.inner_h = inner_h;
+                }
+                if focused == Some(node) {
+                    ime = Some([
+                        text_x + caret[0],
+                        l.y + pad_t - scroll_y + caret[1],
+                        (2.0 * scale).max(1.0),
+                        ts.line_height_px,
+                    ]);
+                }
+                continue;
+            }
+
+            let text_y = l.y + ((l.h - ts.line_height_px) * 0.5).max(0.0);
             let text_w = if text.is_empty() {
                 0.0
             } else {
@@ -331,8 +384,7 @@ impl Runtime {
                 base_caret + self.painter.caret_x(&preedit, &ts, pcur)
             };
             let total_w = text_w + preedit_w;
-            let margin = 2.0 * scale;
-            let mut scroll = old_scroll;
+            let mut scroll = old_scroll_x;
             if total_w <= inner_w {
                 scroll = 0.0;
             } else {
@@ -346,6 +398,9 @@ impl Runtime {
             }
             if let Some(state) = self.inputs.get_mut(&node) {
                 state.scroll_x = scroll;
+                state.scroll_y = 0.0;
+                state.inner_w = inner_w;
+                state.inner_h = inner_h;
             }
             if focused == Some(node) {
                 ime = Some([
@@ -407,18 +462,26 @@ impl Runtime {
     }
 
     fn set_input_caret(&mut self, node: NodeId, pos: [f32; 2], extend: bool) -> bool {
-        let Some((l, _props, ts, pad_l, _pad_r)) = self.input_metrics(node) else {
+        let Some((l, props, ts, pad_l, _pad_r)) = self.input_metrics(node) else {
             return false;
         };
-        let Some((text, scroll_x)) = self
+        let Some((text, scroll_x, scroll_y, inner_w, wrap)) = self
             .inputs
             .get(&node)
-            .map(|s| (s.edit.text.clone(), s.scroll_x))
+            .map(|s| (s.edit.text.clone(), s.scroll_x, s.scroll_y, s.inner_w, s.props.wrap))
         else {
             return false;
         };
         let local_x = pos[0] - (l.x + pad_l) + scroll_x;
-        let idx = self.painter.hit_index(&text, &ts, local_x);
+        let idx = if wrap {
+            let pad_t = props.padding.top * self.scale;
+            let local_y = pos[1] - (l.y + pad_t) + scroll_y;
+            let max_w = (inner_w > 0.0).then_some(inner_w);
+            self.painter
+                .hit_index_xy(&text, &ts, max_w, local_x, local_y)
+        } else {
+            self.painter.hit_index(&text, &ts, local_x)
+        };
         let Some(state) = self.inputs.get_mut(&node) else {
             return false;
         };
@@ -617,6 +680,13 @@ impl Runtime {
     fn input_key(&mut self, node: NodeId, key: Key, mods: Modifiers) {
         let cb_change = self.inputs.get(&node).and_then(|s| s.props.on_change.clone());
         let cb_submit = self.inputs.get(&node).and_then(|s| s.props.on_submit.clone());
+        let wrap = self.inputs.get(&node).is_some_and(|s| s.props.wrap);
+        if wrap && matches!(key, Key::Up | Key::Down | Key::Home | Key::End) {
+            if self.move_input_multiline(node, key, mods.shift) {
+                self.mark_dirty();
+            }
+            return;
+        }
         let mut changed_text = false;
         let mut changed_ui = false;
         let mut submit = false;
@@ -633,7 +703,11 @@ impl Runtime {
                 Key::End | Key::Down => changed_ui = state.edit.move_end(mods.shift),
                 Key::Enter => {
                     changed_ui = state.edit.clear_preedit();
-                    submit = true;
+                    if state.props.wrap && !mods.ctrl {
+                        changed_text = state.edit.insert("\n");
+                    } else {
+                        submit = true;
+                    }
                 }
                 Key::Char(c) if mods.ctrl => match c.to_ascii_lowercase() {
                     'a' => changed_ui = state.edit.select_all(),
@@ -683,6 +757,42 @@ impl Runtime {
         if changed_text || changed_ui {
             self.mark_dirty();
         }
+    }
+
+    fn move_input_multiline(&mut self, node: NodeId, key: Key, extend: bool) -> bool {
+        let Some(state) = self.inputs.get(&node) else {
+            return false;
+        };
+        let ts = state.props.text_style(self.scale);
+        let text = state.edit.text.clone();
+        let cursor = state.edit.cursor;
+        let inner_w = state.inner_w;
+        let max_w = (inner_w > 0.0).then_some(inner_w);
+        let pos = self.painter.caret_pos(&text, &ts, max_w, cursor);
+        let idx = match key {
+            Key::Up => {
+                let y = (pos[1] - ts.line_height_px * 0.5).max(0.0);
+                self.painter.hit_index_xy(&text, &ts, max_w, pos[0], y)
+            }
+            Key::Down => {
+                let y = pos[1] + ts.line_height_px + 0.5;
+                self.painter.hit_index_xy(&text, &ts, max_w, pos[0], y)
+            }
+            Key::Home => self
+                .painter
+                .hit_index_xy(&text, &ts, max_w, 0.0, pos[1] + 1.0),
+            Key::End => self.painter.hit_index_xy(
+                &text,
+                &ts,
+                max_w,
+                inner_w.max(pos[0]) + 1.0,
+                pos[1] + 1.0,
+            ),
+            _ => return false,
+        };
+        self.inputs
+            .get_mut(&node)
+            .is_some_and(|s| s.edit.set_caret(idx, extend))
     }
 
     /// Printable text typed directly on the keyboard (non-IME path).
@@ -969,6 +1079,7 @@ impl Runtime {
                 line_height_px: p.line_h,
                 color,
                 max_width: None,
+                wrap: false,
             };
             for (i, line) in p.header.iter().enumerate() {
                 let key = painter.ensure(&line.text, &make_style(line.color), None);
@@ -1104,32 +1215,69 @@ fn build_input_draws(
         let ts = props.text_style(scale);
         let ph_ts = props.placeholder_style(scale);
         let pad_l = props.padding.left * scale;
+        let pad_top = props.padding.top * scale;
         let is_focused = focused == Some(node);
+        let max_w = if props.wrap && state.inner_w > 0.0 {
+            Some(state.inner_w)
+        } else {
+            None
+        };
 
         let text_key = if edit.text.is_empty() {
             None
         } else {
-            Some(painter.ensure(&edit.text, &ts, None))
+            Some(painter.ensure(&edit.text, &ts, max_w))
         };
         let placeholder_key =
             if edit.text.is_empty() && edit.preedit.is_empty() && !props.placeholder.is_empty() {
-                Some(painter.ensure(&props.placeholder, &ph_ts, None))
+                Some(painter.ensure(&props.placeholder, &ph_ts, max_w))
             } else {
                 None
             };
-        let base_x = painter.caret_x(&edit.text, &ts, edit.cursor);
         let mut preedit = None;
-        let mut caret_x = base_x;
-        if !edit.preedit.is_empty() {
-            let key = painter.ensure(&edit.preedit, &ts, None);
-            let pw = painter.measure(&edit.preedit, &ts, None)[0];
-            let px = base_x;
-            caret_x = base_x + painter.caret_x(&edit.preedit, &ts, edit.preedit_cursor_byte());
-            preedit = Some((key, px, pw));
+        let (caret_x, caret_y);
+        if props.wrap {
+            let base = painter.caret_pos(&edit.text, &ts, max_w, edit.cursor);
+            let mut caret = base;
+            if !edit.preedit.is_empty() {
+                let key = painter.ensure(&edit.preedit, &ts, None);
+                let pw = painter.measure(&edit.preedit, &ts, None)[0];
+                let pc = painter.caret_pos(
+                    &edit.preedit,
+                    &ts,
+                    None,
+                    edit.preedit_cursor_byte(),
+                );
+                caret = [base[0] + pc[0], base[1] + pc[1]];
+                preedit = Some((key, base[0], base[1], pw));
+            }
+            caret_x = caret[0];
+            caret_y = caret[1];
+        } else {
+            let base_x = painter.caret_x(&edit.text, &ts, edit.cursor);
+            let mut cx = base_x;
+            if !edit.preedit.is_empty() {
+                let key = painter.ensure(&edit.preedit, &ts, None);
+                let pw = painter.measure(&edit.preedit, &ts, None)[0];
+                cx = base_x + painter.caret_x(&edit.preedit, &ts, edit.preedit_cursor_byte());
+                preedit = Some((key, base_x, 0.0, pw));
+            }
+            caret_x = cx;
+            caret_y = 0.0;
         }
         let selection = if is_focused && edit.preedit.is_empty() {
             match edit.selection() {
-                Some((s, e)) => painter.selection_spans(&edit.text, &ts, s, e),
+                Some((s, e)) => {
+                    if props.wrap {
+                        painter.selection_rects(&edit.text, &ts, max_w, s, e)
+                    } else {
+                        painter
+                            .selection_spans(&edit.text, &ts, s, e)
+                            .into_iter()
+                            .map(|(x, w)| (x, 0.0, w))
+                            .collect()
+                    }
+                }
                 None => Vec::new(),
             }
         } else {
@@ -1139,15 +1287,18 @@ fn build_input_draws(
             node,
             InputDraw {
                 text_x: pad_l,
+                pad_top,
                 line_h: ts.line_height_px,
                 scale,
                 focused: is_focused,
+                wrap: props.wrap,
                 scroll_x: state.scroll_x,
+                scroll_y: state.scroll_y,
                 text_key,
                 placeholder_key,
                 preedit,
                 selection,
-                caret_x: Some(caret_x),
+                caret: Some((caret_x, caret_y)),
                 caret_color: props.caret_color,
                 selection_color: props.selection_color,
             },
@@ -1162,5 +1313,158 @@ fn collect_focusables(m: &MountedNode, out: &mut Vec<NodeId>) {
     }
     for c in &m.children {
         collect_focusables(c, out);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::element::{button, input, text, view, ViewProps};
+    use nui_layout::Length;
+
+    #[test]
+    fn button_label_defaults_to_nowrap() {
+        fn build(wrap: Option<bool>) -> Runtime {
+            Runtime::new(move || {
+                let mut label = text(
+                    "A very long button label that does not fit in 100 pixels",
+                    16.0,
+                    [255, 255, 255, 255],
+                );
+                if let Some(w) = wrap {
+                    label = label.wrap(w);
+                }
+                let btn = button(ButtonProps::default().width(Length::Px(100.0)), label);
+                view(ViewProps::column(), vec![btn])
+            })
+        }
+
+        fn nodes(rt: &Runtime) -> (NodeId, NodeId) {
+            let btn = rt.tree.node(rt.root.unwrap()).children[0];
+            let child = rt.tree.node(btn).children[0];
+            (btn, child)
+        }
+
+        let mut nowrap = build(None);
+        nowrap.set_viewport([400.0, 300.0]);
+        nowrap.sync();
+        let (btn, child) = nodes(&nowrap);
+        let ts = nowrap.tree.node(child).text.as_ref().unwrap().style.clone();
+        assert!(!ts.wrap);
+        let nowrap_h = nowrap.tree.node(btn).layout.h;
+
+        let mut wrapped = build(Some(true));
+        wrapped.set_viewport([400.0, 300.0]);
+        wrapped.sync();
+        let (btn, child) = nodes(&wrapped);
+        let ts = wrapped.tree.node(child).text.as_ref().unwrap().style.clone();
+        assert!(ts.wrap);
+        let btn_box = wrapped.tree.node(btn).layout;
+        let child_box = wrapped.tree.node(child).layout;
+        assert!(wrapped.tree.node(btn).layout.h > nowrap_h, "wrapped={btn_box:?} nowrap={nowrap_h}");
+        assert!(
+            child_box.x >= btn_box.x && child_box.x + child_box.w <= btn_box.x + btn_box.w + 0.5,
+            "btn={btn_box:?} child={child_box:?}"
+        );
+    }
+
+    #[test]
+    fn narrow_input_stays_single_line_and_scrolls_horizontally() {
+        let value = "a very long input value that is much wider than the field";
+        let mut rt = Runtime::new(move || {
+            input(
+                InputProps::default()
+                    .value(value)
+                    .placeholder("a very long placeholder that is much wider than the field")
+                    .width(Length::Px(100.0)),
+            )
+        });
+        rt.set_viewport([400.0, 300.0]);
+        rt.sync();
+        let node = rt.root.unwrap();
+        let state = rt.inputs.get(&node).unwrap();
+        assert!(state.scroll_x > 0.0, "scroll_x={}", state.scroll_x);
+        assert!(!state.props.text_style(rt.scale).wrap);
+        assert!(!state.props.placeholder_style(rt.scale).wrap);
+
+        let draws = build_input_draws(&mut rt.painter, &rt.inputs, Some(node), rt.scale);
+        let draw = draws.get(&node).unwrap();
+        let key = draw.text_key.as_ref().unwrap();
+        let image = rt.painter.image(key);
+        assert!((image.height as f32) <= draw.line_h * 1.5, "image={image:?} line_h={}", draw.line_h);
+        assert!((image.width as f32) > 100.0, "image={image:?}");
+    }
+
+    #[test]
+    fn wrapped_input_is_multiline_and_keeps_newlines() {
+        let changes = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let submits = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let c = Rc::clone(&changes);
+        let sub = Rc::clone(&submits);
+        let mut rt = Runtime::new(move || {
+            let c = Rc::clone(&c);
+            let sub = Rc::clone(&sub);
+            view(
+                ViewProps::column(),
+                vec![input(
+                    InputProps::default()
+                        .value("a long paragraph that should wrap across several lines in a narrow input")
+                        .width(Length::Px(160.0))
+                        .height(Length::Px(160.0))
+                        .wrap(true)
+                        .on_change(move |t| c.borrow_mut().push(t))
+                        .on_submit(move |t| sub.borrow_mut().push(t)),
+                )],
+            )
+        });
+        rt.set_viewport([400.0, 300.0]);
+        rt.sync();
+        let node = rt.tree.node(rt.root.unwrap()).children[0];
+        assert!(rt.focus_node(node));
+        rt.sync();
+
+        let draws = build_input_draws(&mut rt.painter, &rt.inputs, Some(node), rt.scale);
+        let draw = draws.get(&node).unwrap();
+        assert!(draw.wrap);
+        let image = rt.painter.image(draw.text_key.as_ref().unwrap());
+        assert!(
+            image.height as f32 > draw.line_h * 1.5,
+            "w={} h={} line_h={} inner_w={}",
+            image.width,
+            image.height,
+            draw.line_h,
+            rt.inputs.get(&node).unwrap().inner_w
+        );
+
+        rt.key_down(Key::Enter, Modifiers::default());
+        assert!(rt.inputs.get(&node).unwrap().edit.text.ends_with('\n'));
+        assert_eq!(changes.borrow().len(), 1);
+        assert!(submits.borrow().is_empty());
+
+        rt.key_down(Key::Enter, Modifiers { shift: false, ctrl: true });
+        assert_eq!(submits.borrow().len(), 1);
+        assert_eq!(changes.borrow().len(), 1);
+    }
+
+    #[test]
+    fn narrow_input_placeholder_stays_single_line() {
+        let placeholder = "a very long placeholder that is much wider than the field";
+        let mut rt = Runtime::new(move || {
+            input(
+                InputProps::default()
+                    .value("")
+                    .placeholder(placeholder)
+                    .width(Length::Px(100.0)),
+            )
+        });
+        rt.set_viewport([400.0, 300.0]);
+        rt.sync();
+        let node = rt.root.unwrap();
+        let draws = build_input_draws(&mut rt.painter, &rt.inputs, Some(node), rt.scale);
+        let draw = draws.get(&node).unwrap();
+        let key = draw.placeholder_key.as_ref().unwrap();
+        let image = rt.painter.image(key);
+        assert!((image.height as f32) <= draw.line_h * 1.5, "image={image:?} line_h={}", draw.line_h);
+        assert!((image.width as f32) > 100.0, "image={image:?}");
     }
 }

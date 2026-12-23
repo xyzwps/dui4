@@ -29,7 +29,7 @@ pub fn next_boundary(text: &str, index: usize) -> usize {
         .unwrap_or(text.len())
 }
 
-/// Single-line text editing model: text, selection, preedit. Does not touch windows or drawing.
+/// Text editing model: text, selection, preedit. Does not touch windows or drawing.
 #[derive(Clone, Debug)]
 pub struct TextEdit {
     pub text: String,
@@ -37,10 +37,15 @@ pub struct TextEdit {
     pub anchor: usize,
     pub preedit: String,
     pub preedit_cursor: Option<(usize, usize)>,
+    pub multiline: bool,
 }
 
 impl TextEdit {
     pub fn new(text: String) -> Self {
+        Self::new_with(text, false)
+    }
+
+    pub fn new_with(text: String, multiline: bool) -> Self {
         let end = text.len();
         Self {
             text,
@@ -48,6 +53,7 @@ impl TextEdit {
             anchor: end,
             preedit: String::new(),
             preedit_cursor: None,
+            multiline,
         }
     }
 
@@ -100,9 +106,17 @@ impl TextEdit {
         changed
     }
 
-    /// Insert text (single-line: drop newlines and control characters); replace the selection first if any.
+    /// Insert text (single-line drops control characters); replace the selection first if any.
     pub fn insert(&mut self, s: &str) -> bool {
-        let clean: String = s.chars().filter(|c| !c.is_control()).collect();
+        let clean: String = if self.multiline {
+            s.replace("\r\n", "\n")
+                .replace('\r', "\n")
+                .chars()
+                .filter(|c| *c == '\n' || !c.is_control())
+                .collect()
+        } else {
+            s.chars().filter(|c| !c.is_control()).collect()
+        };
         if clean.is_empty() {
             return false;
         }
@@ -234,31 +248,40 @@ pub(crate) struct InputState {
     pub edit: TextEdit,
     pub props: InputProps,
     pub scroll_x: f32,
+    pub scroll_y: f32,
+    pub inner_w: f32,
+    pub inner_h: f32,
 }
 
 impl InputState {
     pub fn new(props: InputProps) -> Self {
-        let edit = TextEdit::new(props.value.clone());
+        let edit = TextEdit::new_with(props.value.clone(), props.wrap);
         Self {
             edit,
             props,
             scroll_x: 0.0,
+            scroll_y: 0.0,
+            inner_w: 0.0,
+            inner_h: 0.0,
         }
     }
 }
 
-/// Per-frame input drawing data (text image keys, selection, and caret coordinates are relative to the text box's top-left corner).
+/// Per-frame input drawing data (coordinates are relative to the text box's top-left corner).
 pub(crate) struct InputDraw {
     pub text_x: f32,
+    pub pad_top: f32,
     pub line_h: f32,
     pub scale: f32,
     pub focused: bool,
+    pub wrap: bool,
     pub scroll_x: f32,
+    pub scroll_y: f32,
     pub text_key: Option<TextKey>,
     pub placeholder_key: Option<TextKey>,
-    pub preedit: Option<(TextKey, f32, f32)>,
-    pub selection: Vec<(f32, f32)>,
-    pub caret_x: Option<f32>,
+    pub preedit: Option<(TextKey, f32, f32, f32)>,
+    pub selection: Vec<(f32, f32, f32)>,
+    pub caret: Option<(f32, f32)>,
     pub caret_color: [f32; 4],
     pub selection_color: [f32; 4],
 }
@@ -266,16 +289,20 @@ pub(crate) struct InputDraw {
 impl InputDraw {
     pub fn emit<'a>(&self, l: LayoutBox, frame: &mut Vec<PaintOp<'a>>, tp: &'a TextPainter) {
         let inner_x = l.x + self.text_x;
-        let ty = l.y + ((l.h - self.line_h) * 0.5).max(0.0);
         let origin_x = inner_x - self.scroll_x;
+        let origin_y = if self.wrap {
+            l.y + self.pad_top - self.scroll_y
+        } else {
+            l.y + ((l.h - self.line_h) * 0.5).max(0.0)
+        };
 
         if self.focused {
-            for &(x0, x1) in &self.selection {
+            for &(x0, y0, w) in &self.selection {
                 frame.push(PaintOp::Quad {
                     rect: Rect {
                         x: origin_x + x0,
-                        y: ty,
-                        w: (x1 - x0).max(0.0),
+                        y: origin_y + y0,
+                        w: w.max(0.0),
                         h: self.line_h,
                     },
                     color: self.selection_color,
@@ -284,26 +311,26 @@ impl InputDraw {
         }
         if let Some(key) = &self.placeholder_key {
             frame.push(PaintOp::Text {
-                pos: [inner_x, ty],
+                pos: [inner_x, origin_y],
                 image: tp.image(key),
             });
         }
         if let Some(key) = &self.text_key {
             frame.push(PaintOp::Text {
-                pos: [origin_x, ty],
+                pos: [origin_x, origin_y],
                 image: tp.image(key),
             });
         }
-        if let Some((key, px, pw)) = &self.preedit {
+        if let Some((key, px, py, pw)) = &self.preedit {
             frame.push(PaintOp::Text {
-                pos: [origin_x + px, ty],
+                pos: [origin_x + px, origin_y + py],
                 image: tp.image(key),
             });
             let underline_h = (1.5 * self.scale).max(1.0);
             frame.push(PaintOp::Quad {
                 rect: Rect {
                     x: origin_x + px,
-                    y: ty + self.line_h - underline_h,
+                    y: origin_y + py + self.line_h - underline_h,
                     w: *pw,
                     h: underline_h,
                 },
@@ -311,11 +338,11 @@ impl InputDraw {
             });
         }
         if self.focused {
-            if let Some(cx) = self.caret_x {
+            if let Some((cx, cy)) = self.caret {
                 frame.push(PaintOp::Quad {
                     rect: Rect {
                         x: origin_x + cx,
-                        y: ty,
+                        y: origin_y + cy,
                         w: (2.0 * self.scale).max(1.0),
                         h: self.line_h,
                     },
@@ -378,6 +405,15 @@ mod tests {
         assert!(e.move_horizontal(false, false));
         assert_eq!(e.cursor, 0);
         assert_eq!(e.selection(), None);
+    }
+
+    #[test]
+    fn multiline_keeps_newlines_and_normalizes_crlf() {
+        let mut e = TextEdit::new_with(String::new(), true);
+        assert!(e.insert("a\r\nb\rc"));
+        assert_eq!(e.text, "a\nb\nc");
+        assert!(e.insert("\n下一行"));
+        assert_eq!(e.text, "a\nb\nc\n下一行");
     }
 
     #[test]

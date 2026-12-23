@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use nui_gfx::PaintOp;
-use nui_layout::{Display, FlexEngine, FlexStyle, LayoutId};
+use nui_layout::{Direction, Display, FlexEngine, FlexStyle, Justify, LayoutId};
 use nui_text::TextStyle;
 
 mod paint;
@@ -229,20 +229,31 @@ impl Tree {
         let mut measures: HashMap<(LayoutId, Option<u32>), [f32; 2]> = HashMap::new();
         let root_layout = self.node(root).layout_id;
         self.engine
-            .compute(root_layout, avail, |lid, known_w, _avail_w| {
+            .compute(root_layout, avail, |lid, known_w, avail_w| {
                 let Some((text, style)) = texts.get(&lid) else {
                     return [0.0, 0.0];
                 };
-                let key = (lid, known_w.map(f32::to_bits));
+                // A known width from flexing is the final content width and wins over the parent's available space.
+                let width = known_w.or(avail_w);
+                let wrap = if style.wrap {
+                    match (width, style.max_width) {
+                        (Some(a), Some(m)) => Some(a.min(m).max(0.0)),
+                        (Some(a), None) => Some(a.max(0.0)),
+                        (None, Some(m)) => Some(m.max(0.0)),
+                        (None, None) => None,
+                    }
+                } else {
+                    None
+                };
+                let key = (lid, wrap.map(f32::to_bits));
                 if let Some(m) = measures.get(&key) {
                     return *m;
                 }
-                let wrap = known_w.map(|w| w.max(0.0)).or(style.max_width);
                 let m = tp.measure(text, style, wrap);
                 measures.insert(key, m);
                 m
             });
-        Self::fill_layout(&mut self.nodes, &self.engine, root, origin);
+        Self::fill_layout(&mut self.nodes, &self.engine, root, origin, None);
     }
 
     fn collect_texts(&self, id: NodeId, out: &mut HashMap<LayoutId, (String, TextStyle)>) {
@@ -260,6 +271,7 @@ impl Tree {
         engine: &FlexEngine,
         id: NodeId,
         origin: [f32; 2],
+        parent: Option<NodeId>,
     ) {
         let (layout_id, children, scrollable, offset) = {
             let n = nodes[id.0].as_ref().expect("node exists");
@@ -272,21 +284,43 @@ impl Tree {
         };
         let loc = engine.location(layout_id);
         let size = engine.size(layout_id);
-        let x = origin[0] + loc[0];
-        let y = origin[1] + loc[1];
-        nodes[id.0].as_mut().expect("node exists").layout = LayoutBox {
-            x,
-            y,
+        let mut layout = LayoutBox {
+            x: origin[0] + loc[0],
+            y: origin[1] + loc[1],
             w: size[0],
             h: size[1],
         };
+        let wrapped_text = nodes[id.0]
+            .as_ref()
+            .and_then(|n| n.text.as_ref())
+            .is_some_and(|t| t.style.wrap);
+        if wrapped_text {
+            if let Some(pid) = parent {
+                let p = nodes[pid.0].as_ref().expect("parent exists");
+                if !p.scrollable
+                    && p.children.len() == 1
+                    && p.style.layout.direction == Direction::Row
+                {
+                    let pad = p.style.layout.padding;
+                    let left = p.layout.x + pad.left;
+                    let avail = (p.layout.w - pad.left - pad.right).max(0.0);
+                    layout.x = match p.style.layout.justify {
+                        Justify::Center => left + (avail - layout.w) / 2.0,
+                        Justify::End => left + avail - layout.w,
+                        _ => left,
+                    };
+                }
+            }
+        }
+        let (x, y) = (layout.x, layout.y);
+        nodes[id.0].as_mut().expect("node exists").layout = layout;
         let child_origin = if scrollable {
             [x - offset[0], y - offset[1]]
         } else {
             [x, y]
         };
         for c in children {
-            Self::fill_layout(nodes, engine, c, child_origin);
+            Self::fill_layout(nodes, engine, c, child_origin, Some(id));
         }
     }
 
@@ -498,26 +532,86 @@ impl Default for Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nui_layout::{Direction, Length};
+
+    fn text_style(size: f32, wrap: bool) -> TextStyle {
+        TextStyle {
+            size_px: size,
+            line_height_px: (size * 1.4).ceil(),
+            color: [255, 255, 255, 255],
+            max_width: None,
+            wrap,
+        }
+    }
 
     #[test]
     fn text_style_change_invalidates_layout() {
         let mut tree = Tree::new();
         let mut tp = TextPainter::new();
         let root = tree.create(Style::default());
-        let style = |size: f32| TextStyle {
-            size_px: size,
-            line_height_px: (size * 1.4).ceil(),
-            color: [255, 255, 255, 255],
-            max_width: None,
-        };
-        let label = tree.create_text(Style::default(), "Hello 世界", style(16.0));
+        let label = tree.create_text(Style::default(), "Hello 世界", text_style(16.0, true));
         tree.set_children(root, &[label]);
         tree.layout(root, [400.0, 200.0], &mut tp);
         let small = tree.node(label).layout;
-        tree.set_text_node(label, "Hello 世界", style(32.0));
+        tree.set_text_node(label, "Hello 世界", text_style(32.0, true));
         tree.layout(root, [400.0, 200.0], &mut tp);
         let large = tree.node(label).layout;
         assert!(large.w > small.w, "small={small:?} large={large:?}");
         assert!(large.h > small.h, "small={small:?} large={large:?}");
+    }
+
+    #[test]
+    fn wrapped_text_stays_inside_row_padding() {
+        let mut tree = Tree::new();
+        let mut tp = TextPainter::new();
+        let root = tree.create(Style {
+            layout: FlexStyle {
+                direction: Direction::Row,
+                width: Length::Px(180.0),
+                padding: nui_layout::Edges::all(8.0),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        let content = "这是一段比较长的文本，默认会在窄容器里自动换行。";
+        let label = tree.create_text(Style::default(), content, text_style(15.0, true));
+        tree.set_children(root, &[label]);
+        tree.layout(root, [900.0, 760.0], &mut tp);
+        let child = tree.node(label).layout;
+        assert!((child.x - 8.0).abs() < 0.01, "child={child:?}");
+        assert!((child.w - 164.0).abs() < 0.01, "child={child:?}");
+        assert!(child.h > 42.0, "child={child:?}");
+        let ts = tree.node(label).text.as_ref().unwrap().style.clone();
+        let key = tp.ensure(content, &ts, Some(child.w));
+        let image = tp.image(&key);
+        assert!(
+            image.width as f32 <= child.w,
+            "image={}x{} child={child:?}",
+            image.width,
+            image.height
+        );
+    }
+
+    #[test]
+    fn wrap_false_keeps_single_line_in_narrow_container() {
+        let mut tree = Tree::new();
+        let mut tp = TextPainter::new();
+        let root = tree.create(Style {
+            layout: FlexStyle {
+                direction: Direction::Column,
+                width: Length::Px(100.0),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        let content = "Lorem ipsum dolor sit amet consectetur adipiscing elit";
+        let label = tree.create_text(Style::default(), content, text_style(16.0, true));
+        tree.set_children(root, &[label]);
+        tree.layout(root, [400.0, 200.0], &mut tp);
+        let wrapped = tree.node(label).layout;
+        tree.set_text_node(label, content, text_style(16.0, false));
+        tree.layout(root, [400.0, 200.0], &mut tp);
+        let nowrap = tree.node(label).layout;
+        assert!(wrapped.h > nowrap.h, "wrapped={wrapped:?} nowrap={nowrap:?}");
     }
 }

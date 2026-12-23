@@ -154,11 +154,12 @@ impl Bridge {
             .collect();
         let el = match &node.spec {
             NodeKind::View(spec) => view(view_props(spec), children),
-            NodeKind::Text(spec) => text(spec.content.clone(), spec.size_px, rgba_u8(spec.color)),
+            NodeKind::Text(spec) => text(spec.content.clone(), spec.size_px, rgba_u8(spec.color))
+                .wrap(spec.wrap),
             NodeKind::Button(spec) => {
                 let child = match children.into_iter().next() {
                     Some(c) => c,
-                    None => text("", spec.size_px, rgba_u8(spec.color)),
+                    None => text("", spec.size_px, rgba_u8(spec.color)).wrap(false),
                 };
                 button(button_props(spec, self), child)
             }
@@ -277,7 +278,8 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
         .margin(insets(s.margin))
         .width(length(s.width))
         .height(length(s.height))
-        .grow(s.grow);
+        .grow(s.grow)
+        .wrap(s.wrap);
     props.placeholder_color = rgba_u8(s.placeholder_color);
     props.caret_color = rgba_f32(s.caret_color);
     props.selection_color = rgba_f32(s.selection_color);

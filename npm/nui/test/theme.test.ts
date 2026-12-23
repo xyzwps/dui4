@@ -13,6 +13,7 @@ test("dark 主题默认值与原硬编码一致", () => {
   const ts = text.props as TextSpec;
   expect(ts.size_px).toBe(15);
   expect(ts.color).toEqual({ r: 235 / 255, g: 236 / 255, b: 244 / 255, a: 1 });
+  expect(ts.wrap).toBe(true);
 
   const btn = Button({}, "ok");
   const bs = btn.props as { background: unknown; color: unknown; size_px: number; padding: unknown };
@@ -20,6 +21,7 @@ test("dark 主题默认值与原硬编码一致", () => {
   expect(bs.size_px).toBe(16);
   expect(bs.padding).toEqual({ top: 8, right: 16, bottom: 8, left: 16 });
   expect((btn.children[0]!.props as TextSpec).color).toEqual({ r: 245 / 255, g: 245 / 255, b: 250 / 255, a: 1 });
+  expect((btn.children[0]!.props as TextSpec).wrap).toBe(false);
 
   const input = Input({ value: "" });
   const ins = input.props as InputSpec;
@@ -80,6 +82,11 @@ test("颜色支持 Web 标准色名", () => {
     a: 1,
   });
   expect(() => toRgba("notacolor" as "red")).toThrow("不支持的颜色写法");
+});
+
+test("Text 的 wrap 默认开启，显式传入时覆盖默认值", () => {
+  expect((Text("hi", { wrap: false }).props as TextSpec).wrap).toBe(false);
+  expect((Text("hi", { wrap: true }).props as TextSpec).wrap).toBe(true);
 });
 
 test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {

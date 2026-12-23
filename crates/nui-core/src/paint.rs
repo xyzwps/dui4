@@ -9,17 +9,23 @@ pub struct TextKey {
     line_bits: u32,
     color: [u8; 4],
     max_bits: Option<u32>,
+    wrap: bool,
 }
 
 impl TextKey {
     pub fn new(text: &str, style: &TextStyle, max_width: Option<f32>) -> Self {
-        let resolved = max_width.or(style.max_width);
+        let resolved = if style.wrap {
+            max_width.or(style.max_width)
+        } else {
+            None
+        };
         Self {
             text: text.to_string(),
             size_bits: style.size_px.to_bits(),
             line_bits: style.line_height_px.to_bits(),
             color: style.color,
             max_bits: resolved.map(f32::to_bits),
+            wrap: style.wrap,
         }
     }
 
@@ -62,6 +68,38 @@ impl TextPainter {
         end: usize,
     ) -> Vec<(f32, f32)> {
         self.engine.selection_spans(text, style, start, end)
+    }
+
+    pub fn caret_pos(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        max_width: Option<f32>,
+        index: usize,
+    ) -> [f32; 2] {
+        self.engine.caret_pos(text, style, max_width, index)
+    }
+
+    pub fn hit_index_xy(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        max_width: Option<f32>,
+        x: f32,
+        y: f32,
+    ) -> usize {
+        self.engine.hit_index_xy(text, style, max_width, x, y)
+    }
+
+    pub fn selection_rects(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        max_width: Option<f32>,
+        start: usize,
+        end: usize,
+    ) -> Vec<(f32, f32, f32)> {
+        self.engine.selection_rects(text, style, max_width, start, end)
     }
 
     pub fn ensure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> TextKey {

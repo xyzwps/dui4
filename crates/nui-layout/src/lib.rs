@@ -250,12 +250,19 @@ impl FlexEngine {
                 let known_h = inputs.known_dimensions.height;
                 let avail_w = match inputs.available_space.width {
                     taffy::AvailableSpace::Definite(v) => Some(v),
-                    _ => None,
+                    // Wrapping at zero width yields the longest unbreakable unit, which is the min-content width.
+                    taffy::AvailableSpace::MinContent => Some(0.0),
+                    taffy::AvailableSpace::MaxContent => None,
                 };
                 let m = measure(LayoutId(node), known_w, avail_w);
+                let width = match (known_w, avail_w) {
+                    (Some(k), Some(a)) if a < k && m[0] > 0.0 => m[0],
+                    (Some(k), _) => k,
+                    (None, _) => m[0],
+                };
                 taffy::LayoutOutput {
                     size: taffy::Size {
-                        width: known_w.unwrap_or(m[0]),
+                        width,
                         height: known_h.unwrap_or(m[1]),
                     },
                     baselines: taffy::Baselines::NONE,

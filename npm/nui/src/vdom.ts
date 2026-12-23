@@ -81,6 +81,7 @@ export interface ViewOptions extends BaseOptions {
 export interface TextOptions extends BaseOptions {
   sizePx?: number;
   color?: Color;
+  wrap?: boolean;
 }
 
 export interface ButtonOptions extends BaseOptions {
@@ -108,6 +109,7 @@ export interface InputOptions extends BaseOptions {
   width?: DimInput;
   height?: DimInput;
   grow?: number;
+  wrap?: boolean;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
 }
@@ -158,6 +160,7 @@ interface InputPropsN {
   width: Dim;
   height: Dim;
   grow: number;
+  wrap: boolean;
   onChange: ((text: string) => void) | null;
   onSubmit: ((text: string) => void) | null;
 }
@@ -225,6 +228,7 @@ export function Text(content: string, props: TextOptions = {}): VNode {
     content,
     size_px: props.sizePx ?? theme.font.base,
     color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
+    wrap: props.wrap ?? true,
   };
   return makeNode("text", props.key ?? null, props.ref ?? null, spec, []);
 }
@@ -252,7 +256,7 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
   };
   const child = isVNode(label)
     ? label
-    : Text(String(label), { sizePx, color: [color.r, color.g, color.b, color.a] });
+    : Text(String(label), { sizePx, color: [color.r, color.g, color.b, color.a], wrap: false });
   return makeNode("button", props.key ?? null, props.ref ?? null, norm, [child]);
 }
 
@@ -281,6 +285,7 @@ export function Input(props: InputOptions): VNode {
     width: toDim(props.width),
     height: toDim(props.height ?? 38),
     grow: props.grow ?? 0,
+    wrap: props.wrap ?? false,
     onChange: props.onChange ?? null,
     onSubmit: props.onSubmit ?? null,
   };
@@ -356,6 +361,7 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         width: p.width,
         height: p.height,
         grow: p.grow,
+        wrap: p.wrap,
         on_change: register(id, 1, p.onChange ? (text) => p.onChange!(text) : null),
         on_submit: register(id, 2, p.onSubmit ? (text) => p.onSubmit!(text) : null),
       };

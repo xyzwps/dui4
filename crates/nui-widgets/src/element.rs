@@ -88,6 +88,13 @@ impl Element {
         self.node_ref = Some(handle.clone());
         self
     }
+
+    pub fn wrap(mut self, wrap: bool) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.wrap = Some(wrap);
+        }
+        self
+    }
 }
 
 pub fn view(props: ViewProps, children: Vec<Element>) -> Element {
@@ -106,6 +113,7 @@ pub fn text(content: impl Into<String>, size_px: f32, color: [u8; 4]) -> Element
             content: content.into(),
             size_px,
             color,
+            wrap: None,
         }),
     }
 }
@@ -279,16 +287,18 @@ pub struct TextProps {
     pub content: String,
     pub size_px: f32,
     pub color: [u8; 4],
+    pub wrap: Option<bool>,
 }
 
 impl TextProps {
-    pub(crate) fn text_style(&self, s: f32) -> TextStyle {
+    pub(crate) fn text_style(&self, s: f32, inherited_wrap: bool) -> TextStyle {
         let size = self.size_px * s;
         TextStyle {
             size_px: size,
             line_height_px: (size * 1.4).ceil(),
             color: self.color,
             max_width: None,
+            wrap: self.wrap.unwrap_or(inherited_wrap),
         }
     }
 }
@@ -412,7 +422,7 @@ pub(crate) fn button_style(
             ..Default::default()
         },
         background: Some(bg),
-        clip: false,
+        clip: true,
         outline: focused.then_some(Outline {
             width: 2.0 * s,
             offset: 2.0 * s,
@@ -438,6 +448,7 @@ pub struct InputProps {
     pub width: Length,
     pub height: Length,
     pub grow: f32,
+    pub wrap: bool,
     pub on_change: Option<Callback<String>>,
     pub on_submit: Option<Callback<String>>,
 }
@@ -464,6 +475,7 @@ impl InputProps {
             width: Length::Auto,
             height: Length::Px(38.0),
             grow: 0.0,
+            wrap: false,
             on_change: None,
             on_submit: None,
         }
@@ -518,6 +530,11 @@ impl InputProps {
         self
     }
 
+    pub fn wrap(mut self, v: bool) -> Self {
+        self.wrap = v;
+        self
+    }
+
     pub fn on_change(mut self, f: impl Fn(String) + 'static) -> Self {
         self.on_change = Some(Callback::new(f));
         self
@@ -535,6 +552,7 @@ impl InputProps {
             line_height_px: (size * 1.4).ceil(),
             color: self.color,
             max_width: None,
+            wrap: self.wrap,
         }
     }
 

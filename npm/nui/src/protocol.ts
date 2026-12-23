@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/nui-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 3;
 
 export interface Insets {
   top: number;
@@ -40,6 +40,7 @@ export interface TextSpec {
   content: string;
   size_px: number;
   color: Rgba;
+  wrap: boolean;
 }
 
 export interface ButtonSpec {
@@ -67,6 +68,7 @@ export interface InputSpec {
   width: Dim;
   height: Dim;
   grow: number;
+  wrap: boolean;
   on_change: number | null;
   on_submit: number | null;
 }

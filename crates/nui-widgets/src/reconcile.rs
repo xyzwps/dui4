@@ -34,6 +34,7 @@ pub(crate) struct PendingOverlay<'a> {
     pub node_ref: Option<NodeRef>,
     pub props: &'a OverlayProps,
     pub children: &'a [Element],
+    pub default_wrap: bool,
 }
 
 fn tag_of(kind: &ElementKind) -> Tag {
@@ -54,7 +55,7 @@ impl Runtime {
         let mut pending: VecDeque<PendingOverlay<'_>> = VecDeque::new();
 
         let old_root = self.mounted.take();
-        let root = self.reconcile_node(old_root, &el, &mut pending);
+        let root = self.reconcile_node(old_root, &el, &mut pending, true);
         self.root = root.as_ref().map(|m| m.node);
         self.mounted = root;
 
@@ -78,6 +79,7 @@ impl Runtime {
                 p.node_ref,
                 p.props,
                 p.children,
+                p.default_wrap,
                 &mut pending,
             );
             new_overlays.push(mounted);
@@ -93,6 +95,7 @@ impl Runtime {
         old: Option<MountedNode>,
         el: &'a Element,
         pending: &mut VecDeque<PendingOverlay<'a>>,
+        default_wrap: bool,
     ) -> Option<MountedNode> {
         match &el.kind {
             ElementKind::Overlay { props, children } => {
@@ -105,20 +108,21 @@ impl Runtime {
                         node_ref: el.node_ref.clone(),
                         props,
                         children,
+                        default_wrap,
                     });
                 }
                 None
             }
             ElementKind::View { props, children } => {
-                Some(self.reconcile_view(old, el, props, children, pending))
+                Some(self.reconcile_view(old, el, props, children, pending, default_wrap))
             }
-            ElementKind::Text(tp) => Some(self.reconcile_text(old, el, tp)),
+            ElementKind::Text(tp) => Some(self.reconcile_text(old, el, tp, default_wrap)),
             ElementKind::Input(props) => Some(self.reconcile_input(old, el, props)),
             ElementKind::Button { props, child } => {
                 Some(self.reconcile_button(old, el, props, child, pending))
             }
             ElementKind::Scroll { props, children } => {
-                Some(self.reconcile_scroll(old, el, props, children, pending))
+                Some(self.reconcile_scroll(old, el, props, children, pending, default_wrap))
             }
         }
     }
@@ -130,6 +134,7 @@ impl Runtime {
         props: &ViewProps,
         children: &'a [Element],
         pending: &mut VecDeque<PendingOverlay<'a>>,
+        default_wrap: bool,
     ) -> MountedNode {
         let style = view_style(props, self.scale);
         let (node, old_children, old_ref) = match old {
@@ -146,7 +151,7 @@ impl Runtime {
             None => (self.tree.create(style), Vec::new(), None),
         };
         let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
-        let new_children = self.reconcile_children(old_children, children, pending);
+        let new_children = self.reconcile_children(old_children, children, pending, default_wrap);
         let ids: Vec<NodeId> = new_children.iter().map(|c| c.node).collect();
         self.tree.set_children(node, &ids);
         MountedNode {
@@ -158,8 +163,14 @@ impl Runtime {
         }
     }
 
-    fn reconcile_text(&mut self, old: Option<MountedNode>, el: &Element, tp: &TextProps) -> MountedNode {
-        let ts = tp.text_style(self.scale);
+    fn reconcile_text(
+        &mut self,
+        old: Option<MountedNode>,
+        el: &Element,
+        tp: &TextProps,
+        default_wrap: bool,
+    ) -> MountedNode {
+        let ts = tp.text_style(self.scale, default_wrap);
         let base = Style::default();
         let (node, old_ref) = match old {
             Some(m) if m.tag == Tag::Text => {
@@ -221,6 +232,7 @@ impl Runtime {
             .entry(node)
             .or_insert_with(|| InputState::new(props.clone()));
         state.props = props.clone();
+        state.edit.multiline = props.wrap;
         if state.edit.text != props.value {
             state.edit.set_text_external(props.value.clone());
         }
@@ -260,7 +272,7 @@ impl Runtime {
         self.buttons.insert(node, props.clone());
         let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
         let new_children =
-            self.reconcile_children(old_children, std::slice::from_ref(child), pending);
+            self.reconcile_children(old_children, std::slice::from_ref(child), pending, false);
         let ids: Vec<NodeId> = new_children.iter().map(|c| c.node).collect();
         self.tree.set_children(node, &ids);
         MountedNode {
@@ -279,6 +291,7 @@ impl Runtime {
         props: &ScrollProps,
         children: &'a [Element],
         pending: &mut VecDeque<PendingOverlay<'a>>,
+        default_wrap: bool,
     ) -> MountedNode {
         let outer_style = scroll_outer_style(props, self.scale);
         let content_style = scroll_content_style(props, self.scale);
@@ -315,7 +328,7 @@ impl Runtime {
             }
             None => (self.tree.create(content_style), Vec::new()),
         };
-        let inner = self.reconcile_children(old_inner, children, pending);
+        let inner = self.reconcile_children(old_inner, children, pending, default_wrap);
         let ids: Vec<NodeId> = inner.iter().map(|c| c.node).collect();
         self.tree.set_children(content_node, &ids);
         self.tree.set_children(node, &[content_node]);
@@ -342,6 +355,7 @@ impl Runtime {
         spec_ref: Option<NodeRef>,
         props: &OverlayProps,
         children: &'a [Element],
+        default_wrap: bool,
         pending: &mut VecDeque<PendingOverlay<'a>>,
     ) -> MountedNode {
         let style = overlay_style(props, self.scale);
@@ -368,7 +382,7 @@ impl Runtime {
             },
         );
         let node_ref = self.bind_ref(old_ref, spec_ref.as_ref(), node);
-        let new_children = self.reconcile_children(old_children, children, pending);
+        let new_children = self.reconcile_children(old_children, children, pending, default_wrap);
         let ids: Vec<NodeId> = new_children.iter().map(|c| c.node).collect();
         self.tree.set_children(node, &ids);
         MountedNode {
@@ -385,12 +399,13 @@ impl Runtime {
         old_children: Vec<MountedNode>,
         els: &'a [Element],
         pending: &mut VecDeque<PendingOverlay<'a>>,
+        default_wrap: bool,
     ) -> Vec<MountedNode> {
         let mut old_slots: Vec<Option<MountedNode>> = old_children.into_iter().map(Some).collect();
         let mut result = Vec::new();
         for el in els {
             if matches!(el.kind, ElementKind::Overlay { .. }) {
-                let _ = self.reconcile_node(None, el, pending);
+                let _ = self.reconcile_node(None, el, pending, default_wrap);
                 continue;
             }
             let tag = tag_of(&el.kind);
@@ -404,7 +419,7 @@ impl Runtime {
                     .position(|s| s.as_ref().is_some_and(|m| m.key.is_none() && m.tag == tag)),
             };
             let old = idx.and_then(|i| old_slots[i].take());
-            if let Some(m) = self.reconcile_node(old, el, pending) {
+            if let Some(m) = self.reconcile_node(old, el, pending, default_wrap) {
                 result.push(m);
             }
         }

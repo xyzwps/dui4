@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 3;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -196,6 +196,7 @@ pub struct TextSpec {
     pub content: String,
     pub size_px: f32,
     pub color: Rgba,
+    pub wrap: bool,
 }
 
 impl Default for TextSpec {
@@ -204,6 +205,7 @@ impl Default for TextSpec {
             content: String::new(),
             size_px: 15.0,
             color: Rgba::new(235.0 / 255.0, 236.0 / 255.0, 244.0 / 255.0, 1.0),
+            wrap: true,
         }
     }
 }
@@ -250,6 +252,7 @@ pub struct InputSpec {
     pub width: Dim,
     pub height: Dim,
     pub grow: f32,
+    pub wrap: bool,
     pub on_change: Option<u32>,
     pub on_submit: Option<u32>,
 }
@@ -270,6 +273,7 @@ impl Default for InputSpec {
             width: Dim::Auto,
             height: Dim::Px(38.0),
             grow: 0.0,
+            wrap: false,
             on_change: None,
             on_submit: None,
         }

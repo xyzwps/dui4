@@ -182,6 +182,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.str(s.content);
       w.f32(s.size_px);
       encodeRgba(w, s.color);
+      w.bool(s.wrap);
       break;
     }
     case "button": {
@@ -213,6 +214,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeDim(w, s.width);
       encodeDim(w, s.height);
       w.f32(s.grow);
+      w.bool(s.wrap);
       w.opt(s.on_change, (id) => w.varint(id));
       w.opt(s.on_submit, (id) => w.varint(id));
       break;

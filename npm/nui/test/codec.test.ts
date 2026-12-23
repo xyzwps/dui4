@@ -4,11 +4,11 @@ import type { Command, Dim, Insets, Rgba } from "../src/protocol";
 
 // Byte-for-byte identical to the golden vectors in crates/nui-bridge/tests/bridge.rs (locks the wire format across languages)
 const PATCH_HEX =
-  "010100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f01020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f03020101000202";
+  "030100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f0101020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f0003020101000202";
 const ALL_NODES_HEX =
-  "01010005000a00000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000001150116000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f000000410000004100000041000000410000804000";
-const BATCH_HEX = "01000003000c010361626300040001";
-const LAYOUT_HEX = "0101070000c03f000000400000f24100000041";
+  "03010005000a00000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e0000004100002041000000410000204100000000000000000000000000000000000100001842000000000001150116000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f000000410000004100000041000000410000804000";
+const BATCH_HEX = "03000003000c010361626300040001";
+const LAYOUT_HEX = "0301070000c03f000000400000f24100000041";
 
 const ZERO: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const TEXT_COLOR: Rgba = { r: 235 / 255, g: 236 / 255, b: 244 / 255, a: 1 };
@@ -51,12 +51,12 @@ test("patch 编码与 Rust golden 一致", () => {
         id: 2,
         parent: 1,
         index: 0,
-        node: { type: "text", spec: { content: "hi", size_px: 15, color: TEXT_COLOR } },
+        node: { type: "text", spec: { content: "hi", size_px: 15, color: TEXT_COLOR, wrap: true } },
       },
       {
         type: "update",
         id: 2,
-        node: { type: "text", spec: { content: "你好", size_px: 15, color: TEXT_COLOR } },
+        node: { type: "text", spec: { content: "你好", size_px: 15, color: TEXT_COLOR, wrap: false } },
       },
       { type: "move", id: 2, parent: 1, index: 0 },
       { type: "remove", id: 2 },
@@ -131,6 +131,7 @@ test("六种节点 spec 编码与 Rust golden 一致", () => {
             width: AUTO,
             height: PX(38),
             grow: 0,
+            wrap: false,
             on_change: 21,
             on_submit: 22,
           },
@@ -179,13 +180,13 @@ test("六种节点 spec 编码与 Rust golden 一致", () => {
 });
 
 test("其余命令编码", () => {
-  expect(toHex(encodeCommand({ type: "focus", node: 9 }))).toBe("010209");
-  expect(toHex(encodeCommand({ type: "blur", node: 9 }))).toBe("010309");
-  expect(toHex(encodeCommand({ type: "queryLayout", node: 9 }))).toBe("010509");
-  expect(toHex(encodeCommand({ type: "eventReply", callback: 5, handled: true }))).toBe("01040501");
+  expect(toHex(encodeCommand({ type: "focus", node: 9 }))).toBe("030209");
+  expect(toHex(encodeCommand({ type: "blur", node: 9 }))).toBe("030309");
+  expect(toHex(encodeCommand({ type: "queryLayout", node: 9 }))).toBe("030509");
+  expect(toHex(encodeCommand({ type: "eventReply", callback: 5, handled: true }))).toBe("03040501");
   expect(
     toHex(encodeCommand({ type: "createWindow", title: "hi", width: 400, height: 300 })),
-  ).toBe("01000268690000c84300009643");
+  ).toBe("03000268690000c84300009643");
 });
 
 test("解码 Rust 发来的 EventBatch", () => {
@@ -213,6 +214,6 @@ test("解码 Rust 发来的 LayoutResult", () => {
 
 test("协议版本不匹配直接报错", () => {
   const bad = Uint8Array.from(Buffer.from(BATCH_HEX, "hex"));
-  bad[0] = 2;
+  bad[0] = 4;
   expect(() => decodeOutgoing(bad)).toThrow(/协议版本/);
 });

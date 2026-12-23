@@ -4,6 +4,8 @@ import { mount, theme } from "@nui/solid";
 function App() {
   const [count, setCount] = createSignal(0);
   const [name, setName] = createSignal("nui");
+  const [note, setNote] = createSignal("这段输入内容很长，会在窄输入框里保持单行并横向滚动");
+  const [bio, setBio] = createSignal("第一行内容\n这是一段比较长的多行文本，开启 wrap 后会在输入框内自动折行并支持上下滚动。");
   const stars = () => Array.from({ length: Math.min(count(), 5) }, (_, i) => i);
 
   return (
@@ -38,8 +40,66 @@ function App() {
         />
         <text color={theme().colors.textMuted}>你好，{name()}</text>
       </view>
+
+      <view direction="row" gap={16} align="start">
+        <view
+          direction="column"
+          gap={8}
+          width={260}
+          padding={12}
+          background={theme().colors.surface}
+        >
+          <text color={theme().colors.textMuted}>text 默认 wrap=true</text>
+          <view width={180} padding={8} background={theme().colors.surfaceAlt}>
+            <text color={theme().colors.text}>
+              这是一段比较长的文本，默认会在窄容器里自动换行。
+            </text>
+          </view>
+          <text color={theme().colors.textMuted}>text wrap=false</text>
+          <view width={180} padding={8} background={theme().colors.surfaceAlt}>
+            <text wrap={false} color={theme().colors.text}>
+              这是一段比较长的文本，不会换行。
+            </text>
+          </view>
+        </view>
+
+        <view
+          direction="column"
+          gap={8}
+          width={320}
+          padding={12}
+          background={theme().colors.surface}
+        >
+          <text color={theme().colors.textMuted}>button 默认不换行（内容被裁剪）</text>
+          <button width={180}>一个很长很长很长的按钮文字</button>
+          <text color={theme().colors.textMuted}>button 内显式 wrap=true</text>
+          <button width={180}>
+            <text wrap={true}>一个很长很长很长的按钮文字</text>
+          </button>
+          <text color={theme().colors.textMuted}>input 默认单行，内容横向滚动</text>
+          <input
+            width={180}
+            value={note()}
+            placeholder="输入内容…"
+            onChange={(text) => setNote(text)}
+          />
+          <text color={theme().colors.textMuted}>
+            input wrap=true（类似 textarea，Enter 换行，Ctrl+Enter 提交）
+          </text>
+          <input
+            width={280}
+            height={110}
+            wrap={true}
+            value={bio()}
+            placeholder="写点什么…"
+            onChange={(text) => setBio(text)}
+            onSubmit={(text) => setNote("提交了：" + text)}
+          />
+          <text color={theme().colors.textMuted}>字数：{bio().length}</text>
+        </view>
+      </view>
     </view>
   );
 }
 
-mount(App, { title: "nui · Solid 计数器", width: 900, height: 540 });
+mount(App, { title: "nui · Solid 计数器", width: 900, height: 760 });

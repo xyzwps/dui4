@@ -8,6 +8,7 @@ pub struct TextStyle {
     pub line_height_px: f32,
     pub color: [u8; 4],
     pub max_width: Option<f32>,
+    pub wrap: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -35,7 +36,12 @@ impl TextEngine {
     pub fn measure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> [f32; 2] {
         let metrics = Metrics::new(style.size_px, style.line_height_px);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(max_width.or(style.max_width), None);
+        let width = if style.wrap {
+            max_width.or(style.max_width)
+        } else {
+            None
+        };
+        buffer.set_size(width, None);
         buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
 
@@ -56,6 +62,82 @@ impl TextEngine {
             return 0.0;
         };
         run.cursor_position(&Cursor::new(0, index)).unwrap_or(0.0)
+    }
+
+    /// Caret (x, line_top) in wrapped multi-line text.
+    pub fn caret_pos(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        max_width: Option<f32>,
+        index: usize,
+    ) -> [f32; 2] {
+        let (line, col) = line_col(text, index);
+        let buffer = self.shape_layout(text, style, max_width);
+        let cursor = Cursor::new(line, col);
+        if let Some((x, y)) = buffer.cursor_position(&cursor) {
+            return [x, y];
+        }
+        let y = buffer
+            .layout_runs()
+            .find(|run| run.line_i == line)
+            .map(|run| run.line_top)
+            .unwrap_or(line as f32 * style.line_height_px);
+        [0.0, y]
+    }
+
+    /// Global byte index in wrapped multi-line text closest to (x, y).
+    pub fn hit_index_xy(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        max_width: Option<f32>,
+        x: f32,
+        y: f32,
+    ) -> usize {
+        let buffer = self.shape_layout(text, style, max_width);
+        match buffer.hit(x, y) {
+            Some(cursor) => global_index(text, cursor.line, cursor.index),
+            None if y < 0.0 => 0,
+            None => text.len(),
+        }
+    }
+
+    /// Selection rectangles (x, y, width) in wrapped multi-line text.
+    pub fn selection_rects(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        max_width: Option<f32>,
+        start: usize,
+        end: usize,
+    ) -> Vec<(f32, f32, f32)> {
+        let start = clamp_boundary(text, start);
+        let end = clamp_boundary(text, end);
+        let (start, end) = if start <= end { (start, end) } else { (end, start) };
+        if start == end {
+            return Vec::new();
+        }
+        let (start_line, start_col) = line_col(text, start);
+        let (end_line, end_col) = line_col(text, end);
+        let buffer = self.shape_layout(text, style, max_width);
+        let mut rects = Vec::new();
+        for run in buffer.layout_runs() {
+            let li = run.line_i;
+            if li < start_line || li > end_line {
+                continue;
+            }
+            let line_len = run.text.len();
+            let s = if li == start_line { start_col.min(line_len) } else { 0 };
+            let e = if li == end_line { end_col.min(line_len) } else { line_len };
+            if e <= s {
+                continue;
+            }
+            for (x, w) in run.highlight(Cursor::new(li, s), Cursor::new(li, e)) {
+                rects.push((x, run.line_top, w));
+            }
+        }
+        rects
     }
 
     /// Byte index in single-line text closest to the click x coordinate.
@@ -100,9 +182,23 @@ impl TextEngine {
     }
 
     fn shape_line(&mut self, text: &str, style: &TextStyle) -> Buffer {
+        self.shape_layout(text, style, None)
+    }
+
+    fn shape_layout(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        max_width: Option<f32>,
+    ) -> Buffer {
         let metrics = Metrics::new(style.size_px, style.line_height_px);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(None, None);
+        let width = if style.wrap {
+            max_width.or(style.max_width)
+        } else {
+            None
+        };
+        buffer.set_size(width, None);
         buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
         buffer
@@ -113,7 +209,7 @@ impl TextEngine {
     pub fn render(&mut self, text: &str, style: &TextStyle) -> TextImage {
         let metrics = Metrics::new(style.size_px, style.line_height_px);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
-        buffer.set_size(style.max_width, None);
+        buffer.set_size(if style.wrap { style.max_width } else { None }, None);
         buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
 
@@ -208,6 +304,47 @@ fn clamp_boundary(text: &str, mut index: usize) -> usize {
     index
 }
 
+fn line_col(text: &str, index: usize) -> (usize, usize) {
+    let index = clamp_boundary(text, index);
+    let mut line = 0usize;
+    let mut start = 0usize;
+    for (i, b) in text.bytes().enumerate() {
+        if i >= index {
+            break;
+        }
+        if b == b'\n' {
+            line += 1;
+            start = i + 1;
+        }
+    }
+    (line, index - start)
+}
+
+fn line_start(text: &str, line: usize) -> usize {
+    if line == 0 {
+        return 0;
+    }
+    let mut current = 0usize;
+    for (i, b) in text.bytes().enumerate() {
+        if b == b'\n' {
+            current += 1;
+            if current == line {
+                return i + 1;
+            }
+        }
+    }
+    text.len()
+}
+
+fn global_index(text: &str, line: usize, index: usize) -> usize {
+    let start = line_start(text, line);
+    let line_end = text[start..]
+        .find('\n')
+        .map(|i| start + i)
+        .unwrap_or(text.len());
+    clamp_boundary(text, (start + index).min(line_end))
+}
+
 /// Src-over blending with straight alpha.
 fn blend_over(dst: &mut [u8], src: [u8; 4]) {
     let sa = src[3] as u32;
@@ -225,4 +362,64 @@ fn blend_over(dst: &mut [u8], src: [u8; 4]) {
         dst[c] = ((s + d) / out_a).min(255) as u8;
     }
     dst[3] = out_a as u8;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn style(wrap: bool) -> TextStyle {
+        TextStyle {
+            size_px: 16.0,
+            line_height_px: 22.0,
+            color: [255, 255, 255, 255],
+            max_width: Some(120.0),
+            wrap,
+        }
+    }
+
+    #[test]
+    fn multiline_metrics_follow_wrapped_lines() {
+        let mut engine = TextEngine::new();
+        let text = "第一行
+第二行 abcdefghijklmnopqrstuvwxyz";
+        let mut st = style(true);
+        st.max_width = Some(100.0);
+        let first = engine.caret_pos(text, &st, Some(100.0), 0);
+        let second = engine.caret_pos(text, &st, Some(100.0), "第一行
+".len());
+        assert_eq!(first[1], 0.0);
+        assert!(second[1] > first[1], "first={first:?} second={second:?}");
+        let wrapped_end = engine.caret_pos(text, &st, Some(100.0), text.len());
+        assert!(wrapped_end[1] > second[1], "second={second:?} end={wrapped_end:?}");
+
+        let hit = engine.hit_index_xy(text, &st, Some(100.0), 0.0, second[1] + 1.0);
+        assert!(hit >= "第一行
+".len(), "hit={hit}");
+
+        let rects = engine.selection_rects(
+            text,
+            &st,
+            Some(100.0),
+            0,
+            "第一行
+第二".len(),
+        );
+        assert!(rects.len() >= 2, "rects={rects:?}");
+        assert!(rects.iter().any(|r| r.1 > 0.0), "rects={rects:?}");
+    }
+
+    #[test]
+    fn wrap_flag_controls_width_constraint() {
+        let mut engine = TextEngine::new();
+        let text = "Lorem ipsum dolor sit amet consectetur adipiscing elit";
+        let wrapped = engine.measure(text, &style(true), None);
+        let nowrap = engine.measure(text, &style(false), None);
+        assert!(wrapped[1] > nowrap[1], "wrapped={wrapped:?} nowrap={nowrap:?}");
+        assert!(nowrap[0] > 120.0, "nowrap={nowrap:?}");
+
+        let wrapped_image = engine.render(text, &style(true));
+        let nowrap_image = engine.render(text, &style(false));
+        assert!(wrapped_image.height > nowrap_image.height);
+    }
 }

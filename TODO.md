@@ -6,3 +6,7 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [ ] Linux support
 - [ ] MacOS support
 - [ ] Text Wrap
+- [ ] Devtools
+- [ ] CSS
+- [ ] Scrollbar styling
+- [ ] Components library

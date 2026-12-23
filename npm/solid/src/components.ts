@@ -41,6 +41,7 @@ export interface ViewProps extends BaseProps {
 export interface TextProps extends BaseProps {
   sizePx?: number;
   color?: Color;
+  wrap?: boolean;
 }
 
 export interface ButtonProps extends BaseProps {
@@ -68,6 +69,7 @@ export interface InputProps extends BaseProps {
   width?: DimInput;
   height?: DimInput;
   grow?: number;
+  wrap?: boolean;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
 }

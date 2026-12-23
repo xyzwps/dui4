@@ -373,9 +373,10 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
         return { type: "view", spec };
       }
       case "text": {
+        const parent = node.parent;
+        const underButton = parent !== null && parent.kind === "button" && !parent.container;
+        const wrap = (p.wrap as boolean | undefined) ?? !underButton;
         if (node.raw) {
-          const parent = node.parent;
-          const underButton = parent !== null && parent.kind === "button" && !parent.container;
           const bp = underButton ? parent!.props : {};
           const spec: TextSpec = {
             content: String(p.content ?? ""),
@@ -385,6 +386,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
                 (bp.color as Color | undefined) ??
                 (underButton ? t.colors.primaryText : t.colors.text),
             ),
+            wrap,
           };
           return { type: "text", spec };
         }
@@ -392,6 +394,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           content: getTextContent(node),
           size_px: (p.sizePx as number | undefined) ?? t.font.base,
           color: toRgba((p.color as Color | undefined) ?? t.colors.text),
+          wrap,
         };
         return { type: "text", spec };
       }
@@ -440,6 +443,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           width: toDim(p.width as DimInput | undefined),
           height: toDim((p.height as DimInput | undefined) ?? 38),
           grow: (p.grow as number | undefined) ?? 0,
+          wrap: Boolean((p.wrap as boolean | undefined) ?? false),
           on_change: sink.registerCallback(node.id, 1, onChange ? (text) => onChange(text) : null),
           on_submit: sink.registerCallback(node.id, 2, onSubmit ? (text) => onSubmit(text) : null),
         };

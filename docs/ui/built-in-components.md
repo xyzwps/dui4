@@ -28,21 +28,23 @@ Props: `direction`, `justify`, `align`, `gap`, `padding`, `margin`, `background`
 
 Plain text node. Core form `Text(content, options)`, Solid form `<text>...</text>`.
 
-Props: `sizePx` (default `theme.font.base`), `color` (default `theme.colors.text`).
+Props: `sizePx` (default `theme.font.base`), `color` (default `theme.colors.text`), `wrap` (default `true`). When `wrap` is `false`, the text stays on a single line and can overflow its container.
 
-Only text children are allowed; dynamic fragments are merged into the single node's `content`. Bare text inside a `button` inherits the button's font size and color.
+Only text children are allowed; dynamic fragments are merged into the single node's `content`. Bare text inside a `button` inherits the button's font size and color, and defaults to `wrap = false`; pass `wrap={true}` explicitly to wrap it.
 
 ### button
 
 Single-line button that is clickable and focusable, triggered by `onPress` or keyboard activation. Both the second argument in core and the children in Solid accept text or child nodes; bare text automatically gets the button style. Solid form `<button>...</button>`.
 
-Props: `onPress`, `background`, `color`, `sizePx`, `padding`, `margin`, `width`, `justify`. Defaults come from the theme: `primary`, `primaryText`, `font.button`, `space.sm × space.lg`, with `justify = "center"`.
+Props: `onPress`, `background`, `color`, `sizePx`, `padding`, `margin`, `width`, `justify`. Defaults come from the theme: `primary`, `primaryText`, `font.button`, `space.sm × space.lg`, with `justify = "center"`. Button content is clipped to the button bounds. Labels default to `wrap = false` (single line); wrap the label explicitly to allow multiple lines.
 
 ### input
 
-Single-line text input. `value` is required and controlled; text editing, caret, selection, and IME are handled by the Rust side, and JS receives the value via `onChange(text)` and writes `value` back. Solid form `<input ... />`.
+Text input. `value` is required and controlled; text editing, caret, selection, and IME are handled by the Rust side, and JS receives the value via `onChange(text)` and writes `value` back. Solid form `<input ... />`.
 
-Props: `value`, `placeholder`, `onChange`, `onSubmit`, `placeholderColor`, `sizePx`, `color`, `background`, `caretColor`, `selectionColor`, `padding`, `margin`, `width`, `height`, `grow`. Defaults: `height = 38`, font `font.input`, padding `space.sm × space.md`.
+Props: `value`, `placeholder`, `onChange`, `onSubmit`, `wrap`, `placeholderColor`, `sizePx`, `color`, `background`, `caretColor`, `selectionColor`, `padding`, `margin`, `width`, `height`, `grow`. Defaults: `height = 38`, `wrap = false`, font `font.input`, padding `space.sm × space.md`.
+
+With `wrap = false` the input stays single-line: text and placeholder never wrap, long content scrolls horizontally, and Enter submits via `onSubmit`. With `wrap = true` it behaves like a textarea: text and placeholder wrap at the field width, newline input is preserved, the content scrolls vertically inside the field when it overflows, the caret and selection span multiple lines, and Home/End/Up/Down move within the wrapped text. Enter inserts a newline and Ctrl+Enter submits via `onSubmit`. Set an explicit `height` (or `grow`) to give the textarea room to show multiple lines; the default `height` remains a single-line field.
 
 ### scroll
 
