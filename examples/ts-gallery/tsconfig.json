@@ -11,5 +11,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["index.tsx"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

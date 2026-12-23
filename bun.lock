@@ -8,16 +8,16 @@
         "typescript": "5.9.3",
       },
     },
-    "examples/ts-counter": {
-      "name": "nui-example-ts-counter",
+    "examples/ts-hello-world": {
+      "name": "nui-example-ts-hello-world",
       "dependencies": {
         "@nui/core": "0.0.1-alpha.4",
         "@nui/solid": "0.0.1-alpha.4",
         "solid-js": "2.0.6",
       },
     },
-    "examples/ts-counter-no-tsx": {
-      "name": "nui-example-ts-counter-no-tsx",
+    "examples/ts-hello-world-no-tsx": {
+      "name": "nui-example-ts-hello-world-no-tsx",
       "dependencies": {
         "@nui/core": "0.0.1-alpha.4",
       },
@@ -194,9 +194,9 @@
 
     "node-releases": ["node-releases@2.0.70", "https://registry.npmmirror.com/node-releases/-/node-releases-2.0.70.tgz", {}, "sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA=="],
 
-    "nui-example-ts-counter": ["nui-example-ts-counter@workspace:examples/ts-counter"],
+    "nui-example-ts-hello-world": ["nui-example-ts-hello-world@workspace:examples/ts-hello-world"],
 
-    "nui-example-ts-counter-no-tsx": ["nui-example-ts-counter-no-tsx@workspace:examples/ts-counter-no-tsx"],
+    "nui-example-ts-hello-world-no-tsx": ["nui-example-ts-hello-world-no-tsx@workspace:examples/ts-hello-world-no-tsx"],
 
     "nui-example-ts-gallery": ["nui-example-ts-gallery@workspace:examples/ts-gallery"],
 
