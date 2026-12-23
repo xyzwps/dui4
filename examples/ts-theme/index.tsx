@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Input, Text, View, createTheme, mount, setTheme, theme } from "@nui/solid";
+import { createTheme, mount, setTheme, theme } from "@nui/solid";
 
 const custom = createTheme({
   colors: {
@@ -16,7 +16,7 @@ function App() {
   const [name, setName] = createSignal("nui");
 
   return (
-    <View
+    <view
       direction="column"
       gap={14}
       padding={24}
@@ -24,35 +24,35 @@ function App() {
       height="100%"
       background={theme().colors.background}
     >
-      <Text sizePx={26} color={theme().colors.text}>
+      <text sizePx={26} color={theme().colors.text}>
         nui P5 · 主题体系
-      </Text>
-      <Text sizePx={theme().font.base} color={theme().colors.textMuted}>
+      </text>
+      <text sizePx={theme().font.base} color={theme().colors.textMuted}>
         当前主色按钮点击 {clicks()} 次 · 名字：{name()} · 字号 {theme().font.button}/
         {theme().font.base}
-      </Text>
-      <View direction="row" gap={10}>
-        <Button onPress={() => setClicks((n) => n + 1)}>默认主按钮 +1</Button>
-        <Button onPress={() => setTheme("dark")}>深色</Button>
-        <Button onPress={() => setTheme("light")}>浅色</Button>
-        <Button onPress={() => setTheme(custom)}>自定义</Button>
-      </View>
-      <View direction="row" gap={10} padding={12} background={theme().colors.surface}>
-        <Input
+      </text>
+      <view direction="row" gap={10}>
+        <button onPress={() => setClicks((n) => n + 1)}>默认主按钮 +1</button>
+        <button onPress={() => setTheme("dark")}>深色</button>
+        <button onPress={() => setTheme("light")}>浅色</button>
+        <button onPress={() => setTheme(custom)}>自定义</button>
+      </view>
+      <view direction="row" gap={10} padding={12} background={theme().colors.surface}>
+        <input
           value={name()}
           placeholder="输入名字…"
           grow={1}
           onChange={(v) => setName(v)}
         />
-        <Text sizePx={theme().font.small} color={theme().colors.textMuted}>
+        <text sizePx={theme().font.small} color={theme().colors.textMuted}>
           默认按钮
-        </Text>
-        <Button onPress={() => setName("")}>清空</Button>
-      </View>
-      <Text sizePx={theme().font.small} color={theme().colors.textMuted}>
+        </text>
+        <button onPress={() => setName("")}>清空</button>
+      </view>
+      <text sizePx={theme().font.small} color={theme().colors.textMuted}>
         按 F12 打开 devtools 检查器 · AccessKit 已接入系统无障碍树
-      </Text>
-    </View>
+      </text>
+    </view>
   );
 }
 

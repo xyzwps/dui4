@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import { For, Show, createRoot, createSignal, type Element as SolidElement } from "solid-js";
 import type { ButtonSpec, InputSpec, TreeOp } from "@nui/core/protocol";
 import { setTheme } from "@nui/core/theme";
-import { Button, Input, Overlay, Text, View } from "../src/components";
 import {
   createSolidRenderer,
   type RendererSink,
@@ -52,10 +51,10 @@ test("首次挂载按先父后子输出 insert，按钮回调可触发", () => {
   setTheme("dark");
   let pressed = 0;
   const { cap, inst, dispose } = mountTree(() => (
-    <View direction="column" gap={12}>
-      <Text>hello</Text>
-      <Button onPress={() => pressed++}>点我</Button>
-    </View>
+    <view direction="column" gap={12}>
+      <text>hello</text>
+      <button onPress={() => pressed++}>点我</button>
+    </view>
   ));
 
   expect(cap.ops.map((o) => o.type)).toEqual(["insert", "insert", "insert", "insert"]);
@@ -92,9 +91,9 @@ test("文本元素的文本子节点合并为 content，更新只发 update", ()
   setTheme("dark");
   const [count, setCount] = createSignal(2);
   const { cap, inst, dispose } = mountTree(() => (
-    <View>
-      <Text>共 {count()} 次</Text>
-    </View>
+    <view>
+      <text>共 {count()} 次</text>
+    </view>
   ));
 
   expect(cap.ops.map((o) => o.type)).toEqual(["insert", "insert"]);
@@ -120,9 +119,9 @@ test("input 回调触发信号更新并回写 value", () => {
   setTheme("dark");
   const [name, setName] = createSignal("nui");
   const { cap, inst, dispose } = mountTree(() => (
-    <View>
-      <Input value={name()} onChange={(text) => setName(text)} />
-    </View>
+    <view>
+      <input value={name()} onChange={(text) => setName(text)} />
+    </view>
   ));
 
   const inputOp = cap.ops.find(
@@ -151,12 +150,12 @@ test("For 重排发 move，Show 切换发 insert/remove", () => {
   const [items, setItems] = createSignal([1, 2, 3]);
   const [visible, setVisible] = createSignal(false);
   const { cap, inst, dispose } = mountTree(() => (
-    <View>
-      <For each={items()}>{(x) => <Text>{x}</Text>}</For>
+    <view>
+      <For each={items()}>{(x) => <text>{x}</text>}</For>
       <Show when={visible()}>
-        <Text>extra</Text>
+        <text>extra</text>
       </Show>
-    </View>
+    </view>
   ));
 
   expect(cap.ops.map((o) => o.type)).toEqual(["insert", "insert", "insert", "insert"]);
@@ -197,10 +196,10 @@ test("For 重排发 move，Show 切换发 insert/remove", () => {
 test("主题切换让默认颜色节点发出 update", () => {
   setTheme("dark");
   const { cap, inst, dispose } = mountTree(() => (
-    <View>
-      <Text>主题</Text>
-      <Button>按钮</Button>
-    </View>
+    <view>
+      <text>主题</text>
+      <button>按钮</button>
+    </view>
   ));
 
   const textOp = cap.ops.find(
@@ -235,15 +234,15 @@ test("ref 写入节点 id，overlay anchor 解析到对应节点", () => {
   let anchor: SolidNode | undefined;
   let callbackId = 0;
   const { cap, inst, dispose } = mountTree(() => (
-    <View>
-      <View ref={anchor}>
-        <Text>锚点</Text>
-      </View>
-      <View ref={(node) => (callbackId = node.id)} />
-      <Overlay open anchor={() => anchor}>
-        <Text>菜单</Text>
-      </Overlay>
-    </View>
+    <view>
+      <view ref={anchor}>
+        <text>锚点</text>
+      </view>
+      <view ref={(node) => (callbackId = node.id)} />
+      <overlay open anchor={() => anchor}>
+        <text>菜单</text>
+      </overlay>
+    </view>
   ));
 
   const inserts = cap.ops.filter(

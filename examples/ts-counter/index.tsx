@@ -1,5 +1,5 @@
 import { For, Show, createSignal } from "solid-js";
-import { Button, Input, Text, View, mount, theme } from "@nui/solid";
+import { mount, theme } from "@nui/solid";
 
 function App() {
   const [count, setCount] = createSignal(0);
@@ -7,7 +7,7 @@ function App() {
   const stars = () => Array.from({ length: Math.min(count(), 5) }, (_, i) => i);
 
   return (
-    <View
+    <view
       direction="column"
       justify="center"
       align="center"
@@ -16,29 +16,29 @@ function App() {
       height="100%"
       background={theme().colors.background}
     >
-      <Text sizePx={theme().font.large} color={theme().colors.text}>
+      <text sizePx={theme().font.large} color={theme().colors.text}>
         Solid 点击 {count()} 次
-      </Text>
-      <View direction="row" gap={8} align="center" height={30}>
-        <For each={stars()}>{(i) => <Text color={theme().colors.primary}>★{i + 1}</Text>}</For>
+      </text>
+      <view direction="row" gap={8} align="center" height={30}>
+        <For each={stars()}>{(i) => <text color={theme().colors.primary}>★{i + 1}</text>}</For>
         <Show when={count() >= 3}>
-          <Text color={theme().colors.textMuted}>已点三次以上</Text>
+          <text color={theme().colors.textMuted}>已点三次以上</text>
         </Show>
-      </View>
-      <View direction="row" gap={10}>
-        <Button onPress={() => setCount((n) => n + 1)}>点我 +1</Button>
-        <Button onPress={() => setCount(0)}>归零</Button>
-      </View>
-      <View direction="row" gap={10} align="center" width="70%">
-        <Input
+      </view>
+      <view direction="row" gap={10}>
+        <button onPress={() => setCount((n) => n + 1)}>点我 +1</button>
+        <button onPress={() => setCount(0)}>归零</button>
+      </view>
+      <view direction="row" gap={10} align="center" width="70%">
+        <input
           value={name()}
           placeholder="输入名字…"
           grow={1}
           onChange={(text) => setName(text)}
         />
-        <Text color={theme().colors.textMuted}>你好，{name()}</Text>
-      </View>
-    </View>
+        <text color={theme().colors.textMuted}>你好，{name()}</text>
+      </view>
+    </view>
   );
 }
 

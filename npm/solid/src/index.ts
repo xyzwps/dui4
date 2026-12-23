@@ -1,4 +1,4 @@
-// @nui/solid 公共入口：组件、挂载运行时、主题与 Solid 编译器所需的宿主原语。
+// @nui/solid 公共入口：挂载运行时、主题与 Solid 编译器所需的宿主原语；内置组件用 JSX 小写标签。
 
 import { createMemo, createRenderEffect, getOwner, untrack } from "solid-js";
 import type { RendererEffectOptions } from "@solidjs/universal";
@@ -7,14 +7,6 @@ import { getActiveRenderer } from "./instance";
 
 export { mount } from "./runtime";
 export type { App, Component, MountOptions } from "./runtime";
-export {
-  Button,
-  Input,
-  Overlay,
-  Scroll,
-  Text,
-  View,
-} from "./components";
 export type {
   AnchorInput,
   ButtonProps,

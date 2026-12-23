@@ -1,7 +1,6 @@
-// Solid 组件封装：View/Text/Button/Input/Scroll/Overlay 都是薄包装，把 JSX 属性原样落到 nui 宿主节点上。
+// 内置组件的 JSX 属性类型；TSX 里内置标签用小写（<view>、<text> 等），自定义组件用大写。
 
 import type { Element as SolidElement, Ref as SolidRef } from "solid-js";
-import type { Renderer } from "@solidjs/universal";
 import type {
   AlignInput,
   AxisInput,
@@ -10,8 +9,7 @@ import type {
   InsetsInput,
   JustifyInput,
 } from "@nui/core/spec";
-import { getActiveRenderer } from "./instance";
-import type { HostKind, SolidNode } from "./renderer";
+import type { SolidNode } from "./renderer";
 
 export type RefInput = SolidRef<SolidNode>;
 
@@ -93,61 +91,4 @@ export interface OverlayProps extends BaseProps {
   padding?: InsetsInput | number;
   gap?: number;
   width?: DimInput;
-}
-
-type AnyProps = Record<string, unknown> & BaseProps;
-
-function createHost(kind: HostKind, props: AnyProps): SolidNode {
-  const renderer: Renderer<SolidNode> = getActiveRenderer().renderer;
-  const el = renderer.createElement(kind);
-
-  renderer.effect(
-    () => props.ref,
-    (r) => {
-      if (typeof r === "function" || Array.isArray(r)) {
-        renderer.ref(() => r as ((element: SolidNode) => void) | ((element: SolidNode) => void)[], el);
-      }
-    },
-  );
-
-  renderer.spread(
-    el,
-    () => {
-      const out: Record<string, unknown> = {};
-      for (const k in props) {
-        if (k === "ref" || k === "children") continue;
-        const v = (props as Record<string, unknown>)[k];
-        if (v !== undefined) out[k] = v;
-      }
-      return out;
-    },
-    true,
-  );
-
-  renderer.insert(el, () => props.children, undefined, undefined);
-  return el;
-}
-
-export function View(props: ViewProps): SolidElement {
-  return createHost("view", props as unknown as AnyProps) as unknown as SolidElement;
-}
-
-export function Text(props: TextProps): SolidElement {
-  return createHost("text", props as unknown as AnyProps) as unknown as SolidElement;
-}
-
-export function Button(props: ButtonProps): SolidElement {
-  return createHost("button", props as unknown as AnyProps) as unknown as SolidElement;
-}
-
-export function Input(props: InputProps): SolidElement {
-  return createHost("input", props as unknown as AnyProps) as unknown as SolidElement;
-}
-
-export function Scroll(props: ScrollProps): SolidElement {
-  return createHost("scroll", props as unknown as AnyProps) as unknown as SolidElement;
-}
-
-export function Overlay(props: OverlayProps): SolidElement {
-  return createHost("overlay", props as unknown as AnyProps) as unknown as SolidElement;
 }
