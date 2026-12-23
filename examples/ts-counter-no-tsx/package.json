@@ -2,7 +2,10 @@
   "name": "nui-example-ts-counter-no-tsx",
   "private": true,
   "type": "module",
+  "scripts": {
+    "compile": "bun build --compile --aot index.ts --outfile ../../target/ts-counter-no-tsx.exe"
+  },
   "dependencies": {
-    "@nui/core": "0.0.1-alpha.3"
+    "@nui/core": "0.0.1-alpha.4"
   }
 }

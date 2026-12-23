@@ -12,7 +12,7 @@ install:
 clean:
     cargo clean
     rm -rf npm/nui/dist npm/solid/dist npm/ui/dist
-    rm -f npm/nui-win32-x64/nui_ffi.dll
+    rm -f npm/nui-win32-x64/nui_ffi.dll examples/*/.nui-build.js
 
 # Build the TS surface to npm/nui/dist
 build-ts:
@@ -48,10 +48,6 @@ test-ui: build-ts-ui
 e name: build-ts-ui build-ffi
     if [ -f "examples/{{name}}/index.tsx" ]; then cd "examples/{{name}}" && bun --conditions=browser index.tsx; elif [ -f "examples/{{name}}/index.ts" ]; then bun "examples/{{name}}/index.ts"; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
 
-# Compile a TS example into a single exe
-pack example="ts-counter-no-tsx": build-ts build-ffi
-    bun build --compile examples/{{example}}/index.ts --outfile target/{{example}}.exe
-
-# Compile a Solid example into a single exe
-pack-solid example="ts-counter": build-ts-ui build-ffi
-    bun npm/solid/scripts/pack.ts examples/{{example}}/index.tsx target/{{example}}.exe
+# Compile an example into a single native executable (requires Bun >= 1.5)
+pack example: build-ts-ui build-ffi
+    cd examples/{{example}} && bun run compile

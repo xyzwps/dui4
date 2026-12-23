@@ -16,3 +16,4 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [ ] Native executables
 - [ ] npm/ui has a lot of details to deal with
 - [ ] sizePx is weird!!
+- [ ] Research router solution

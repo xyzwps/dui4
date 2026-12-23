@@ -1,7 +1,7 @@
 # nui Architecture Design (v0 draft)
 
 > Positioning: a custom-drawn, cross-platform GUI library. Rust core (wgpu rendering), exposing both a Rust API and a TS API to external developers.
-> The TS side ships as npm packages with Bun as the host, and can be compiled into a single native executable with `bun build --compile`.
+> The TS side ships as npm packages with Bun as the host, and can be compiled into a single native executable with `bun build --compile --aot`.
 > This document settles three things: how to split the layers, what API each layer provides, and which technology each layer picks. Open decisions live in §9.
 
 ## 1. Scope
@@ -250,12 +250,12 @@ mount(Counter, { title: "nui demo", width: 800, height: 600 });
 
 - Shared layer: subpath exports `./protocol`, `./spec`, `./theme`, and `./host` of `@nui/core` extract protocol types, prop conversion, theme, and window session (callback table, batched Patch, close flow); the built-in mini runtime and the Solid binding share them, and only `./host` pulls in the native DLL.
 - Fine-grained updates: Solid signals turn only changed nodes into `update`, and structural changes into `insert`/`move`/`remove` batches; `<text>` text children are merged on the JS side into a single `text` node's `content` without producing child nodes; a theme switch marks the entire mounted tree dirty to recompute default tokens. Built-in tags are lowercase; custom components are uppercase.
-- Compilation: the Bun plugin (`@nui/solid/plugin`) compiles `.tsx` with `@solidjs/babel-plugin` (`generate: "universal", moduleName: "@nui/solid"`) + `@babel/preset-typescript`; the app's `tsconfig` sets `jsxImportSource` to `@nui/solid`, whose `./jsx-runtime` / `./jsx-dev-runtime` provide the JSX types. `bun build --compile` does not read the bunfig preload plugin, so bundling uses programmatic `Bun.build({ plugins })`. Bun resolves `solid-js` under the `node` condition by default and would pick the non-reactive server build, so running, testing, and bundling need `--conditions=browser` (already included in `just e` / `test-solid` / `pack-solid`).
+- Compilation: the Bun plugin (`@nui/solid/plugin`) compiles `.tsx` with `@solidjs/babel-plugin` (`generate: "universal", moduleName: "@nui/solid"`) + `@babel/preset-typescript`; the app's `tsconfig` sets `jsxImportSource` to `@nui/solid`, whose `./jsx-runtime` / `./jsx-dev-runtime` provide the JSX types. `bun build --compile` does not read the bunfig preload plugin, so the Solid examples run `npm/solid/scripts/transform.ts` in `precompile` to emit a temporary `.nui-build.js`, compile it with `bun build --compile --aot`, and remove it in `postcompile`. Bun resolves `solid-js` under the `node` condition by default and would pick the non-reactive server build, so running, testing, and bundling need `--conditions=browser` (already included in `just e` / `test-solid` / `pack`). All examples compile natively through `bun build --compile --aot` (Bun >= 1.5).
 
 **Host implementation: npm packages + Bun executable**
 
 - Language surfaces ship as npm packages: `@nui/core` (JS + type declarations built from TS). Native libraries are split into per-platform packages via `optionalDependencies` (`@nui/core-win32-x64` / `darwin-arm64` / `linux-x64` …, pulling the matching binary for the platform at install time). esbuild / swc follow the same pattern.
-- The host is Bun: `bun build --compile` bundles JS and the Bun runtime into a single-file native executable.
+- The host is Bun: `bun build --compile --aot` bundles JS and the Bun runtime into a single-file native executable with build-time AOT compilation (Bun >= 1.5).
 - Bun's JS runs on the main thread, while the Rust core's UI thread and event loop run on a separate thread (feasible on Windows / Linux; see §5 for macOS).
 - Two bridging options:
 
@@ -268,7 +268,7 @@ The default is **C ABI + bun:ffi**: the protocol only has two kinds of messages,
 
 P4 has been tested on real hardware (Windows):
 
-- **Single file with native library**: the platform package imports the DLL via `import dllPath from "@nui/core-win32-x64/nui_ffi.dll" with { type: "file" }`, and `bun build --compile` embeds it into the exe; at runtime it resolves to a virtual path like `B:/~BUN/root/...`, which `dlopen` can open directly, with no extraction to disk and no sidecar.
+- **Single file with native library**: the platform package imports the DLL via `import dllPath from "@nui/core-win32-x64/nui_ffi.dll" with { type: "file" }`, and `bun build --compile --aot` embeds it into the exe; at runtime it resolves to a virtual path like `B:/~BUN/root/...`, which `dlopen` can open directly, with no extraction to disk and no sidecar.
 - **threadsafe `JSCallback`**: the Rust side enqueues calls asynchronously without blocking the UI thread; an exception escaping the callback kills Bun outright, so the callback entry must try/catch; callbacks that are not closed will not hold up process exit (the global singleton event sink stays alive to avoid racing with queued callbacks over lifetime).
 - **Threads**: the Rust UI thread runs its own event loop; on Windows this requires `EventLoopBuilderExtWindows::with_any_thread(true)`; Bun's main thread is left to JS.
 - **Shape**: `nui-ffi` only exports a thin C ABI (protocol version, set event sink, create window, send command, pull events, shut down); the Rust-side `Bridge` maintains a mirror of the TS tree, rebuilding the Element tree after applying a Patch; events knock via a threadsafe callback, and the JS side polls to pull batched messages.
@@ -280,7 +280,7 @@ P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardw
 - **devtools**: F12 toggles the built-in inspector panel (overlaid at the end of draw commands, not part of the node tree); it shows viewport, scale, node count, overlay count, layout/frame timings, draw-command count, focus, and the node tree with logical coordinates / focus and hover markers / text labels and font sizes. The panel area intercepts pointers so controls underneath cannot be clicked by accident; programmable access via `Runtime::stats()` / `devtools_open()` / `set_devtools()`.
 - **Theme switching and caching**: when a text node only changes `TextStyle` (e.g. font size), the taffy node is explicitly marked dirty, otherwise layout reuses stale measurements; a regression test has been added.
 - **Platform status**: only Windows is verified locally. The Linux code path has no platform-specific branches (winit / wgpu / accesskit / arboard are all cross-platform), but has not been run on hardware. macOS is still limited by the conflict between Bun's main-thread occupancy and winit's main-thread requirement: `nui-ffi` refuses to create windows on macOS outright; TS-side `native.ts` currently statically points to the `@nui/core-win32-x64` DLL, and macOS/Linux platform packages and entry switching are not wired up yet.
-- **Solid binding**: `@nui/solid` landed the Solid universal renderer adapter (lowercase built-in tags `view`/`text`/`button`/`input`/`scroll`/`overlay`, ref, Overlay anchor, reactive theme), the Bun JSX plugin, the `examples/ts-counter` example, and `just build-ts-solid` / `test-solid` / `e` / `pack-solid`; the shared layer was extracted into `host.ts` / `spec.ts` of `@nui/core`, the original `@nui/core` mini-runtime example `examples/ts-counter-no-tsx` did not regress, and the theme example `examples/ts-theme` was migrated to the TSX style of `@nui/solid`. It has now been upgraded to Solid 2.0.6 (`@solidjs/universal` 2.0.6 + `@solidjs/babel-plugin` 2.0.5): ref uses Solid 2's standard variable ref / callback ref (removing `createRef`), JSX types are provided by `@nui/solid/jsx-runtime`, and `inst.flush()` first syncs Solid 2's transaction queue before emitting `TreeOp`s.
+- **Solid binding**: `@nui/solid` landed the Solid universal renderer adapter (lowercase built-in tags `view`/`text`/`button`/`input`/`scroll`/`overlay`, ref, Overlay anchor, reactive theme), the Bun JSX plugin, the `examples/ts-counter` example, and `just build-ts-solid` / `test-solid` / `e` / `pack`; the shared layer was extracted into `host.ts` / `spec.ts` of `@nui/core`, the original `@nui/core` mini-runtime example `examples/ts-counter-no-tsx` did not regress, and the theme example `examples/ts-theme` was migrated to the TSX style of `@nui/solid`. It has now been upgraded to Solid 2.0.6 (`@solidjs/universal` 2.0.6 + `@solidjs/babel-plugin` 2.0.5): ref uses Solid 2's standard variable ref / callback ref (removing `createRef`), JSX types are provided by `@nui/solid/jsx-runtime`, and `inst.flush()` first syncs Solid 2's transaction queue before emitting `TreeOp`s.
 
 ### L5 Component Library and Tools
 
@@ -303,7 +303,7 @@ P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardw
 | File dialogs | rfd | — | Optional, not in the core |
 | JS bridge encoding | serde + postcard | msgpack | Small, fast, native to Rust |
 | Binding | C ABI cdylib + `bun:ffi` | napi-rs | See §3 L4; npm ships binaries in per-platform packages |
-| Packaging | `bun build --compile` | — | Single-file native executable |
+| Packaging | `bun build --compile --aot` | — | Single-file native executable |
 | Font enumeration | fontdb | — | Same ecosystem as cosmic-text |
 
 ## 5. Threads and Frame Loop
@@ -344,7 +344,7 @@ nui/
 | P1 | Node tree, taffy layout, hit testing, event routing, basic controls | A clickable counter in pure Rust |
 | P2 | reconcile, state, focus, scrolling, Overlay | Component-tree driven with complete interactions |
 | P3 | Text input + IME, text selection editing | Chinese input method types Chinese normally |
-| P4 | Bridge + TS-side npm packages + bun:ffi host + `bun build --compile` | The same counter in TS compiles into a single runnable exe |
+| P4 | Bridge + TS-side npm packages + bun:ffi host + `bun build --compile --aot` | The same counter in TS compiles into a single runnable exe |
 | P5 | accessibility, theme system, devtools, mac/Linux adaptation | Externally usable release |
 
 ## 8. Risks

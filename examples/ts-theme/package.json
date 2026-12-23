@@ -2,8 +2,13 @@
   "name": "nui-example-ts-theme",
   "private": true,
   "type": "module",
+  "scripts": {
+    "precompile": "bun ../../npm/solid/scripts/transform.ts index.tsx .nui-build.js",
+    "compile": "bun build --compile --aot --conditions=browser .nui-build.js --outfile ../../target/ts-theme.exe",
+    "postcompile": "bun ../../npm/solid/scripts/transform.ts --clean .nui-build.js"
+  },
   "dependencies": {
-    "@nui/solid": "0.0.1-alpha.3",
+    "@nui/solid": "0.0.1-alpha.4",
     "solid-js": "2.0.6"
   }
 }

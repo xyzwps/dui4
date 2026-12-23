@@ -4,3 +4,4 @@
 /npm/solid/dist
 /npm/ui/dist
 /npm/nui-win32-x64/nui_ffi.dll
+.nui-build.js
