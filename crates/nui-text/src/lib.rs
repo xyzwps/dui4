@@ -1,5 +1,6 @@
 use cosmic_text::{
     Attrs, Buffer, Color, Cursor, FontSystem, Metrics, Shaping, SwashCache, SwashContent as Content,
+    Weight,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -9,6 +10,7 @@ pub struct TextStyle {
     pub color: [u8; 4],
     pub max_width: Option<f32>,
     pub wrap: bool,
+    pub weight: u16,
 }
 
 #[derive(Clone, Debug)]
@@ -22,6 +24,10 @@ pub struct TextImage {
 pub struct TextEngine {
     font_system: FontSystem,
     swash: SwashCache,
+}
+
+fn attrs(style: &TextStyle) -> Attrs<'_> {
+    Attrs::new().weight(Weight(style.weight))
 }
 
 impl TextEngine {
@@ -42,7 +48,7 @@ impl TextEngine {
             None
         };
         buffer.set_size(width, None);
-        buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
+        buffer.set_text(text, &attrs(style), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
 
         let mut w: f32 = 1.0;
@@ -199,7 +205,7 @@ impl TextEngine {
             None
         };
         buffer.set_size(width, None);
-        buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
+        buffer.set_text(text, &attrs(style), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
         buffer
     }
@@ -210,7 +216,7 @@ impl TextEngine {
         let metrics = Metrics::new(style.size_px, style.line_height_px);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_size(if style.wrap { style.max_width } else { None }, None);
-        buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
+        buffer.set_text(text, &attrs(style), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
 
         let color = Color::rgba(style.color[0], style.color[1], style.color[2], style.color[3]);
@@ -375,6 +381,7 @@ mod tests {
             color: [255, 255, 255, 255],
             max_width: Some(120.0),
             wrap,
+            weight: 400,
         }
     }
 

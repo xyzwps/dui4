@@ -1,0 +1,2 @@
+[test]
+preload = ["@nui/solid/plugin"]

@@ -9,11 +9,13 @@ import {
   AXIS,
   FIT,
   JUSTIFY,
+  toBorder,
   toDim,
   toInsets,
   toRgba,
   type AlignInput,
   type AxisInput,
+  type BorderInput,
   type Color,
   type DimInput,
   type ImageFitInput,
@@ -372,6 +374,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           grow: (p.grow as number | undefined) ?? 0,
           width: toDim(p.width as DimInput | undefined),
           height: toDim(p.height as DimInput | undefined),
+          radius: (p.radius as number | undefined) ?? 0,
+          border: toBorder(p.border as BorderInput | undefined),
         };
         return { type: "view", spec };
       }
@@ -379,6 +383,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
         const parent = node.parent;
         const underButton = parent !== null && parent.kind === "button" && !parent.container;
         const wrap = (p.wrap as boolean | undefined) ?? !underButton;
+        const weight = (p.weight as number | undefined) ?? 400;
+        const lineHeight = (p.lineHeight as number | undefined) ?? 0;
         if (node.raw) {
           const bp = underButton ? parent!.props : {};
           const spec: TextSpec = {
@@ -390,6 +396,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
                 (underButton ? t.colors.primaryText : t.colors.text),
             ),
             wrap,
+            weight,
+            line_height_px: lineHeight,
           };
           return { type: "text", spec };
         }
@@ -398,6 +406,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           size_px: (p.sizePx as number | undefined) ?? t.font.base,
           color: toRgba((p.color as Color | undefined) ?? t.colors.text),
           wrap,
+          weight,
+          line_height_px: lineHeight,
         };
         return { type: "text", spec };
       }
@@ -428,6 +438,14 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           width: toDim(p.width as DimInput | undefined),
           justify: JUSTIFY[(p.justify as JustifyInput | undefined) ?? "center"],
           on_press: sink.registerCallback(node.id, 0, onPress ? () => onPress() : null),
+          hover_background: p.hoverBackground == null ? null : toRgba(p.hoverBackground as Color),
+          active_background: p.activeBackground == null ? null : toRgba(p.activeBackground as Color),
+          border: toBorder(p.border as BorderInput | undefined),
+          hover_border: p.hoverBorder == null ? null : toRgba(p.hoverBorder as Color),
+          active_border: p.activeBorder == null ? null : toRgba(p.activeBorder as Color),
+          radius: (p.radius as number | undefined) ?? 0,
+          height: toDim(p.height as DimInput | undefined),
+          grow: (p.grow as number | undefined) ?? 0,
         };
         return { type: "button", spec };
       }
@@ -458,6 +476,9 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           wrap: Boolean((p.wrap as boolean | undefined) ?? false),
           on_change: sink.registerCallback(node.id, 1, onChange ? (text) => onChange(text) : null),
           on_submit: sink.registerCallback(node.id, 2, onSubmit ? (text) => onSubmit(text) : null),
+          radius: (p.radius as number | undefined) ?? 0,
+          border: toBorder(p.border as BorderInput | undefined),
+          focus_border: p.focusBorder == null ? null : toRgba(p.focusBorder as Color),
         };
         return { type: "input", spec };
       }
@@ -469,6 +490,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           padding: toInsets(p.padding as InsetsInput | number | undefined),
           gap: (p.gap as number | undefined) ?? 0,
           background: p.background == null ? null : toRgba(p.background as Color),
+          radius: (p.radius as number | undefined) ?? 0,
+          border: toBorder(p.border as BorderInput | undefined),
         };
         return { type: "scroll", spec };
       }
@@ -489,6 +512,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           padding: toInsets((p.padding as InsetsInput | number | undefined) ?? t.space.sm),
           gap: (p.gap as number | undefined) ?? t.space.xs,
           width: toDim(p.width as DimInput | undefined),
+          radius: (p.radius as number | undefined) ?? 0,
+          border: toBorder(p.border as BorderInput | undefined),
         };
         return { type: "overlay", spec };
       }

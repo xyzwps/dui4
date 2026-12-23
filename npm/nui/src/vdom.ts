@@ -1,6 +1,7 @@
 // TS-side virtual nodes and component constructors: normalize ergonomic camelCase props into protocol specs.
 
 import type {
+  BorderSpec,
   ButtonSpec,
   Dim,
   ImageSpec,
@@ -22,11 +23,13 @@ import {
   AXIS,
   FIT,
   JUSTIFY,
+  toBorder,
   toDim,
   toInsets,
   toRgba,
   type AlignInput,
   type AxisInput,
+  type BorderInput,
   type Color,
   type DimInput,
   type ImageFitInput,
@@ -34,7 +37,16 @@ import {
   type JustifyInput,
 } from "./spec";
 
-export type { AlignInput, AxisInput, Color, DimInput, ImageFitInput, InsetsInput, JustifyInput };
+export type {
+  AlignInput,
+  AxisInput,
+  BorderInput,
+  Color,
+  DimInput,
+  ImageFitInput,
+  InsetsInput,
+  JustifyInput,
+};
 
 export interface NodeRef {
   current: number | null;
@@ -79,12 +91,16 @@ export interface ViewOptions extends BaseOptions {
   grow?: number;
   width?: DimInput;
   height?: DimInput;
+  radius?: number;
+  border?: BorderInput;
 }
 
 export interface TextOptions extends BaseOptions {
   sizePx?: number;
   color?: Color;
   wrap?: boolean;
+  weight?: number;
+  lineHeight?: number;
 }
 
 export interface ImageOptions extends BaseOptions {
@@ -103,6 +119,14 @@ export interface ButtonOptions extends BaseOptions {
   margin?: InsetsInput | number;
   width?: DimInput;
   justify?: JustifyInput;
+  hoverBackground?: Color;
+  activeBackground?: Color;
+  border?: BorderInput;
+  hoverBorder?: Color;
+  activeBorder?: Color;
+  radius?: number;
+  height?: DimInput;
+  grow?: number;
 }
 
 export interface InputOptions extends BaseOptions {
@@ -120,6 +144,9 @@ export interface InputOptions extends BaseOptions {
   height?: DimInput;
   grow?: number;
   wrap?: boolean;
+  radius?: number;
+  border?: BorderInput;
+  focusBorder?: Color;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
 }
@@ -131,6 +158,8 @@ export interface ScrollOptions extends BaseOptions {
   padding?: InsetsInput | number;
   gap?: number;
   background?: Color | null;
+  radius?: number;
+  border?: BorderInput;
 }
 
 export interface OverlayOptions extends BaseOptions {
@@ -143,6 +172,8 @@ export interface OverlayOptions extends BaseOptions {
   padding?: InsetsInput | number;
   gap?: number;
   width?: DimInput;
+  radius?: number;
+  border?: BorderInput;
 }
 
 interface ButtonPropsN {
@@ -153,6 +184,14 @@ interface ButtonPropsN {
   margin: Insets;
   width: Dim;
   justify: MainAlign;
+  hoverBackground: Rgba | null;
+  activeBackground: Rgba | null;
+  border: BorderSpec | null;
+  hoverBorder: Rgba | null;
+  activeBorder: Rgba | null;
+  radius: number;
+  height: Dim;
+  grow: number;
   onPress: (() => void) | null;
 }
 
@@ -171,6 +210,9 @@ interface InputPropsN {
   height: Dim;
   grow: number;
   wrap: boolean;
+  radius: number;
+  border: BorderSpec | null;
+  focusBorder: Rgba | null;
   onChange: ((text: string) => void) | null;
   onSubmit: ((text: string) => void) | null;
 }
@@ -185,6 +227,8 @@ interface OverlayPropsN {
   padding: Insets;
   gap: number;
   width: Dim;
+  radius: number;
+  border: BorderSpec | null;
 }
 
 export type Child = VNode | string | number | null | undefined | false | Child[];
@@ -228,6 +272,8 @@ export function View(props: ViewOptions = {}, children?: Child | Child[]): VNode
     grow: props.grow ?? 0,
     width: toDim(props.width),
     height: toDim(props.height),
+    radius: props.radius ?? 0,
+    border: toBorder(props.border),
   };
   return makeNode("view", props.key ?? null, props.ref ?? null, spec, normalizeChildren(children));
 }
@@ -239,6 +285,8 @@ export function Text(content: string, props: TextOptions = {}): VNode {
     size_px: props.sizePx ?? theme.font.base,
     color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
     wrap: props.wrap ?? true,
+    weight: props.weight ?? 400,
+    line_height_px: props.lineHeight ?? 0,
   };
   return makeNode("text", props.key ?? null, props.ref ?? null, spec, []);
 }
@@ -272,6 +320,14 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
     margin: toInsets(props.margin),
     width: toDim(props.width),
     justify: JUSTIFY[props.justify ?? "center"],
+    hoverBackground: props.hoverBackground ? toRgba(props.hoverBackground) : null,
+    activeBackground: props.activeBackground ? toRgba(props.activeBackground) : null,
+    border: toBorder(props.border),
+    hoverBorder: props.hoverBorder ? toRgba(props.hoverBorder) : null,
+    activeBorder: props.activeBorder ? toRgba(props.activeBorder) : null,
+    radius: props.radius ?? 0,
+    height: toDim(props.height),
+    grow: props.grow ?? 0,
     onPress: props.onPress ?? null,
   };
   const child = isVNode(label)
@@ -306,6 +362,9 @@ export function Input(props: InputOptions): VNode {
     height: toDim(props.height ?? 38),
     grow: props.grow ?? 0,
     wrap: props.wrap ?? false,
+    radius: props.radius ?? 0,
+    border: toBorder(props.border),
+    focusBorder: props.focusBorder ? toRgba(props.focusBorder) : null,
     onChange: props.onChange ?? null,
     onSubmit: props.onSubmit ?? null,
   };
@@ -320,6 +379,8 @@ export function Scroll(props: ScrollOptions = {}, children?: Child | Child[]): V
     padding: toInsets(props.padding),
     gap: props.gap ?? 0,
     background: props.background === undefined || props.background === null ? null : toRgba(props.background),
+    radius: props.radius ?? 0,
+    border: toBorder(props.border),
   };
   return makeNode("scroll", props.key ?? null, props.ref ?? null, spec, normalizeChildren(children));
 }
@@ -341,6 +402,8 @@ export function Overlay(props: OverlayOptions, children?: Child | Child[]): VNod
     padding: toInsets(props.padding ?? theme.space.sm),
     gap: props.gap ?? theme.space.xs,
     width: toDim(props.width),
+    radius: props.radius ?? 0,
+    border: toBorder(props.border),
   };
   return makeNode("overlay", props.key ?? null, props.ref ?? null, norm, normalizeChildren(children));
 }
@@ -364,6 +427,14 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         width: p.width,
         justify: p.justify,
         on_press: register(id, 0, p.onPress ? () => p.onPress!() : null),
+        hover_background: p.hoverBackground,
+        active_background: p.activeBackground,
+        border: p.border,
+        hover_border: p.hoverBorder,
+        active_border: p.activeBorder,
+        radius: p.radius,
+        height: p.height,
+        grow: p.grow,
       };
       return { type: "button", spec };
     }
@@ -386,6 +457,9 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         wrap: p.wrap,
         on_change: register(id, 1, p.onChange ? (text) => p.onChange!(text) : null),
         on_submit: register(id, 2, p.onSubmit ? (text) => p.onSubmit!(text) : null),
+        radius: p.radius,
+        border: p.border,
+        focus_border: p.focusBorder,
       };
       return { type: "input", spec };
     }
@@ -403,6 +477,8 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         padding: p.padding,
         gap: p.gap,
         width: p.width,
+        radius: p.radius,
+        border: p.border,
       };
       return { type: "overlay", spec };
     }

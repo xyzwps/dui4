@@ -1088,6 +1088,7 @@ impl Runtime {
                 color,
                 max_width: None,
                 wrap: false,
+                weight: 400,
             };
             for (i, line) in p.header.iter().enumerate() {
                 let key = painter.ensure(&line.text, &make_style(line.color), None);

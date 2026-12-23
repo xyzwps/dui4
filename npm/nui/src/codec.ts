@@ -4,6 +4,7 @@
 import {
   PROTOCOL_VERSION,
   type Command,
+  type BorderSpec,
   type Dim,
   type Event,
   type Insets,
@@ -159,6 +160,11 @@ function encodeDim(w: Writer, d: Dim): void {
   if (d.t !== 0) w.f32(d.v);
 }
 
+function encodeBorder(w: Writer, b: BorderSpec): void {
+  w.f32(b.width);
+  encodeRgba(w, b.color);
+}
+
 function encodeNodeKind(w: Writer, node: NodeKind): void {
   switch (node.type) {
     case "view": {
@@ -174,6 +180,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.grow);
       encodeDim(w, s.width);
       encodeDim(w, s.height);
+      w.f32(s.radius);
+      w.opt(s.border, (b) => encodeBorder(w, b));
       break;
     }
     case "text": {
@@ -183,6 +191,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.size_px);
       encodeRgba(w, s.color);
       w.bool(s.wrap);
+      w.varint(s.weight);
+      w.f32(s.line_height_px);
       break;
     }
     case "button": {
@@ -196,6 +206,14 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeDim(w, s.width);
       w.varint(s.justify);
       w.opt(s.on_press, (id) => w.varint(id));
+      w.opt(s.hover_background, (c) => encodeRgba(w, c));
+      w.opt(s.active_background, (c) => encodeRgba(w, c));
+      w.opt(s.border, (b) => encodeBorder(w, b));
+      w.opt(s.hover_border, (c) => encodeRgba(w, c));
+      w.opt(s.active_border, (c) => encodeRgba(w, c));
+      w.f32(s.radius);
+      encodeDim(w, s.height);
+      w.f32(s.grow);
       break;
     }
     case "input": {
@@ -217,6 +235,9 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.bool(s.wrap);
       w.opt(s.on_change, (id) => w.varint(id));
       w.opt(s.on_submit, (id) => w.varint(id));
+      w.f32(s.radius);
+      w.opt(s.border, (b) => encodeBorder(w, b));
+      w.opt(s.focus_border, (c) => encodeRgba(w, c));
       break;
     }
     case "scroll": {
@@ -228,6 +249,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeInsets(w, s.padding);
       w.f32(s.gap);
       w.opt(s.background, (c) => encodeRgba(w, c));
+      w.f32(s.radius);
+      w.opt(s.border, (b) => encodeBorder(w, b));
       break;
     }
     case "overlay": {
@@ -242,6 +265,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeInsets(w, s.padding);
       w.f32(s.gap);
       encodeDim(w, s.width);
+      w.f32(s.radius);
+      w.opt(s.border, (b) => encodeBorder(w, b));
       break;
     }
     case "image": {

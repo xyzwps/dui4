@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use nui_core::NodeId;
+use nui_core::{Border, NodeId};
 use nui_layout::{Align, Direction, Edges, Justify, Length};
 use nui_widgets::{
     button, image, input, overlay, scroll, text, view, ButtonProps, Callback, Element,
@@ -10,9 +10,9 @@ use nui_widgets::{
 };
 
 use crate::protocol::{
-    Axis, ButtonSpec, Command, CrossAlign, Dim, Event, ImageFit as ProtoImageFit, ImageSpec,
-    InputSpec, Insets, LayerSide, LayoutResult, MainAlign, NodeKind, Outgoing, OverlaySpec, Rgba,
-    ScrollSpec, ViewSpec,
+    Axis, BorderSpec, ButtonSpec, Command, CrossAlign, Dim, Event, ImageFit as ProtoImageFit,
+    ImageSpec, InputSpec, Insets, LayerSide, LayoutResult, MainAlign, NodeKind, Outgoing,
+    OverlaySpec, Rgba, ScrollSpec, ViewSpec,
 };
 use crate::tree::RemoteTree;
 
@@ -157,7 +157,9 @@ impl Bridge {
         let el = match &node.spec {
             NodeKind::View(spec) => view(view_props(spec), children),
             NodeKind::Text(spec) => text(spec.content.clone(), spec.size_px, rgba_u8(spec.color))
-                .wrap(spec.wrap),
+                .wrap(spec.wrap)
+                .weight(spec.weight)
+                .line_height(spec.line_height_px),
             NodeKind::Button(spec) => {
                 let child = match children.into_iter().next() {
                     Some(c) => c,
@@ -242,6 +244,13 @@ fn placement(p: LayerSide) -> Placement {
     }
 }
 
+fn border(b: Option<BorderSpec>) -> Option<Border> {
+    b.map(|b| Border {
+        width: b.width,
+        color: rgba_f32(b.color),
+    })
+}
+
 fn view_props(s: &ViewSpec) -> ViewProps {
     ViewProps {
         direction: direction(s.direction),
@@ -254,6 +263,8 @@ fn view_props(s: &ViewSpec) -> ViewProps {
         grow: s.grow,
         width: length(s.width),
         height: length(s.height),
+        radius: s.radius,
+        border: border(s.border),
     }
 }
 
@@ -265,7 +276,25 @@ fn button_props(s: &ButtonSpec, bridge: &Bridge) -> ButtonProps {
         .padding(insets(s.padding))
         .margin(insets(s.margin))
         .width(length(s.width))
-        .justify(justify(s.justify));
+        .height(length(s.height))
+        .grow(s.grow)
+        .justify(justify(s.justify))
+        .radius(s.radius);
+    if let Some(c) = s.hover_background {
+        props = props.hover_background(rgba_f32(c));
+    }
+    if let Some(c) = s.active_background {
+        props = props.active_background(rgba_f32(c));
+    }
+    if let Some(b) = border(s.border) {
+        props = props.border(b.width, b.color);
+    }
+    if let Some(c) = s.hover_border {
+        props = props.hover_border(rgba_f32(c));
+    }
+    if let Some(c) = s.active_border {
+        props = props.active_border(rgba_f32(c));
+    }
     props.on_press = s.on_press.map(|id| bridge.unit_cb(id));
     props
 }
@@ -282,7 +311,14 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
         .width(length(s.width))
         .height(length(s.height))
         .grow(s.grow)
-        .wrap(s.wrap);
+        .wrap(s.wrap)
+        .radius(s.radius);
+    if let Some(b) = border(s.border) {
+        props = props.border(b.width, b.color);
+    }
+    if let Some(c) = s.focus_border {
+        props = props.focus_border(rgba_f32(c));
+    }
     props.placeholder_color = rgba_u8(s.placeholder_color);
     props.caret_color = rgba_f32(s.caret_color);
     props.selection_color = rgba_f32(s.selection_color);
@@ -297,8 +333,12 @@ fn scroll_props(s: &ScrollSpec) -> ScrollProps {
         .height(length(s.height))
         .grow(s.grow)
         .padding(insets(s.padding))
-        .gap(s.gap);
+        .gap(s.gap)
+        .radius(s.radius);
     props.background = s.background.map(rgba_f32);
+    if let Some(b) = border(s.border) {
+        props = props.border(b.width, b.color);
+    }
     props
 }
 
@@ -309,8 +349,12 @@ fn overlay_props(s: &OverlaySpec, bridge: &Bridge) -> OverlayProps {
         .offset(s.offset)
         .padding(insets(s.padding))
         .gap(s.gap)
-        .width(length(s.width));
+        .width(length(s.width))
+        .radius(s.radius);
     props.background = s.background.map(rgba_f32);
+    if let Some(b) = border(s.border) {
+        props = props.border(b.width, b.color);
+    }
     props.on_dismiss = s.on_dismiss.map(|id| bridge.unit_cb(id));
     props
 }

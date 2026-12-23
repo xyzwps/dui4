@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 4;
+pub const PROTOCOL_VERSION: u32 = 5;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -117,6 +117,21 @@ impl Rgba {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct BorderSpec {
+    pub width: f32,
+    pub color: Rgba,
+}
+
+impl Default for BorderSpec {
+    fn default() -> Self {
+        Self {
+            width: 1.0,
+            color: Rgba::new(0.0, 0.0, 0.0, 1.0),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
 pub enum Axis {
     #[default]
@@ -181,6 +196,8 @@ pub struct ViewSpec {
     pub grow: f32,
     pub width: Dim,
     pub height: Dim,
+    pub radius: f32,
+    pub border: Option<BorderSpec>,
 }
 
 impl Default for ViewSpec {
@@ -196,6 +213,8 @@ impl Default for ViewSpec {
             grow: 0.0,
             width: Dim::Auto,
             height: Dim::Auto,
+            radius: 0.0,
+            border: None,
         }
     }
 }
@@ -206,6 +225,8 @@ pub struct TextSpec {
     pub size_px: f32,
     pub color: Rgba,
     pub wrap: bool,
+    pub weight: u16,
+    pub line_height_px: f32,
 }
 
 impl Default for TextSpec {
@@ -215,6 +236,8 @@ impl Default for TextSpec {
             size_px: 15.0,
             color: Rgba::new(235.0 / 255.0, 236.0 / 255.0, 244.0 / 255.0, 1.0),
             wrap: true,
+            weight: 400,
+            line_height_px: 0.0,
         }
     }
 }
@@ -229,6 +252,14 @@ pub struct ButtonSpec {
     pub width: Dim,
     pub justify: MainAlign,
     pub on_press: Option<u32>,
+    pub hover_background: Option<Rgba>,
+    pub active_background: Option<Rgba>,
+    pub border: Option<BorderSpec>,
+    pub hover_border: Option<Rgba>,
+    pub active_border: Option<Rgba>,
+    pub radius: f32,
+    pub height: Dim,
+    pub grow: f32,
 }
 
 impl Default for ButtonSpec {
@@ -242,6 +273,14 @@ impl Default for ButtonSpec {
             width: Dim::Auto,
             justify: MainAlign::Center,
             on_press: None,
+            hover_background: None,
+            active_background: None,
+            border: None,
+            hover_border: None,
+            active_border: None,
+            radius: 0.0,
+            height: Dim::Auto,
+            grow: 0.0,
         }
     }
 }
@@ -264,6 +303,9 @@ pub struct InputSpec {
     pub wrap: bool,
     pub on_change: Option<u32>,
     pub on_submit: Option<u32>,
+    pub radius: f32,
+    pub border: Option<BorderSpec>,
+    pub focus_border: Option<Rgba>,
 }
 
 impl Default for InputSpec {
@@ -285,6 +327,9 @@ impl Default for InputSpec {
             wrap: false,
             on_change: None,
             on_submit: None,
+            radius: 0.0,
+            border: None,
+            focus_border: None,
         }
     }
 }
@@ -297,6 +342,8 @@ pub struct ScrollSpec {
     pub padding: Insets,
     pub gap: f32,
     pub background: Option<Rgba>,
+    pub radius: f32,
+    pub border: Option<BorderSpec>,
 }
 
 impl Default for ScrollSpec {
@@ -308,6 +355,8 @@ impl Default for ScrollSpec {
             padding: Insets::default(),
             gap: 0.0,
             background: None,
+            radius: 0.0,
+            border: None,
         }
     }
 }
@@ -323,6 +372,8 @@ pub struct OverlaySpec {
     pub padding: Insets,
     pub gap: f32,
     pub width: Dim,
+    pub radius: f32,
+    pub border: Option<BorderSpec>,
 }
 
 impl Default for OverlaySpec {
@@ -337,6 +388,8 @@ impl Default for OverlaySpec {
             padding: Insets { top: 8.0, right: 8.0, bottom: 8.0, left: 8.0 },
             gap: 4.0,
             width: Dim::Auto,
+            radius: 0.0,
+            border: None,
         }
     }
 }

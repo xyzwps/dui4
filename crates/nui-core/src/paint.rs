@@ -10,6 +10,7 @@ pub struct TextKey {
     color: [u8; 4],
     max_bits: Option<u32>,
     wrap: bool,
+    weight: u16,
 }
 
 impl TextKey {
@@ -26,6 +27,7 @@ impl TextKey {
             color: style.color,
             max_bits: resolved.map(f32::to_bits),
             wrap: style.wrap,
+            weight: style.weight,
         }
     }
 

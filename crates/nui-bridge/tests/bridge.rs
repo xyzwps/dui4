@@ -2,10 +2,10 @@ use nui_bridge::*;
 use nui_widgets::Key;
 
 // Byte-for-byte identical to the golden vectors in npm/nui/test/codec.test.ts (locks the wire format across languages)
-const PATCH_HEX: &str = "040100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f0101020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f0003020101000202";
-const BATCH_HEX: &str = "04000003000c010361626300040001";
-const LAYOUT_HEX: &str = "0401070000c03f000000400000f24100000041";
-const ALL_NODES_HEX: &str = "04010006000a00000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e0000004100002041000000410000204100000000000000000000000000000000000100001842000000000001150116000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f000000410000004100000041000000410000804000000f010a040605612e706e6701000080420001";
+const PATCH_HEX: &str = "050100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f00020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f0190030000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04103020101000202";
+const BATCH_HEX: &str = "05000003000c010361626300040001";
+const LAYOUT_HEX: &str = "0501070000c03f000000400000f24100000041";
+const ALL_NODES_HEX: &str = "05010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f0000c04001000000420000803f000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000000011501160000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f01cdcccc3dcdcccc3e0000803f0000803f000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
 
 fn text_node(s: &str) -> NodeKind {
     NodeKind::Text(TextSpec {
@@ -361,6 +361,11 @@ fn protocol_golden_hex() {
                 node: NodeKind::View(ViewSpec {
                     background: Some(Rgba::new(0.25, 0.5, 0.75, 1.0)),
                     width: Dim::Px(100.0),
+                    radius: 4.0,
+                    border: Some(BorderSpec {
+                        width: 1.0,
+                        color: Rgba::new(0.25, 0.25, 0.25, 1.0),
+                    }),
                     ..Default::default()
                 }),
             },
@@ -375,6 +380,8 @@ fn protocol_golden_hex() {
                 node: NodeKind::Text(TextSpec {
                     content: "你好".into(),
                     wrap: false,
+                    weight: 600,
+                    line_height_px: 20.0,
                     ..Default::default()
                 }),
             },
@@ -397,7 +404,14 @@ fn protocol_golden_hex() {
                 id: 10,
                 parent: None,
                 index: 0,
-                node: NodeKind::View(ViewSpec::default()),
+                node: NodeKind::View(ViewSpec {
+                    radius: 8.0,
+                    border: Some(BorderSpec {
+                        width: 1.0,
+                        color: Rgba::new(0.5, 0.5, 0.5, 1.0),
+                    }),
+                    ..Default::default()
+                }),
             },
             TreeOp::Insert {
                 id: 11,
@@ -407,6 +421,17 @@ fn protocol_golden_hex() {
                     on_press: Some(20),
                     justify: MainAlign::End,
                     width: Dim::Percent(0.5),
+                    hover_background: Some(Rgba::new(0.3, 0.5, 0.7, 1.0)),
+                    active_background: Some(Rgba::new(0.2, 0.3, 0.4, 1.0)),
+                    border: Some(BorderSpec {
+                        width: 1.0,
+                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
+                    }),
+                    hover_border: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
+                    active_border: Some(Rgba::new(0.3, 0.3, 0.3, 1.0)),
+                    radius: 6.0,
+                    height: Dim::Px(32.0),
+                    grow: 1.0,
                     ..Default::default()
                 }),
             },
@@ -419,6 +444,12 @@ fn protocol_golden_hex() {
                     placeholder: "p".into(),
                     on_change: Some(21),
                     on_submit: Some(22),
+                    radius: 6.0,
+                    border: Some(BorderSpec {
+                        width: 1.0,
+                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
+                    }),
+                    focus_border: Some(Rgba::new(0.1, 0.4, 1.0, 1.0)),
                     ..Default::default()
                 }),
             },
@@ -429,6 +460,11 @@ fn protocol_golden_hex() {
                 node: NodeKind::Scroll(ScrollSpec {
                     gap: 4.0,
                     background: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
+                    radius: 8.0,
+                    border: Some(BorderSpec {
+                        width: 1.0,
+                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
+                    }),
                     ..Default::default()
                 }),
             },
@@ -441,6 +477,11 @@ fn protocol_golden_hex() {
                     anchor: Some(11),
                     placement: LayerSide::Above,
                     on_dismiss: Some(23),
+                    radius: 8.0,
+                    border: Some(BorderSpec {
+                        width: 1.0,
+                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
+                    }),
                     ..Default::default()
                 }),
             },
@@ -484,6 +525,7 @@ fn protocol_golden_hex() {
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect();
+    println!("PATCH_HEX={patch_hex}");
     println!("ALL_HEX={all_hex}");
     assert_eq!(patch_hex, PATCH_HEX);
     assert_eq!(all_hex, ALL_NODES_HEX);

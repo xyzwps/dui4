@@ -35,6 +35,12 @@ pub enum PaintOp<'a> {
         rect: Rect,
         color: [f32; 4],
     },
+    RoundedRect {
+        rect: Rect,
+        color: [f32; 4],
+        radius: f32,
+        border: Option<([f32; 4], f32)>,
+    },
     Text {
         pos: [f32; 2],
         image: &'a TextImage,
@@ -82,6 +88,71 @@ struct VsOut {
 }
 "#;
 
+const SHAPE_WGSL: &str = r#"
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) local: vec2<f32>,
+    @location(1) size: vec2<f32>,
+    @location(2) radius: f32,
+    @location(3) color: vec4<f32>,
+    @location(4) border_color: vec4<f32>,
+    @location(5) border_width: f32,
+};
+@vertex fn vs_main(
+    @location(0) pos: vec2<f32>,
+    @location(1) local: vec2<f32>,
+    @location(2) size: vec2<f32>,
+    @location(3) radius: f32,
+    @location(4) color: vec4<f32>,
+    @location(5) border_color: vec4<f32>,
+    @location(6) border_width: f32,
+) -> VsOut {
+    var out: VsOut;
+    out.pos = vec4<f32>(pos, 0.0, 1.0);
+    out.local = local;
+    out.size = size;
+    out.radius = radius;
+    out.color = color;
+    out.border_color = border_color;
+    out.border_width = border_width;
+    return out;
+}
+fn sd_round_box(p: vec2<f32>, half_size: vec2<f32>, radius: f32) -> f32 {
+    let r = min(radius, min(half_size.x, half_size.y));
+    let q = abs(p) - half_size + vec2<f32>(r, r);
+    return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - r;
+}
+@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let half_size = in.size * 0.5;
+    let d = sd_round_box(in.local - half_size, half_size, in.radius);
+    let outer = clamp(0.5 - d, 0.0, 1.0);
+    if outer <= 0.0 {
+        return vec4<f32>(0.0);
+    }
+    let fill = clamp(0.5 - d - in.border_width, 0.0, 1.0);
+    let fill_a = in.color.a * fill;
+    let border_a = in.border_color.a * (outer - fill);
+    let total_a = fill_a + border_a;
+    if total_a <= 0.0 {
+        return vec4<f32>(0.0);
+    }
+    let rgb = (in.color.rgb * fill_a + in.border_color.rgb * border_a) / total_a;
+    return vec4<f32>(rgb, total_a);
+}
+"#;
+
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct ShapeVertex {
+    pos: [f32; 2],
+    local: [f32; 2],
+    size: [f32; 2],
+    radius: f32,
+    color: [f32; 4],
+    border_color: [f32; 4],
+    border_width: f32,
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct ColorVertex {
@@ -98,6 +169,10 @@ struct TextureVertex {
 
 enum Step {
     Quad {
+        first: u32,
+        count: u32,
+    },
+    Shape {
         first: u32,
         count: u32,
     },
@@ -176,6 +251,7 @@ pub struct Renderer {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     quad_pipeline: wgpu::RenderPipeline,
+    shape_pipeline: wgpu::RenderPipeline,
     text_pipeline: wgpu::RenderPipeline,
     text_bgl: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
@@ -205,14 +281,21 @@ impl Renderer {
 
         let w = size.width.max(1);
         let h = size.height.max(1);
-        let config = surface
+        let mut config = surface
             .get_default_config(&adapter, w, h)
             .expect("surface not supported by adapter");
+        // Shader and texture colors are already sRGB-encoded; writing them to an sRGB
+        // target would gamma-encode them a second time and wash every color out.
+        config.format = config.format.remove_srgb_suffix();
         surface.configure(&device, &config);
 
         let quad_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("nui quad shader"),
             source: wgpu::ShaderSource::Wgsl(QUAD_WGSL.into()),
+        });
+        let shape_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("nui shape shader"),
+            source: wgpu::ShaderSource::Wgsl(SHAPE_WGSL.into()),
         });
         let text_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("nui text shader"),
@@ -234,6 +317,44 @@ impl Renderer {
             },
             fragment: Some(wgpu::FragmentState {
                 module: &quad_shader,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: config.format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+
+        let shape_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("nui shape pipeline"),
+            layout: None,
+            vertex: wgpu::VertexState {
+                module: &shape_shader,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[Some(wgpu::VertexBufferLayout {
+                    array_stride: std::mem::size_of::<ShapeVertex>() as u64,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &wgpu::vertex_attr_array![
+                        0 => Float32x2,
+                        1 => Float32x2,
+                        2 => Float32x2,
+                        3 => Float32,
+                        4 => Float32x4,
+                        5 => Float32x4,
+                        6 => Float32
+                    ],
+                })],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shape_shader,
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
@@ -325,6 +446,7 @@ impl Renderer {
             queue,
             config,
             quad_pipeline,
+            shape_pipeline,
             text_pipeline,
             text_bgl,
             sampler,
@@ -460,6 +582,7 @@ impl Renderer {
             .create_view(&wgpu::TextureViewDescriptor::default());
 
         let mut quad_verts: Vec<ColorVertex> = Vec::new();
+        let mut shape_verts: Vec<ShapeVertex> = Vec::new();
         let mut steps: Vec<Step> = Vec::new();
 
         let full = Rect {
@@ -501,6 +624,49 @@ impl Renderer {
                         });
                     }
                     steps.push(Step::Quad { first, count: 6 });
+                }
+                PaintOp::RoundedRect {
+                    rect,
+                    color,
+                    radius,
+                    border,
+                } => {
+                    if rect.w <= 0.0 || rect.h <= 0.0 {
+                        continue;
+                    }
+                    let Some(sc) = to_scissor(eff, self.size) else {
+                        continue;
+                    };
+                    if last_sc != Some(sc) {
+                        steps.push(Step::Clip(sc));
+                        last_sc = Some(sc);
+                    }
+                    let (border_color, border_width) = border.unwrap_or(([0.0; 4], 0.0));
+                    let first = shape_verts.len() as u32;
+                    let x0 = rect.x;
+                    let y0 = rect.y;
+                    let x1 = x0 + rect.w;
+                    let y1 = y0 + rect.h;
+                    let corners = [
+                        (x0, y0, 0.0, 0.0),
+                        (x1, y0, rect.w, 0.0),
+                        (x1, y1, rect.w, rect.h),
+                        (x0, y0, 0.0, 0.0),
+                        (x1, y1, rect.w, rect.h),
+                        (x0, y1, 0.0, rect.h),
+                    ];
+                    for (x, y, lx, ly) in corners {
+                        shape_verts.push(ShapeVertex {
+                            pos: self.clip(x, y),
+                            local: [lx, ly],
+                            size: [rect.w, rect.h],
+                            radius: *radius,
+                            color: *color,
+                            border_color,
+                            border_width,
+                        });
+                    }
+                    steps.push(Step::Shape { first, count: 6 });
                 }
                 PaintOp::Text { pos, image } => {
                     if image.width == 0 || image.height == 0 {
@@ -562,6 +728,14 @@ impl Renderer {
                     usage: wgpu::BufferUsages::VERTEX,
                 })
         });
+        let shape_buffer = (!shape_verts.is_empty()).then(|| {
+            self.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("nui shape vertices"),
+                    contents: bytemuck::cast_slice(&shape_verts),
+                    usage: wgpu::BufferUsages::VERTEX,
+                })
+        });
 
         let mut encoder = self
             .device
@@ -598,6 +772,11 @@ impl Renderer {
                     Step::Quad { first, count } => {
                         rpass.set_pipeline(&self.quad_pipeline);
                         rpass.set_vertex_buffer(0, quad_buffer.as_ref().unwrap().slice(..));
+                        rpass.draw(*first..*first + *count, 0..1);
+                    }
+                    Step::Shape { first, count } => {
+                        rpass.set_pipeline(&self.shape_pipeline);
+                        rpass.set_vertex_buffer(0, shape_buffer.as_ref().unwrap().slice(..));
                         rpass.draw(*first..*first + *count, 0..1);
                     }
                     Step::Texture {

@@ -13,6 +13,9 @@ There are 7 built-in components in total, matching the 7 node kinds in the proto
 | `justify` | `"start"`, `"end"`, `"center"`, `"space-between"`, `"space-around"`, `"space-evenly"`, default `"start"` |
 | `align` | `"start"`, `"end"`, `"center"`, `"stretch"`, default `"stretch"` |
 | `grow` | Number, default `0` |
+| `radius` | Number, default `0` (rounded corners drawn with a signed-distance fill; supported on `view`, `button`, `input`, `scroll`, `overlay`) |
+| `border` | `{ width, color }` or `{ width, color, radius }` (supported on `view`, `button`, `input`, `scroll`, `overlay`) |
+| `weight` / `lineHeight` | Text weight and explicit line height in px (text node props, also accepted by buttons for their label) |
 
 Colors, font sizes, and spacing that are not explicitly passed come from the current theme and update when the theme changes. `ref` accepts a ref or getter in Solid, and a `createRef()` handle in core.
 
@@ -22,13 +25,13 @@ Colors, font sizes, and spacing that are not explicitly passed come from the cur
 
 Flex container, can hold any child nodes; horizontal by default (`direction="row"`), pass `"column"` for vertical. Core form `View(...)`, Solid form `<view>...</view>`.
 
-Props: `direction`, `justify`, `align`, `gap`, `padding`, `margin`, `background`, `grow`, `width`, `height`. Defaults: `gap = 0`, `background = null`, `width/height = "auto"`.
+Props: `direction`, `justify`, `align`, `gap`, `padding`, `margin`, `background`, `grow`, `width`, `height`, `radius`, `border`. Defaults: `gap = 0`, `background = null`, `width/height = "auto"`, `radius = 0`.
 
 ### text
 
 Plain text node. Core form `Text(content, options)`, Solid form `<text>...</text>`.
 
-Props: `sizePx` (default `theme.font.base`), `color` (default `theme.colors.text`), `wrap` (default `true`). When `wrap` is `false`, the text stays on a single line and can overflow its container.
+Props: `sizePx` (default `theme.font.base`), `color` (default `theme.colors.text`), `wrap` (default `true`), `weight` (default `400`), `lineHeight` (explicit line height in px, default `0` = automatic). When `wrap` is `false`, the text stays on a single line and can overflow its container.
 
 Only text children are allowed; dynamic fragments are merged into the single node's `content`. Bare text inside a `button` inherits the button's font size and color, and defaults to `wrap = false`; pass `wrap={true}` explicitly to wrap it.
 
@@ -36,13 +39,13 @@ Only text children are allowed; dynamic fragments are merged into the single nod
 
 Single-line button that is clickable and focusable, triggered by `onPress` or keyboard activation. Both the second argument in core and the children in Solid accept text or child nodes; bare text automatically gets the button style. Solid form `<button>...</button>`.
 
-Props: `onPress`, `background`, `color`, `sizePx`, `padding`, `margin`, `width`, `justify`. Defaults come from the theme: `primary`, `primaryText`, `font.button`, `space.sm × space.lg`, with `justify = "center"`. Button content is clipped to the button bounds. Labels default to `wrap = false` (single line); wrap the label explicitly to allow multiple lines.
+Props: `onPress`, `background`, `hoverBackground`, `activeBackground`, `color`, `sizePx`, `padding`, `margin`, `width`, `height`, `grow`, `justify`, `radius`, `border`, `hoverBorder`, `activeBorder`. `hoverBackground`/`activeBackground` override the fill while hovered or pressed; `hoverBorder`/`activeBorder` override the border color. Defaults come from the theme: `primary`, `primaryText`, `font.button`, `space.sm × space.lg`, with `justify = "center"`. Button content is clipped to the button bounds. Labels default to `wrap = false` (single line); wrap the label explicitly to allow multiple lines.
 
 ### input
 
 Text input. `value` is required and controlled; text editing, caret, selection, and IME are handled by the Rust side, and JS receives the value via `onChange(text)` and writes `value` back. Solid form `<input ... />`.
 
-Props: `value`, `placeholder`, `onChange`, `onSubmit`, `wrap`, `placeholderColor`, `sizePx`, `color`, `background`, `caretColor`, `selectionColor`, `padding`, `margin`, `width`, `height`, `grow`. Defaults: `height = 38`, `wrap = false`, font `font.input`, padding `space.sm × space.md`.
+Props: `value`, `placeholder`, `onChange`, `onSubmit`, `wrap`, `placeholderColor`, `sizePx`, `color`, `background`, `caretColor`, `selectionColor`, `padding`, `margin`, `width`, `height`, `grow`, `radius`, `border`, `focusBorder`. Defaults: `height = 38`, `wrap = false`, font `font.input`, padding `space.sm × space.md`. `border` stays when unfocused; `focusBorder` changes the border color while focused.
 
 With `wrap = false` the input stays single-line: text and placeholder never wrap, long content scrolls horizontally, and Enter submits via `onSubmit`. With `wrap = true` it behaves like a textarea: text and placeholder wrap at the field width, newline input is preserved, the content scrolls vertically inside the field when it overflows, the caret and selection span multiple lines, and Home/End/Up/Down move within the wrapped text. Enter inserts a newline and Ctrl+Enter submits via `onSubmit`. Set an explicit `height` (or `grow`) to give the textarea room to show multiple lines; the default `height` remains a single-line field.
 
@@ -50,7 +53,7 @@ With `wrap = false` the input stays single-line: text and placeholder never wrap
 
 Vertical scrolling container; children are stacked vertically, clipped when overflowing, and scrollable. Solid form `<scroll>...</scroll>`.
 
-Props: `width`, `height` (default 200), `grow`, `padding`, `gap`, `background`.
+Props: `width`, `height` (default 200), `grow`, `padding`, `gap`, `background`, `radius`, `border`.
 
 ### overlay
 

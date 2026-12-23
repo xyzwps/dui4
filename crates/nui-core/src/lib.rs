@@ -29,12 +29,20 @@ pub struct Outline {
     pub color: [f32; 4],
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Border {
+    pub width: f32,
+    pub color: [f32; 4],
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Style {
     pub layout: FlexStyle,
     pub background: Option<[f32; 4]>,
     pub clip: bool,
     pub outline: Option<Outline>,
+    pub radius: f32,
+    pub border: Option<Border>,
 }
 
 #[derive(Clone, Debug)]
@@ -247,11 +255,12 @@ impl Tree {
         if !node.scrollable {
             return [0.0, 0.0];
         }
+        let pad = node.style.layout.padding;
         let mut max = [0.0f32; 2];
         for c in &node.children {
             let l = self.node(*c).layout;
-            max[0] = max[0].max(l.w - node.layout.w);
-            max[1] = max[1].max(l.h - node.layout.h);
+            max[0] = max[0].max(l.w + pad.left + pad.right - node.layout.w);
+            max[1] = max[1].max(l.h + pad.top + pad.bottom - node.layout.h);
         }
         max
     }
@@ -542,17 +551,27 @@ impl Tree {
             return;
         }
         let l = node.layout;
-        if let Some(bg) = node.style.background {
-            if l.w > 0.0 && l.h > 0.0 {
-                frame.push(PaintOp::Quad {
-                    rect: nui_gfx::Rect {
-                        x: l.x,
-                        y: l.y,
-                        w: l.w,
-                        h: l.h,
-                    },
-                    color: bg,
+        let bg = node.style.background;
+        let border = node
+            .style
+            .border
+            .filter(|b| b.width > 0.0 && b.color[3] > 0.0);
+        if l.w > 0.0 && l.h > 0.0 && (bg.is_some() || border.is_some()) {
+            let rect = nui_gfx::Rect {
+                x: l.x,
+                y: l.y,
+                w: l.w,
+                h: l.h,
+            };
+            if node.style.radius > 0.0 || border.is_some() {
+                frame.push(PaintOp::RoundedRect {
+                    rect,
+                    color: bg.unwrap_or([0.0; 4]),
+                    radius: node.style.radius,
+                    border: border.map(|b| (b.color, b.width)),
                 });
+            } else if let Some(bg) = bg {
+                frame.push(PaintOp::Quad { rect, color: bg });
             }
         }
         if let Some(img) = &node.image {
@@ -597,7 +616,22 @@ impl Tree {
             frame.push(PaintOp::PopClip);
         }
         if let Some(o) = node.style.outline {
-            emit_outline(frame, l, o);
+            if node.style.radius > 0.0 {
+                let grow = o.offset + o.width;
+                frame.push(PaintOp::RoundedRect {
+                    rect: nui_gfx::Rect {
+                        x: l.x - grow,
+                        y: l.y - grow,
+                        w: l.w + grow * 2.0,
+                        h: l.h + grow * 2.0,
+                    },
+                    color: [0.0; 4],
+                    radius: node.style.radius + grow,
+                    border: Some((o.color, o.width)),
+                });
+            } else {
+                emit_outline(frame, l, o);
+            }
         }
     }
 
@@ -622,7 +656,7 @@ impl Tree {
                 w: 5.0,
                 h: thumb_h,
             },
-            color: [1.0, 1.0, 1.0, 0.30],
+            color: [0.45, 0.45, 0.45, 0.5],
         });
     }
 }
@@ -671,6 +705,7 @@ mod tests {
             color: [255, 255, 255, 255],
             max_width: None,
             wrap,
+            weight: 400,
         }
     }
 
@@ -689,6 +724,39 @@ mod tests {
         let large = tree.node(label).layout;
         assert!(large.w > small.w, "small={small:?} large={large:?}");
         assert!(large.h > small.h, "small={small:?} large={large:?}");
+    }
+
+    #[test]
+    fn scroll_max_includes_padding() {
+        let mut tree = Tree::new();
+        let mut tp = TextPainter::new();
+        let mut images = ImageCache::new();
+        let root = tree.create(Style::default());
+        let viewport = tree.create(Style {
+            layout: FlexStyle {
+                direction: Direction::Column,
+                width: Length::Px(200.0),
+                height: Length::Px(100.0),
+                padding: nui_layout::Edges::all(10.0),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        tree.set_scrollable(viewport, true);
+        let content = tree.create(Style {
+            layout: FlexStyle {
+                height: Length::Px(200.0),
+                flex_shrink: 0.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        tree.set_children(viewport, &[content]);
+        tree.set_children(root, &[viewport]);
+        tree.layout(root, [200.0, 100.0], &mut tp, &mut images, 1.0);
+        let max = tree.scroll_max(viewport);
+        assert!((max[1] - 120.0).abs() < 0.01, "max={max:?}");
+        assert!(max[0].abs() < 0.01, "max={max:?}");
     }
 
     #[test]

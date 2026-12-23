@@ -1,6 +1,6 @@
 // Protocol spec conversion helpers: normalize ergonomic camelCase input into the protocol's enums/structs.
 
-import type { Axis, CrossAlign, Dim, ImageFit, Insets, MainAlign, Rgba } from "./protocol";
+import type { Axis, BorderSpec, CrossAlign, Dim, ImageFit, Insets, MainAlign, Rgba } from "./protocol";
 import { namedColorHex } from "./colors";
 import type { Color } from "./theme";
 
@@ -17,6 +17,10 @@ export type AxisInput = "row" | "row-reverse" | "column" | "column-reverse";
 export type JustifyInput = "start" | "end" | "center" | "space-between" | "space-around" | "space-evenly";
 export type AlignInput = "start" | "end" | "center" | "stretch";
 export type ImageFitInput = "contain" | "cover" | "fill";
+export interface BorderInput {
+  width?: number;
+  color: Color;
+}
 
 export const AXIS: Record<AxisInput, Axis> = {
   row: 0,
@@ -70,10 +74,14 @@ export function toInsets(v: InsetsInput | number | undefined): Insets {
   return { top: v.top ?? 0, right: v.right ?? 0, bottom: v.bottom ?? 0, left: v.left ?? 0 };
 }
 
-export function toDim(v: DimInput | undefined): Dim {
-  if (v === undefined || v === "auto") return { t: 0 };
+export function toDim(v: DimInput | undefined): Dim {  if (v === undefined || v === "auto") return { t: 0 };
   if (typeof v === "number") return { t: 1, v };
   const s = v.trim();
   if (s.endsWith("%")) return { t: 2, v: Number.parseFloat(s) / 100 };
   throw new Error(`不支持的尺寸写法：${v}`);
+}
+
+export function toBorder(v: BorderInput | undefined): BorderSpec | null {
+  if (v === undefined) return null;
+  return { width: v.width ?? 1, color: toRgba(v.color) };
 }

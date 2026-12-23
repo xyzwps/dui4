@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use nui_core::{ImageFit, NodeId, Outline, Style};
+use nui_core::{Border, ImageFit, NodeId, Outline, Style};
 use nui_layout::{Align, Direction, Edges, FlexStyle, Justify, Length};
 use nui_text::TextStyle;
 
@@ -96,6 +96,20 @@ impl Element {
         }
         self
     }
+
+    pub fn weight(mut self, weight: u16) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.weight = weight;
+        }
+        self
+    }
+
+    pub fn line_height(mut self, px: f32) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.line_height_px = px;
+        }
+        self
+    }
 }
 
 pub fn view(props: ViewProps, children: Vec<Element>) -> Element {
@@ -115,6 +129,8 @@ pub fn text(content: impl Into<String>, size_px: f32, color: [u8; 4]) -> Element
             size_px,
             color,
             wrap: None,
+            weight: 400,
+            line_height_px: 0.0,
         }),
     }
 }
@@ -176,6 +192,8 @@ pub struct ViewProps {
     pub grow: f32,
     pub width: Length,
     pub height: Length,
+    pub radius: f32,
+    pub border: Option<Border>,
 }
 
 impl Default for ViewProps {
@@ -191,6 +209,8 @@ impl Default for ViewProps {
             grow: 0.0,
             width: Length::Auto,
             height: Length::Auto,
+            radius: 0.0,
+            border: None,
         }
     }
 }
@@ -251,6 +271,16 @@ impl ViewProps {
         self.height = v;
         self
     }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
 }
 
 fn edges(e: Edges, s: f32) -> Edges {
@@ -267,6 +297,13 @@ fn len(l: Length, s: f32) -> Length {
         Length::Px(v) => Length::Px(v * s),
         other => other,
     }
+}
+
+fn border(b: Option<Border>, s: f32) -> Option<Border> {
+    b.map(|b| Border {
+        width: b.width * s,
+        color: b.color,
+    })
 }
 
 pub(crate) fn view_style(props: &ViewProps, s: f32) -> Style {
@@ -286,6 +323,8 @@ pub(crate) fn view_style(props: &ViewProps, s: f32) -> Style {
         background: props.background,
         clip: false,
         outline: None,
+        radius: props.radius * s,
+        border: border(props.border, s),
     }
 }
 
@@ -297,17 +336,25 @@ pub struct TextProps {
     pub size_px: f32,
     pub color: [u8; 4],
     pub wrap: Option<bool>,
+    pub weight: u16,
+    pub line_height_px: f32,
 }
 
 impl TextProps {
     pub(crate) fn text_style(&self, s: f32, inherited_wrap: bool) -> TextStyle {
         let size = self.size_px * s;
+        let line_height = if self.line_height_px > 0.0 {
+            self.line_height_px * s
+        } else {
+            (size * 1.4).ceil()
+        };
         TextStyle {
             size_px: size,
-            line_height_px: (size * 1.4).ceil(),
+            line_height_px: line_height,
             color: self.color,
             max_width: None,
             wrap: self.wrap.unwrap_or(inherited_wrap),
+            weight: self.weight,
         }
     }
 }
@@ -365,6 +412,7 @@ pub(crate) fn image_style(props: &ImageProps, s: f32) -> Style {
         background: None,
         clip: false,
         outline: None,
+        ..Default::default()
     }
 }
 
@@ -380,7 +428,13 @@ pub struct ButtonProps {
     pub padding: Edges,
     pub margin: Edges,
     pub width: Length,
+    pub height: Length,
+    pub grow: f32,
     pub justify: Justify,
+    pub radius: f32,
+    pub border: Option<Border>,
+    pub hover_border: Option<[f32; 4]>,
+    pub active_border: Option<[f32; 4]>,
     pub on_press: Option<Callback>,
 }
 
@@ -414,7 +468,13 @@ impl ButtonProps {
             padding: Edges::xy(theme.space.lg, theme.space.sm),
             margin: Edges::ZERO,
             width: Length::Auto,
+            height: Length::Auto,
+            grow: 0.0,
             justify: Justify::Center,
+            radius: 0.0,
+            border: None,
+            hover_border: None,
+            active_border: None,
             on_press: None,
         }
     }
@@ -423,6 +483,46 @@ impl ButtonProps {
         self.background = c;
         self.hover_background = hover_of(c);
         self.active_background = active_of(c);
+        self
+    }
+
+    pub fn hover_background(mut self, c: [f32; 4]) -> Self {
+        self.hover_background = c;
+        self
+    }
+
+    pub fn active_background(mut self, c: [f32; 4]) -> Self {
+        self.active_background = c;
+        self
+    }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+
+    pub fn hover_border(mut self, color: [f32; 4]) -> Self {
+        self.hover_border = Some(color);
+        self
+    }
+
+    pub fn active_border(mut self, color: [f32; 4]) -> Self {
+        self.active_border = Some(color);
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn grow(mut self, v: f32) -> Self {
+        self.grow = v;
         self
     }
 
@@ -476,6 +576,16 @@ pub(crate) fn button_style(
     } else {
         props.background
     };
+    let border = props.border.map(|b| Border {
+        width: b.width * s,
+        color: if pressed && hovered {
+            props.active_border.unwrap_or(b.color)
+        } else if hovered {
+            props.hover_border.unwrap_or(b.color)
+        } else {
+            b.color
+        },
+    });
     Style {
         layout: FlexStyle {
             direction: Direction::Row,
@@ -484,6 +594,8 @@ pub(crate) fn button_style(
             padding: edges(props.padding, s),
             margin: edges(props.margin, s),
             width: len(props.width, s),
+            height: len(props.height, s),
+            flex_grow: props.grow,
             ..Default::default()
         },
         background: Some(bg),
@@ -493,6 +605,8 @@ pub(crate) fn button_style(
             offset: 2.0 * s,
             color: FOCUS_RING,
         }),
+        radius: props.radius * s,
+        border,
     }
 }
 
@@ -514,6 +628,9 @@ pub struct InputProps {
     pub height: Length,
     pub grow: f32,
     pub wrap: bool,
+    pub radius: f32,
+    pub border: Option<Border>,
+    pub focus_border: Option<[f32; 4]>,
     pub on_change: Option<Callback<String>>,
     pub on_submit: Option<Callback<String>>,
 }
@@ -541,6 +658,9 @@ impl InputProps {
             height: Length::Px(38.0),
             grow: 0.0,
             wrap: false,
+            radius: 0.0,
+            border: None,
+            focus_border: None,
             on_change: None,
             on_submit: None,
         }
@@ -600,6 +720,21 @@ impl InputProps {
         self
     }
 
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+
+    pub fn focus_border(mut self, color: [f32; 4]) -> Self {
+        self.focus_border = Some(color);
+        self
+    }
+
     pub fn on_change(mut self, f: impl Fn(String) + 'static) -> Self {
         self.on_change = Some(Callback::new(f));
         self
@@ -618,6 +753,7 @@ impl InputProps {
             color: self.color,
             max_width: None,
             wrap: self.wrap,
+            weight: 400,
         }
     }
 
@@ -630,6 +766,15 @@ impl InputProps {
 }
 
 pub(crate) fn input_style(props: &InputProps, focused: bool, s: f32) -> Style {
+    let has_border = props.border.is_some_and(|b| b.width > 0.0);
+    let border = props.border.map(|b| Border {
+        width: b.width * s,
+        color: if focused {
+            props.focus_border.unwrap_or(b.color)
+        } else {
+            b.color
+        },
+    });
     Style {
         layout: FlexStyle {
             direction: Direction::Row,
@@ -644,11 +789,13 @@ pub(crate) fn input_style(props: &InputProps, focused: bool, s: f32) -> Style {
         },
         background: Some(props.background),
         clip: true,
-        outline: focused.then_some(Outline {
+        outline: (focused && !has_border).then_some(Outline {
             width: 2.0 * s,
             offset: 2.0 * s,
             color: FOCUS_RING,
         }),
+        radius: props.radius * s,
+        border,
     }
 }
 
@@ -662,6 +809,8 @@ pub struct ScrollProps {
     pub padding: Edges,
     pub gap: f32,
     pub background: Option<[f32; 4]>,
+    pub radius: f32,
+    pub border: Option<Border>,
 }
 
 impl Default for ScrollProps {
@@ -673,6 +822,8 @@ impl Default for ScrollProps {
             padding: Edges::ZERO,
             gap: 0.0,
             background: None,
+            radius: 0.0,
+            border: None,
         }
     }
 }
@@ -711,6 +862,16 @@ impl ScrollProps {
         self.background = Some(color);
         self
     }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
 }
 
 pub(crate) fn scroll_outer_style(props: &ScrollProps, s: f32) -> Style {
@@ -736,6 +897,8 @@ pub(crate) fn scroll_outer_style(props: &ScrollProps, s: f32) -> Style {
         background: props.background,
         clip: true,
         outline: None,
+        radius: props.radius * s,
+        border: border(props.border, s),
     }
 }
 
@@ -753,6 +916,7 @@ pub(crate) fn scroll_content_style(props: &ScrollProps, s: f32) -> Style {
         background: None,
         clip: false,
         outline: None,
+        ..Default::default()
     }
 }
 
@@ -775,6 +939,8 @@ pub struct OverlayProps {
     pub padding: Edges,
     pub gap: f32,
     pub width: Length,
+    pub radius: f32,
+    pub border: Option<Border>,
 }
 
 impl Default for OverlayProps {
@@ -795,6 +961,8 @@ impl OverlayProps {
             padding: Edges::all(theme.space.sm),
             gap: theme.space.xs,
             width: Length::Auto,
+            radius: 0.0,
+            border: None,
         }
     }
     pub fn open(mut self, v: bool) -> Self {
@@ -841,6 +1009,16 @@ impl OverlayProps {
         self.width = v;
         self
     }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
 }
 
 pub(crate) fn overlay_style(props: &OverlayProps, s: f32) -> Style {
@@ -857,5 +1035,7 @@ pub(crate) fn overlay_style(props: &OverlayProps, s: f32) -> Style {
         background: props.background,
         clip: false,
         outline: None,
+        radius: props.radius * s,
+        border: border(props.border, s),
     }
 }

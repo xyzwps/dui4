@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/nui-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export interface Insets {
   top: number;
@@ -14,6 +14,11 @@ export interface Rgba {
   g: number;
   b: number;
   a: number;
+}
+
+export interface BorderSpec {
+  width: number;
+  color: Rgba;
 }
 
 export type Axis = 0 | 1 | 2 | 3;
@@ -35,6 +40,8 @@ export interface ViewSpec {
   grow: number;
   width: Dim;
   height: Dim;
+  radius: number;
+  border: BorderSpec | null;
 }
 
 export interface TextSpec {
@@ -42,6 +49,8 @@ export interface TextSpec {
   size_px: number;
   color: Rgba;
   wrap: boolean;
+  weight: number;
+  line_height_px: number;
 }
 
 export interface ButtonSpec {
@@ -53,6 +62,14 @@ export interface ButtonSpec {
   width: Dim;
   justify: MainAlign;
   on_press: number | null;
+  hover_background: Rgba | null;
+  active_background: Rgba | null;
+  border: BorderSpec | null;
+  hover_border: Rgba | null;
+  active_border: Rgba | null;
+  radius: number;
+  height: Dim;
+  grow: number;
 }
 
 export interface InputSpec {
@@ -72,6 +89,9 @@ export interface InputSpec {
   wrap: boolean;
   on_change: number | null;
   on_submit: number | null;
+  radius: number;
+  border: BorderSpec | null;
+  focus_border: Rgba | null;
 }
 
 export interface ScrollSpec {
@@ -81,6 +101,8 @@ export interface ScrollSpec {
   padding: Insets;
   gap: number;
   background: Rgba | null;
+  radius: number;
+  border: BorderSpec | null;
 }
 
 export interface OverlaySpec {
@@ -93,6 +115,8 @@ export interface OverlaySpec {
   padding: Insets;
   gap: number;
   width: Dim;
+  radius: number;
+  border: BorderSpec | null;
 }
 
 export interface ImageSpec {

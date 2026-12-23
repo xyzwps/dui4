@@ -4,6 +4,7 @@ import type { Element as SolidElement, Ref as SolidRef } from "solid-js";
 import type {
   AlignInput,
   AxisInput,
+  BorderInput,
   Color,
   DimInput,
   ImageFitInput,
@@ -37,12 +38,16 @@ export interface ViewProps extends BaseProps {
   grow?: number;
   width?: DimInput;
   height?: DimInput;
+  radius?: number;
+  border?: BorderInput;
 }
 
 export interface TextProps extends BaseProps {
   sizePx?: number;
   color?: Color;
   wrap?: boolean;
+  weight?: number;
+  lineHeight?: number;
 }
 
 export interface ImageProps extends BaseProps {
@@ -61,6 +66,14 @@ export interface ButtonProps extends BaseProps {
   margin?: InsetsInput | number;
   width?: DimInput;
   justify?: JustifyInput;
+  hoverBackground?: Color;
+  activeBackground?: Color;
+  border?: BorderInput;
+  hoverBorder?: Color;
+  activeBorder?: Color;
+  radius?: number;
+  height?: DimInput;
+  grow?: number;
 }
 
 export interface InputProps extends BaseProps {
@@ -78,6 +91,9 @@ export interface InputProps extends BaseProps {
   height?: DimInput;
   grow?: number;
   wrap?: boolean;
+  radius?: number;
+  border?: BorderInput;
+  focusBorder?: Color;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
 }
@@ -89,6 +105,8 @@ export interface ScrollProps extends BaseProps {
   padding?: InsetsInput | number;
   gap?: number;
   background?: Color | null;
+  radius?: number;
+  border?: BorderInput;
 }
 
 export interface OverlayProps extends BaseProps {
@@ -101,4 +119,6 @@ export interface OverlayProps extends BaseProps {
   padding?: InsetsInput | number;
   gap?: number;
   width?: DimInput;
+  radius?: number;
+  border?: BorderInput;
 }

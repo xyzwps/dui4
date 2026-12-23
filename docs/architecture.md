@@ -285,6 +285,7 @@ P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardw
 ### L5 Component Library and Tools
 
 - The design system (theme tokens, full component set) is a separate package, not stuffed into the core.
+- `@nui/ui` (`npm/ui/`) implements the Ant Design v6 design language as components built on the built-in primitives: reactive light/dark `AntdTheme` tokens plus the implemented subset (Button, Typography, Flex, Space, Divider, Input, Checkbox, Radio, Switch, Select, Card, Tag, Statistic, Alert, Progress, Tabs, Breadcrumb). It is precompiled with the Solid JSX plugin into `dist/` because the Bun JSX plugin skips `node_modules`. The full component checklist and known limitations live in `docs/ui/antd-components.md`; `examples/ts-gallery` exercises both built-in primitives and the implemented components; `just build-ts-ui` / `test-ui` / `e ts-gallery` cover it.
 - devtools: node-tree inspector, performance panel, reload.
 - CLI: create, build, package.
 
@@ -330,6 +331,7 @@ nui/
   npm/
     nui/             npm package @nui/core (TS surface + type declarations; per-platform binary packages; built-in mini runtime)
     solid/           npm package @nui/solid (Solid binding + Bun JSX plugin)
+    ui/              npm package @nui/ui (Ant Design style component library on top of the primitives)
   examples/
   docs/
 ```

@@ -1,0 +1,81 @@
+// Ant Design style line Progress.
+
+import { Show } from "solid-js";
+import type { Element as SolidElement } from "solid-js";
+import type { Color, DimInput, InsetsInput } from "@nui/core/spec";
+import { antdTheme } from "../theme";
+
+export type ProgressStatus = "normal" | "active" | "success" | "exception";
+
+export interface ProgressProps {
+  percent?: number;
+  status?: ProgressStatus;
+  showInfo?: boolean;
+  size?: "default" | "small" | number;
+  strokeColor?: Color;
+  trailColor?: Color;
+  width?: DimInput;
+  grow?: number;
+  margin?: InsetsInput | number;
+}
+
+export function Progress(props: ProgressProps): SolidElement {
+  const t = () => antdTheme();
+  const clamped = () => Math.max(0, Math.min(100, props.percent ?? 0));
+  const status = () => props.status ?? "normal";
+  const barHeight = () => {
+    if (props.size === "small") return 6;
+    if (typeof props.size === "number") return props.size;
+    return 8;
+  };
+  const barColor = () => {
+    if (props.strokeColor) return props.strokeColor;
+    if (status() === "success") return t().success;
+    if (status() === "exception") return t().error;
+    return t().primary;
+  };
+  const infoText = () =>
+    status() === "success" ? "✓" : status() === "exception" ? "×" : `${Math.round(clamped())}%`;
+  const infoColor = () =>
+    status() === "success" ? t().success : status() === "exception" ? t().error : t().text;
+  const infoWeight = () => (status() === "success" || status() === "exception" ? 600 : 400);
+
+  return (
+    <view
+      direction="row"
+      align="center"
+      gap={8}
+      width={props.width ?? "100%"}
+      grow={props.grow ?? 0}
+      margin={props.margin}
+    >
+      <view
+        direction="row"
+        grow={1}
+        height={barHeight()}
+        radius={t().borderRadiusFull}
+        background={props.trailColor ?? t().fillSecondary}
+      >
+        <Show when={clamped() > 0}>
+          <view
+            width={`${clamped()}%`}
+            height={barHeight()}
+            radius={t().borderRadiusFull}
+            background={barColor()}
+          />
+        </Show>
+      </view>
+      <Show when={props.showInfo ?? true}>
+        <text
+          sizePx={t().fontSize}
+          color={infoColor()}
+          weight={infoWeight()}
+          lineHeight={t().lineHeight}
+          wrap={false}
+        >
+          {infoText()}
+        </text>
+      </Show>
+    </view>
+  );
+}

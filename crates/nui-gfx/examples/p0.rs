@@ -36,6 +36,7 @@ impl ApplicationHandler for App {
                 color: [240, 240, 245, 255],
                 max_width: Some(800.0 * self.scale),
                 wrap: true,
+                weight: 400,
             },
         );
 
