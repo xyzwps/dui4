@@ -1,0 +1,11 @@
+[package]
+name = "nui-ffi"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nui-bridge = { path = "../nui-bridge" }
+nui-widgets = { path = "../nui-widgets" }

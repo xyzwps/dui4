@@ -6,6 +6,8 @@ members = [
     "crates/nui-layout",
     "crates/nui-core",
     "crates/nui-widgets",
+    "crates/nui-bridge",
+    "crates/nui-ffi",
 ]
 
 [workspace.package]

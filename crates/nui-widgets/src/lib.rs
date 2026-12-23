@@ -6,7 +6,7 @@ mod reconcile;
 mod runtime;
 mod signal;
 
-pub use app::launch;
+pub use app::{launch, run, HostHooks};
 pub use element::{
     button, input, overlay, scroll, text, view, ButtonProps, Callback, Element, InputProps,
     NodeRef, OverlayProps, Placement, ScrollProps, TextProps, ViewProps,

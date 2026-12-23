@@ -11,6 +11,18 @@ use winit::window::{Window, WindowId};
 use crate::element::Element;
 use crate::runtime::{Key, Modifiers, Runtime};
 
+pub(crate) enum HostSignal {
+    Wake,
+    Exit,
+}
+
+/// 宿主钩子：桥接宿主借此接入自己的命令通道与事件汇聚；普通 launch 用空实现。
+pub trait HostHooks {
+    fn started(&mut self, wake: Box<dyn Fn() + Send + Sync>, exit: Box<dyn Fn() + Send + Sync>);
+    fn user_event(&mut self, runtime: &mut Runtime);
+    fn after_event(&mut self, runtime: &mut Runtime);
+}
+
 /// winit 宿主：把窗口事件喂给 Runtime，Redraw 时渲染一帧。
 struct Runner {
     title: String,
@@ -21,9 +33,40 @@ struct Runner {
     cursor: [f32; 2],
     mods: ModifiersState,
     ime_area: Option<[f32; 4]>,
+    hooks: Option<Box<dyn HostHooks>>,
 }
 
-impl ApplicationHandler for Runner {
+impl Runner {
+    fn after(&mut self) {
+        let Some(runtime) = &mut self.runtime else {
+            return;
+        };
+        if let Some(h) = &mut self.hooks {
+            h.after_event(runtime);
+        }
+        if runtime.needs_redraw() {
+            if let Some(w) = &self.window {
+                w.request_redraw();
+            }
+        }
+        if let Some(area) = runtime.ime_area() {
+            if self.ime_area != Some(area) {
+                self.ime_area = Some(area);
+                if let Some(w) = &self.window {
+                    w.set_ime_cursor_area(
+                        PhysicalPosition::new(area[0].round() as i32, area[1].round() as i32),
+                        PhysicalSize::new(
+                            area[2].max(1.0).round() as u32,
+                            area[3].max(1.0).round() as u32,
+                        ),
+                    );
+                }
+            }
+        }
+    }
+}
+
+impl ApplicationHandler<HostSignal> for Runner {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
             return;
@@ -42,6 +85,22 @@ impl ApplicationHandler for Runner {
         window.request_redraw();
         self.window = Some(window);
         self.renderer = Some(renderer);
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: HostSignal) {
+        match event {
+            HostSignal::Exit => {
+                event_loop.exit();
+                return;
+            }
+            HostSignal::Wake => {}
+        }
+        if let Some(runtime) = &mut self.runtime {
+            if let Some(h) = &mut self.hooks {
+                h.user_event(runtime);
+            }
+        }
+        self.after();
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -139,37 +198,62 @@ impl ApplicationHandler for Runner {
             }
             _ => {}
         }
-        if runtime.needs_redraw() {
-            if let Some(w) = &self.window {
-                w.request_redraw();
-            }
-        }
-        if let Some(area) = runtime.ime_area() {
-            if self.ime_area != Some(area) {
-                self.ime_area = Some(area);
-                if let Some(w) = &self.window {
-                    w.set_ime_cursor_area(
-                        PhysicalPosition::new(area[0].round() as i32, area[1].round() as i32),
-                        PhysicalSize::new(area[2].max(1.0).round() as u32, area[3].max(1.0).round() as u32),
-                    );
-                }
-            }
-        }
+        self.after();
     }
 }
 
-/// 启动一个单窗口 nui 应用；build 闭包就是整棵组件树的描述。
-pub fn launch(title: &str, width: f32, height: f32, build: impl Fn() -> Element + 'static) {
-    let event_loop = EventLoop::new().expect("create event loop");
+struct NoopHooks;
+
+impl HostHooks for NoopHooks {
+    fn started(&mut self, _: Box<dyn Fn() + Send + Sync>, _: Box<dyn Fn() + Send + Sync>) {}
+    fn user_event(&mut self, _: &mut Runtime) {}
+    fn after_event(&mut self, _: &mut Runtime) {}
+}
+
+/// 起一个宿主事件循环并运行给定的 Runtime；窗口关闭或退出信号后返回。
+pub fn run(
+    title: &str,
+    width: f32,
+    height: f32,
+    runtime: Runtime,
+    mut hooks: Box<dyn HostHooks>,
+) -> Result<(), String> {
+    let event_loop = {
+        let mut builder = EventLoop::<HostSignal>::with_user_event();
+        // Windows 允许在非主线程建事件循环；Bun 的 JS 占着主线程，UI 线程单独跑。
+        #[cfg(windows)]
+        {
+            use winit::platform::windows::EventLoopBuilderExtWindows;
+            builder.with_any_thread(true);
+        }
+        builder.build().map_err(|e| e.to_string())?
+    };
+    let proxy = event_loop.create_proxy();
+    let wake_proxy = proxy.clone();
+    hooks.started(
+        Box::new(move || {
+            let _ = wake_proxy.send_event(HostSignal::Wake);
+        }),
+        Box::new(move || {
+            let _ = proxy.send_event(HostSignal::Exit);
+        }),
+    );
     let mut runner = Runner {
         title: title.to_string(),
         size: (width, height),
         window: None,
         renderer: None,
-        runtime: Some(Runtime::new(build)),
+        runtime: Some(runtime),
         cursor: [0.0, 0.0],
         mods: ModifiersState::empty(),
         ime_area: None,
+        hooks: Some(hooks),
     };
-    event_loop.run_app(&mut runner).expect("run app");
+    event_loop.run_app(&mut runner).map_err(|e| e.to_string())
+}
+
+/// 启动一个单窗口 nui 应用；build 闭包就是整棵组件树的描述。
+pub fn launch(title: &str, width: f32, height: f32, build: impl Fn() -> Element + 'static) {
+    let runtime = Runtime::new(build);
+    run(title, width, height, runtime, Box::new(NoopHooks)).expect("run app");
 }

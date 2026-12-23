@@ -1,0 +1,136 @@
+// L4 桥协议的 TS 侧类型，与 crates/nui-bridge/src/protocol.rs 逐字段对应。
+
+export const PROTOCOL_VERSION = 1;
+
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface Rgba {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+export type Axis = 0 | 1 | 2 | 3;
+export type MainAlign = 0 | 1 | 2 | 3 | 4 | 5;
+export type CrossAlign = 0 | 1 | 2 | 3;
+export type LayerSide = 0 | 1;
+
+export type Dim = { t: 0 } | { t: 1; v: number } | { t: 2; v: number };
+
+export interface ViewSpec {
+  direction: Axis;
+  justify: MainAlign;
+  align: CrossAlign;
+  gap: number;
+  padding: Insets;
+  margin: Insets;
+  background: Rgba | null;
+  grow: number;
+  width: Dim;
+  height: Dim;
+}
+
+export interface TextSpec {
+  content: string;
+  size_px: number;
+  color: Rgba;
+}
+
+export interface ButtonSpec {
+  background: Rgba;
+  color: Rgba;
+  size_px: number;
+  padding: Insets;
+  margin: Insets;
+  width: Dim;
+  justify: MainAlign;
+  on_press: number | null;
+}
+
+export interface InputSpec {
+  value: string;
+  placeholder: string;
+  size_px: number;
+  color: Rgba;
+  placeholder_color: Rgba;
+  background: Rgba;
+  caret_color: Rgba;
+  selection_color: Rgba;
+  padding: Insets;
+  margin: Insets;
+  width: Dim;
+  height: Dim;
+  grow: number;
+  on_change: number | null;
+  on_submit: number | null;
+}
+
+export interface ScrollSpec {
+  width: Dim;
+  height: Dim;
+  grow: number;
+  padding: Insets;
+  gap: number;
+  background: Rgba | null;
+}
+
+export interface OverlaySpec {
+  open: boolean;
+  anchor: number | null;
+  placement: LayerSide;
+  offset: number;
+  on_dismiss: number | null;
+  background: Rgba | null;
+  padding: Insets;
+  gap: number;
+  width: Dim;
+}
+
+export type NodeKind =
+  | { type: "view"; spec: ViewSpec }
+  | { type: "text"; spec: TextSpec }
+  | { type: "button"; spec: ButtonSpec }
+  | { type: "input"; spec: InputSpec }
+  | { type: "scroll"; spec: ScrollSpec }
+  | { type: "overlay"; spec: OverlaySpec };
+
+export type TreeOp =
+  | { type: "insert"; id: number; parent: number | null; index: number; node: NodeKind }
+  | { type: "update"; id: number; node: NodeKind }
+  | { type: "remove"; id: number }
+  | { type: "move"; id: number; parent: number | null; index: number };
+
+export type Command =
+  | { type: "createWindow"; title: string; width: number; height: number }
+  | { type: "patch"; window: number; ops: TreeOp[] }
+  | { type: "focus"; node: number }
+  | { type: "blur"; node: number }
+  | { type: "eventReply"; callback: number; handled: boolean }
+  | { type: "queryLayout"; node: number };
+
+export type Event =
+  | { type: "callback"; id: number; text: string | null }
+  | { type: "closed" };
+
+export interface EventBatch {
+  window: number;
+  events: Event[];
+}
+
+export interface LayoutResult {
+  node: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type Outgoing =
+  | { type: "eventBatch"; batch: EventBatch }
+  | { type: "layoutResult"; layout: LayoutResult };

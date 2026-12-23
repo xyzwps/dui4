@@ -124,6 +124,10 @@ impl Tree {
         self.nodes[id.0].as_ref().expect("node exists")
     }
 
+    pub fn try_node(&self, id: NodeId) -> Option<&Node> {
+        self.nodes.get(id.0).and_then(|n| n.as_ref())
+    }
+
     fn node_mut(&mut self, id: NodeId) -> &mut Node {
         self.nodes[id.0].as_mut().expect("node exists")
     }

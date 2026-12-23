@@ -1,0 +1,430 @@
+use nui_bridge::*;
+use nui_widgets::Key;
+
+// 与 js/nui/test/codec.test.ts 里的 golden 向量逐字节一致（跨语言锁死 wire 格式）
+const PATCH_HEX: &str = "010100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f01020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f03020101000202";
+const BATCH_HEX: &str = "01000003000c010361626300040001";
+const LAYOUT_HEX: &str = "0101070000c03f000000400000f24100000041";
+const ALL_NODES_HEX: &str = "01010005000a00000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000001150116000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f000000410000004100000041000000410000804000";
+
+fn text_node(s: &str) -> NodeKind {
+    NodeKind::Text(TextSpec {
+        content: s.to_string(),
+        ..Default::default()
+    })
+}
+
+fn button_node(cb: u32) -> NodeKind {
+    NodeKind::Button(ButtonSpec {
+        on_press: Some(cb),
+        ..Default::default()
+    })
+}
+
+fn input_node(change: u32, submit: u32) -> NodeKind {
+    NodeKind::Input(InputSpec {
+        on_change: Some(change),
+        on_submit: Some(submit),
+        ..Default::default()
+    })
+}
+
+fn layout(out: &[Outgoing]) -> LayoutResult {
+    match out.first() {
+        Some(Outgoing::LayoutResult(r)) => r.clone(),
+        other => panic!("expected LayoutResult, got {other:?}"),
+    }
+}
+
+#[test]
+fn protocol_version_prefix_and_roundtrip() {
+    let cmd = Command::QueryLayout { node: 9 };
+    let bytes = encode_command(&cmd);
+    assert_eq!(bytes[0], PROTOCOL_VERSION as u8);
+    assert_eq!(decode_command(&bytes).unwrap(), cmd);
+
+    let mut bad = bytes.clone();
+    bad[0] = PROTOCOL_VERSION as u8 + 1;
+    assert!(decode_command(&bad).is_err());
+
+    let msg = Outgoing::EventBatch(EventBatch {
+        window: 0,
+        events: vec![Event::Callback {
+            id: 4,
+            text: Some("你好".into()),
+        }],
+    });
+    let bytes = encode_outgoing(&msg);
+    assert_eq!(decode_outgoing(&bytes).unwrap(), msg);
+}
+
+#[test]
+fn bridge_click_input_patch() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(1.0);
+    runtime.set_viewport([400.0, 300.0]);
+
+    let ops = vec![
+        TreeOp::Insert {
+            id: 1,
+            parent: None,
+            index: 0,
+            node: NodeKind::View(ViewSpec {
+                direction: Axis::Column,
+                padding: Insets {
+                    top: 10.0,
+                    right: 10.0,
+                    bottom: 10.0,
+                    left: 10.0,
+                },
+                gap: 8.0,
+                ..Default::default()
+            }),
+        },
+        TreeOp::Insert {
+            id: 2,
+            parent: Some(1),
+            index: 0,
+            node: text_node("hi"),
+        },
+        TreeOp::Insert {
+            id: 3,
+            parent: Some(1),
+            index: 1,
+            node: button_node(40),
+        },
+        TreeOp::Insert {
+            id: 4,
+            parent: Some(3),
+            index: 0,
+            node: text_node("add"),
+        },
+        TreeOp::Insert {
+            id: 5,
+            parent: Some(1),
+            index: 2,
+            node: input_node(41, 42),
+        },
+    ];
+    let out = bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch { window: 0, ops }),
+    );
+    assert!(out.is_empty());
+
+    let rect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 3 }));
+    assert_eq!(rect.node, 3);
+    assert!(rect.w > 0.0 && rect.h > 0.0);
+    let (bx, by) = (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0);
+    runtime.pointer_move([bx, by]);
+    runtime.pointer_down([bx, by]);
+    runtime.pointer_up([bx, by]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback {
+            id: 40,
+            text: None
+        }]
+    );
+
+    let rect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 5 }));
+    let (ix, iy) = (rect.x + 20.0, rect.y + rect.h / 2.0);
+    runtime.pointer_down([ix, iy]);
+    runtime.pointer_up([ix, iy]);
+    runtime.text_input("abc");
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback {
+            id: 41,
+            text: Some("abc".into())
+        }]
+    );
+    // 受控回写：TS 收到 on_change 后把 value 更新成 "abc"
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![TreeOp::Update {
+                id: 5,
+                node: NodeKind::Input(InputSpec {
+                    value: "abc".into(),
+                    on_change: Some(41),
+                    on_submit: Some(42),
+                    ..Default::default()
+                }),
+            }],
+        }),
+    );
+    runtime.key_down(Key::Enter, Default::default());
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback {
+            id: 42,
+            text: Some("abc".into())
+        }]
+    );
+
+    // 受控回写：Update 传入同样的值，编辑状态保持
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![TreeOp::Update {
+                id: 5,
+                node: NodeKind::Input(InputSpec {
+                    value: "abc".into(),
+                    on_change: Some(41),
+                    on_submit: Some(42),
+                    ..Default::default()
+                }),
+            }],
+        }),
+    );
+    runtime.sync();
+    runtime.text_input("d");
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback {
+            id: 41,
+            text: Some("abcd".into())
+        }]
+    );
+
+    // Focus / Blur 命令
+    assert!(bridge.node_id(3).is_some());
+    assert!(bridge
+        .handle_command(&mut runtime, Command::Focus { node: 3 })
+        .is_empty());
+    runtime.sync();
+    runtime.key_down(Key::Space, Default::default());
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback {
+            id: 40,
+            text: None
+        }]
+    );
+    bridge.handle_command(&mut runtime, Command::Blur { node: 3 });
+
+    // 删掉整个节点后同步不应 panic，且查询不到布局
+    runtime.sync();
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![TreeOp::Remove { id: 5 }],
+        }),
+    );
+    runtime.sync();
+    let out = bridge.handle_command(&mut runtime, Command::QueryLayout { node: 5 });
+    assert!(out.is_empty());
+}
+
+#[test]
+fn bridge_move_and_remove_reflow() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(1.0);
+    runtime.set_viewport([400.0, 200.0]);
+
+    let box_node = |w: f32| {
+        NodeKind::View(ViewSpec {
+            width: Dim::Px(w),
+            height: Dim::Px(20.0),
+            ..Default::default()
+        })
+    };
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![
+                TreeOp::Insert {
+                    id: 1,
+                    parent: None,
+                    index: 0,
+                    node: NodeKind::View(ViewSpec::default()),
+                },
+                TreeOp::Insert {
+                    id: 2,
+                    parent: Some(1),
+                    index: 0,
+                    node: box_node(40.0),
+                },
+                TreeOp::Insert {
+                    id: 3,
+                    parent: Some(1),
+                    index: 0,
+                    node: box_node(60.0),
+                },
+            ],
+        }),
+    );
+    // 第二个 Insert 在 index 0 插入，所以顺序是 [3, 2]
+    let r2 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
+    assert_eq!(r2.x, 60.0);
+    let r3 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 3 }));
+    assert_eq!(r3.x, 0.0);
+
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![TreeOp::Move {
+                id: 2,
+                parent: Some(1),
+                index: 0,
+            }],
+        }),
+    );
+    let r2 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
+    assert_eq!(r2.x, 0.0);
+    let r3 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 3 }));
+    assert_eq!(r3.x, 40.0);
+
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![TreeOp::Remove { id: 2 }],
+        }),
+    );
+    let r3 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 3 }));
+    assert_eq!(r3.x, 0.0);
+}
+
+#[test]
+fn protocol_golden_hex() {
+    let patch = Command::Patch(Patch {
+        window: 0,
+        ops: vec![
+            TreeOp::Insert {
+                id: 1,
+                parent: None,
+                index: 0,
+                node: NodeKind::View(ViewSpec {
+                    background: Some(Rgba::new(0.25, 0.5, 0.75, 1.0)),
+                    width: Dim::Px(100.0),
+                    ..Default::default()
+                }),
+            },
+            TreeOp::Insert {
+                id: 2,
+                parent: Some(1),
+                index: 0,
+                node: text_node("hi"),
+            },
+            TreeOp::Update {
+                id: 2,
+                node: text_node("你好"),
+            },
+            TreeOp::Move {
+                id: 2,
+                parent: Some(1),
+                index: 0,
+            },
+            TreeOp::Remove { id: 2 },
+        ],
+    });
+    let patch_hex: String = encode_command(&patch)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let all = Command::Patch(Patch {
+        window: 0,
+        ops: vec![
+            TreeOp::Insert {
+                id: 10,
+                parent: None,
+                index: 0,
+                node: NodeKind::View(ViewSpec::default()),
+            },
+            TreeOp::Insert {
+                id: 11,
+                parent: Some(10),
+                index: 0,
+                node: NodeKind::Button(ButtonSpec {
+                    on_press: Some(20),
+                    justify: MainAlign::End,
+                    width: Dim::Percent(0.5),
+                    ..Default::default()
+                }),
+            },
+            TreeOp::Insert {
+                id: 12,
+                parent: Some(10),
+                index: 1,
+                node: NodeKind::Input(InputSpec {
+                    value: "v".into(),
+                    placeholder: "p".into(),
+                    on_change: Some(21),
+                    on_submit: Some(22),
+                    ..Default::default()
+                }),
+            },
+            TreeOp::Insert {
+                id: 13,
+                parent: Some(10),
+                index: 2,
+                node: NodeKind::Scroll(ScrollSpec {
+                    gap: 4.0,
+                    background: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
+                    ..Default::default()
+                }),
+            },
+            TreeOp::Insert {
+                id: 14,
+                parent: Some(10),
+                index: 3,
+                node: NodeKind::Overlay(OverlaySpec {
+                    open: true,
+                    anchor: Some(11),
+                    placement: LayerSide::Above,
+                    on_dismiss: Some(23),
+                    ..Default::default()
+                }),
+            },
+        ],
+    });
+    let all_hex: String = encode_command(&all).iter().map(|b| format!("{b:02x}")).collect();
+    let batch = Outgoing::EventBatch(EventBatch {
+        window: 0,
+        events: vec![
+            Event::Callback {
+                id: 12,
+                text: Some("abc".into()),
+            },
+            Event::Callback { id: 4, text: None },
+            Event::Closed,
+        ],
+    });
+    let batch_hex: String = encode_outgoing(&batch)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let layout_msg = Outgoing::LayoutResult(LayoutResult {
+        node: 7,
+        x: 1.5,
+        y: 2.0,
+        w: 30.25,
+        h: 8.0,
+    });
+    let layout_hex: String = encode_outgoing(&layout_msg)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    println!("ALL_HEX={all_hex}");
+    assert_eq!(patch_hex, PATCH_HEX);
+    assert_eq!(all_hex, ALL_NODES_HEX);
+    assert_eq!(batch_hex, BATCH_HEX);
+    assert_eq!(layout_hex, LAYOUT_HEX);
+    // 往返自洽
+    assert_eq!(decode_command(&encode_command(&patch)).unwrap(), patch);
+    assert_eq!(decode_command(&encode_command(&all)).unwrap(), all);
+    assert_eq!(decode_outgoing(&encode_outgoing(&batch)).unwrap(), batch);
+    assert_eq!(
+        decode_outgoing(&encode_outgoing(&layout_msg)).unwrap(),
+        layout_msg
+    );
+}

@@ -237,7 +237,12 @@ TS 侧做虚拟树 diff，产出 `TreeOp` 发过去。Rust 面直接调 L3，不
 
 默认走 **C ABI + bun:ffi**：协议本来就只有命令和事件两条消息，用不着 napi 那套对象模型；napi-rs 留作以后兼容 Node / Electron 的路。
 
-P4 要实测两件事：`bun build --compile` 单文件里原生库怎么带（内嵌资源运行时解压，还是同目录 sidecar）；`bun:ffi` 线程安全回调的退出清理和异常传播行为。
+P4 已实测（Windows）：
+
+- **单文件带原生库**：平台包里用 `import dllPath from "@nui/core-win32-x64/nui_ffi.dll" with { type: "file" }` 引入 DLL，`bun build --compile` 把它内嵌进 exe；运行时拿到的是 `B:/~BUN/root/...` 虚拟路径，`dlopen` 可直接打开，不落盘解压、不要 sidecar。
+- **threadsafe `JSCallback`**：Rust 侧调用是异步入队，不阻塞 UI 线程；异常若逃出回调会直接杀掉 Bun，回调入口必须 try/catch；未 close 的回调不会吊住进程退出（全局单例事件汇一直留着，避免和排队中的回调抢生命周期）。
+- **线程**：Rust UI 线程单独跑事件循环，Windows 下要开 `EventLoopBuilderExtWindows::with_any_thread(true)`；Bun 主线程留给 JS。
+- **落地形态**：`nui-ffi` 只导出薄 C ABI（协议版本、设事件汇、建窗、发命令、拉事件、关停）；Rust 侧 `Bridge` 维护 TS 树镜像，Patch 落完重建 Element 树；事件走 threadsafe 回调敲门，JS 侧轮询拉攒批的消息。
 
 ### L5 组件库与工具
 
@@ -309,7 +314,7 @@ nui/
 4. **布局与文本测量**：flex 本身简单，难点在文本测量回调和增量缓存。
 5. **字体与 HiDPI**：回退链、多屏缩放切换。
 6. **通用库的 API 稳定性**：P1 之前 API 不对外，P2 开始冻结 Rust 面，P4 冻结协议。
-7. **Bun 与原生宿主**：单文件内嵌原生库、线程安全回调、macOS 主线程冲突，P4 前先做 spike 摸底。
+7. **Bun 与原生宿主**：Windows 上单文件内嵌原生库、线程安全回调已实测可行；macOS 主线程冲突仍待解。
 
 ## 9. 待拍板
 

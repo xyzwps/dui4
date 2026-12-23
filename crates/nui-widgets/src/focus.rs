@@ -33,6 +33,10 @@ impl FocusManager {
         self.step(false)
     }
 
+    pub(crate) fn can_focus(&self, node: NodeId) -> bool {
+        self.order.contains(&node)
+    }
+
     pub(crate) fn set_order(&mut self, order: Vec<NodeId>) {
         if let Some(f) = self.focused {
             if !order.contains(&f) {

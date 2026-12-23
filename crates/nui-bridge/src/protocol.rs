@@ -1,0 +1,361 @@
+//! L4 桥协议：TS → Rust 的命令、Rust → TS 的事件，编码为「版本号 varint + postcard」。
+//! 不绑定任何宿主（Bun / napi 都只拿这里的字节流）。
+
+use serde::{Deserialize, Serialize};
+
+pub const PROTOCOL_VERSION: u32 = 1;
+
+// ---------- 命令：TS → Rust ----------
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum Command {
+    CreateWindow(CreateWindow),
+    Patch(Patch),
+    Focus { node: u32 },
+    Blur { node: u32 },
+    EventReply { callback: u32, handled: bool },
+    QueryLayout { node: u32 },
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct CreateWindow {
+    pub title: String,
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Patch {
+    pub window: u32,
+    pub ops: Vec<TreeOp>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum TreeOp {
+    Insert {
+        id: u32,
+        parent: Option<u32>,
+        index: u32,
+        node: NodeKind,
+    },
+    Update {
+        id: u32,
+        node: NodeKind,
+    },
+    Remove {
+        id: u32,
+    },
+    Move {
+        id: u32,
+        parent: Option<u32>,
+        index: u32,
+    },
+}
+
+// ---------- 事件：Rust → TS ----------
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum Outgoing {
+    EventBatch(EventBatch),
+    LayoutResult(LayoutResult),
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct EventBatch {
+    pub window: u32,
+    pub events: Vec<Event>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum Event {
+    /// 回调只带注册 id；需要文本载荷时放在 `text` 里。
+    Callback { id: u32, text: Option<String> },
+    Closed,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct LayoutResult {
+    pub node: u32,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+// ---------- 节点描述 ----------
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum NodeKind {
+    View(ViewSpec),
+    Text(TextSpec),
+    Button(ButtonSpec),
+    Input(InputSpec),
+    Scroll(ScrollSpec),
+    Overlay(OverlaySpec),
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub struct Insets {
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+    pub left: f32,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct Rgba {
+    pub r: f32,
+    pub g: f32,
+    pub b: f32,
+    pub a: f32,
+}
+
+impl Rgba {
+    pub const fn new(r: f32, g: f32, b: f32, a: f32) -> Self {
+        Self { r, g, b, a }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum Axis {
+    #[default]
+    Row,
+    RowReverse,
+    Column,
+    ColumnReverse,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum MainAlign {
+    #[default]
+    Start,
+    End,
+    Center,
+    SpaceBetween,
+    SpaceAround,
+    SpaceEvenly,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum CrossAlign {
+    Start,
+    End,
+    Center,
+    #[default]
+    Stretch,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum Dim {
+    #[default]
+    Auto,
+    Px(f32),
+    Percent(f32),
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum LayerSide {
+    #[default]
+    Below,
+    Above,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ViewSpec {
+    pub direction: Axis,
+    pub justify: MainAlign,
+    pub align: CrossAlign,
+    pub gap: f32,
+    pub padding: Insets,
+    pub margin: Insets,
+    pub background: Option<Rgba>,
+    pub grow: f32,
+    pub width: Dim,
+    pub height: Dim,
+}
+
+impl Default for ViewSpec {
+    fn default() -> Self {
+        Self {
+            direction: Axis::Row,
+            justify: MainAlign::Start,
+            align: CrossAlign::Stretch,
+            gap: 0.0,
+            padding: Insets::default(),
+            margin: Insets::default(),
+            background: None,
+            grow: 0.0,
+            width: Dim::Auto,
+            height: Dim::Auto,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct TextSpec {
+    pub content: String,
+    pub size_px: f32,
+    pub color: Rgba,
+}
+
+impl Default for TextSpec {
+    fn default() -> Self {
+        Self {
+            content: String::new(),
+            size_px: 15.0,
+            color: Rgba::new(235.0 / 255.0, 236.0 / 255.0, 244.0 / 255.0, 1.0),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ButtonSpec {
+    pub background: Rgba,
+    pub color: Rgba,
+    pub size_px: f32,
+    pub padding: Insets,
+    pub margin: Insets,
+    pub width: Dim,
+    pub justify: MainAlign,
+    pub on_press: Option<u32>,
+}
+
+impl Default for ButtonSpec {
+    fn default() -> Self {
+        Self {
+            background: Rgba::new(0.25, 0.45, 0.9, 1.0),
+            color: Rgba::new(245.0 / 255.0, 245.0 / 255.0, 250.0 / 255.0, 1.0),
+            size_px: 16.0,
+            padding: Insets { top: 8.0, right: 16.0, bottom: 8.0, left: 16.0 },
+            margin: Insets::default(),
+            width: Dim::Auto,
+            justify: MainAlign::Center,
+            on_press: None,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct InputSpec {
+    pub value: String,
+    pub placeholder: String,
+    pub size_px: f32,
+    pub color: Rgba,
+    pub placeholder_color: Rgba,
+    pub background: Rgba,
+    pub caret_color: Rgba,
+    pub selection_color: Rgba,
+    pub padding: Insets,
+    pub margin: Insets,
+    pub width: Dim,
+    pub height: Dim,
+    pub grow: f32,
+    pub on_change: Option<u32>,
+    pub on_submit: Option<u32>,
+}
+
+impl Default for InputSpec {
+    fn default() -> Self {
+        Self {
+            value: String::new(),
+            placeholder: String::new(),
+            size_px: 15.0,
+            color: Rgba::new(235.0 / 255.0, 236.0 / 255.0, 244.0 / 255.0, 1.0),
+            placeholder_color: Rgba::new(120.0 / 255.0, 126.0 / 255.0, 142.0 / 255.0, 1.0),
+            background: Rgba::new(0.11, 0.115, 0.14, 1.0),
+            caret_color: Rgba::new(0.72, 0.83, 1.0, 1.0),
+            selection_color: Rgba::new(0.30, 0.48, 0.90, 0.45),
+            padding: Insets { top: 8.0, right: 10.0, bottom: 8.0, left: 10.0 },
+            margin: Insets::default(),
+            width: Dim::Auto,
+            height: Dim::Px(38.0),
+            grow: 0.0,
+            on_change: None,
+            on_submit: None,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ScrollSpec {
+    pub width: Dim,
+    pub height: Dim,
+    pub grow: f32,
+    pub padding: Insets,
+    pub gap: f32,
+    pub background: Option<Rgba>,
+}
+
+impl Default for ScrollSpec {
+    fn default() -> Self {
+        Self {
+            width: Dim::Auto,
+            height: Dim::Px(200.0),
+            grow: 0.0,
+            padding: Insets::default(),
+            gap: 0.0,
+            background: None,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct OverlaySpec {
+    pub open: bool,
+    pub anchor: Option<u32>,
+    pub placement: LayerSide,
+    pub offset: f32,
+    pub on_dismiss: Option<u32>,
+    pub background: Option<Rgba>,
+    pub padding: Insets,
+    pub gap: f32,
+    pub width: Dim,
+}
+
+impl Default for OverlaySpec {
+    fn default() -> Self {
+        Self {
+            open: false,
+            anchor: None,
+            placement: LayerSide::Below,
+            offset: 6.0,
+            on_dismiss: None,
+            background: Some(Rgba::new(0.17, 0.18, 0.22, 0.98)),
+            padding: Insets { top: 8.0, right: 8.0, bottom: 8.0, left: 8.0 },
+            gap: 4.0,
+            width: Dim::Auto,
+        }
+    }
+}
+
+// ---------- 编解码 ----------
+
+fn encode_with_version<T: Serialize>(value: &T) -> Vec<u8> {
+    let mut out = postcard::to_allocvec(&PROTOCOL_VERSION).expect("encode protocol version");
+    out.extend_from_slice(&postcard::to_allocvec(value).expect("encode protocol message"));
+    out
+}
+
+fn decode_with_version<T: for<'de> Deserialize<'de>>(bytes: &[u8]) -> Result<T, String> {
+    let (version, rest): (u32, &[u8]) = postcard::take_from_bytes(bytes).map_err(|e| e.to_string())?;
+    if version != PROTOCOL_VERSION {
+        return Err(format!("协议版本不匹配：宿主 {PROTOCOL_VERSION}，对端 {version}"));
+    }
+    postcard::from_bytes(rest).map_err(|e| e.to_string())
+}
+
+pub fn encode_command(cmd: &Command) -> Vec<u8> {
+    encode_with_version(cmd)
+}
+
+pub fn decode_command(bytes: &[u8]) -> Result<Command, String> {
+    decode_with_version(bytes)
+}
+
+pub fn encode_outgoing(msg: &Outgoing) -> Vec<u8> {
+    encode_with_version(msg)
+}
+
+pub fn decode_outgoing(bytes: &[u8]) -> Result<Outgoing, String> {
+    decode_with_version(bytes)
+}

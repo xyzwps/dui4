@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "workspaces": [
+    "js/*",
+    "examples/*"
+  ],
+  "devDependencies": {
+    "@types/bun": "1.3.4",
+    "typescript": "5.9.3"
+  }
+}

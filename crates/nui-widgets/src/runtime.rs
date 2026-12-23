@@ -122,11 +122,49 @@ impl Runtime {
         self.needs_paint.set(true);
     }
 
-    fn sync(&mut self) {
+    /// 外部（桥接宿主）改了 build 闭包背后的数据源后调用，下一帧重新 reconcile。
+    pub fn invalidate(&mut self) {
+        self.mark_dirty();
+    }
+
+    /// 立即执行挂起的 rebuild + layout（不等下一次渲染）。
+    pub fn sync(&mut self) {
         if self.dirty.get() {
             self.rebuild_and_layout();
             self.dirty.set(false);
             self.needs_paint.set(true);
+        }
+    }
+
+    /// 节点当前的布局矩形（物理像素）；节点不存在返回 None。
+    pub fn layout_of(&mut self, node: NodeId) -> Option<nui_core::LayoutBox> {
+        self.sync();
+        self.tree.try_node(node).map(|n| n.layout)
+    }
+
+    /// 程序化聚焦某个可聚焦节点（按钮/输入框）。
+    pub fn focus_node(&mut self, node: NodeId) -> bool {
+        self.sync();
+        if !self.focus.can_focus(node) {
+            return false;
+        }
+        if self.focus.focus(node) {
+            self.mark_dirty();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// 若该节点正持有焦点则取消聚焦。
+    pub fn blur_node(&mut self, node: NodeId) -> bool {
+        self.sync();
+        if self.focus.focused() == Some(node) {
+            self.focus.blur();
+            self.mark_dirty();
+            true
+        } else {
+            false
         }
     }
 
