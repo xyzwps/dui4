@@ -8,7 +8,7 @@
     "postcompile": "bun ../../npm/solid/scripts/transform.ts --clean .nui-build"
   },
   "dependencies": {
-    "@nui/solid": "0.0.1-alpha.4",
+    "@nui/solid": "0.0.1-alpha.5",
     "solid-js": "2.0.6"
   }
 }

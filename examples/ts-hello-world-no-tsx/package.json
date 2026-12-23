@@ -6,6 +6,6 @@
     "compile": "bun build --compile --aot --trim index.ts --outfile ../../target/ts-hello-world-no-tsx"
   },
   "dependencies": {
-    "@nui/core": "0.0.1-alpha.4"
+    "@nui/core": "0.0.1-alpha.5"
   }
 }
