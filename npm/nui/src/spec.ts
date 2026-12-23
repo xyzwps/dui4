@@ -1,6 +1,7 @@
 // 协议 spec 的转换辅助：把写起来顺手的 camelCase 输入规整成协议里的枚举/结构。
 
 import type { Axis, CrossAlign, Dim, Insets, MainAlign, Rgba } from "./protocol";
+import { namedColorHex } from "./colors";
 import type { Color } from "./theme";
 
 export type { Color };
@@ -40,6 +41,19 @@ export const ALIGN: Record<AlignInput, CrossAlign> = {
 };
 
 export function toRgba(c: Color): Rgba {
+  if (typeof c === "string") {
+    const s = c.trim();
+    const hex = s.startsWith("#") ? s : namedColorHex(s);
+    const match = hex ? /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex) : null;
+    if (!match) throw new Error(`不支持的颜色写法：${c}`);
+    const value = match[1]!.length === 3 ? match[1]!.replace(/./g, (ch) => ch + ch) : match[1]!;
+    return {
+      r: Number.parseInt(value.slice(0, 2), 16) / 255,
+      g: Number.parseInt(value.slice(2, 4), 16) / 255,
+      b: Number.parseInt(value.slice(4, 6), 16) / 255,
+      a: 1,
+    };
+  }
   return { r: c[0], g: c[1], b: c[2], a: c[3] };
 }
 

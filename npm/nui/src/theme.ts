@@ -1,6 +1,8 @@
 // 设计 token：组件未显式指定的颜色/字号/间距默认从当前主题取；切换主题会触发重渲染。
 
-export type Color = readonly [number, number, number, number];
+import type { NamedColor } from "./colors";
+
+export type Color = readonly [number, number, number, number] | `#${string}` | NamedColor;
 
 export interface ThemeColors {
   background: Color;

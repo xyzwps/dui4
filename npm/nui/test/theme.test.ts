@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { Button, Input, Overlay, Text } from "../src/vdom";
+import { toRgba } from "../src/spec";
 import { createTheme, darkTheme, getTheme, lightTheme, onThemeChange, setTheme } from "../src/theme";
 import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec } from "../src/protocol";
 
@@ -37,7 +38,7 @@ test("切换 light 主题后未显式指定的属性跟着变", () => {
   setTheme("light");
   expect(getTheme()).toBe(lightTheme);
   const ts = Text("hi").props as TextSpec;
-  expect(ts.color).toEqual({ r: lightTheme.colors.text[0], g: lightTheme.colors.text[1], b: lightTheme.colors.text[2], a: 1 });
+  expect(ts.color).toEqual({ r: 0.09, g: 0.1, b: 0.13, a: 1 });
   const bs = Button({}, "ok").props as { background: unknown };
   expect(bs.background).toEqual({ r: 0.2, g: 0.42, b: 0.88, a: 1 });
   const ins = Input({ value: "" }).props as InputSpec;
@@ -54,6 +55,31 @@ test("显式传入的属性不被主题覆盖", () => {
   expect(bs.background).toEqual({ r: 0.1, g: 0.2, b: 0.3, a: 1 });
   expect(bs.color).toEqual({ r: 1, g: 0, b: 0, a: 1 });
   expect(bs.padding).toEqual({ top: 6, right: 6, bottom: 6, left: 6 });
+});
+
+test("颜色支持 #rrggbb 和 #rgb", () => {
+  expect(toRgba("#ff8000")).toEqual({ r: 1, g: 128 / 255, b: 0, a: 1 });
+  expect(toRgba("#F80")).toEqual({ r: 1, g: 136 / 255, b: 0, a: 1 });
+  expect((Text("hi", { color: "#000" }).props as TextSpec).color).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+
+  const custom = createTheme({ colors: { primary: "#f00" } });
+  setTheme(custom);
+  expect((Button({}, "x").props as { background: unknown }).background).toEqual({ r: 1, g: 0, b: 0, a: 1 });
+
+  expect(() => toRgba("#ff00")).toThrow("不支持的颜色写法");
+  expect(() => toRgba("#ggg")).toThrow("不支持的颜色写法");
+});
+
+test("颜色支持 Web 标准色名", () => {
+  expect(toRgba("red")).toEqual({ r: 1, g: 0, b: 0, a: 1 });
+  expect(toRgba(" RebeccaPurple ")).toEqual({ r: 0x66 / 255, g: 0x33 / 255, b: 0x99 / 255, a: 1 });
+  expect((Text("hi", { color: "steelblue" }).props as TextSpec).color).toEqual({
+    r: 0x46 / 255,
+    g: 0x82 / 255,
+    b: 0xb4 / 255,
+    a: 1,
+  });
+  expect(() => toRgba("notacolor" as "red")).toThrow("不支持的颜色写法");
 });
 
 test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {
