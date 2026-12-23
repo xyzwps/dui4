@@ -11,7 +11,7 @@ pub struct RemoteNode {
     pub handle: NodeRef,
 }
 
-/// TS 侧虚拟树在 Rust 侧的镜像：按 TS 节点 id 增量应用 TreeOp。
+/// Mirror of the TS virtual tree on the Rust side: applies TreeOp incrementally by TS node id.
 #[derive(Default)]
 pub struct RemoteTree {
     nodes: HashMap<u32, RemoteNode>,
@@ -131,7 +131,7 @@ impl RemoteTree {
         }
     }
 
-    /// `node` 是否在 `ancestor` 的子树里（含自身）。
+    /// Whether `node` is in `ancestor`'s subtree (including itself).
     fn is_descendant(&self, mut node: u32, ancestor: u32) -> bool {
         loop {
             if node == ancestor {

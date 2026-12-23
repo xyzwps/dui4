@@ -1,9 +1,9 @@
-//! L4 C ABI 导出（bun:ffi 宿主）。
-//! 线程模型：Bun 的 JS 在主线程；这里另起一个 `nui-ui` 线程跑 winit 事件循环 + Runtime。
-//! 命令经 mpsc 通道从 JS 线程送到 UI 线程并用 EventLoopProxy 唤醒；事件经互斥队列等 JS 侧轮询，
-//! 每次入队后调用 JS 注册的 threadsafe JSCallback 通知（该调用是异步入队，不会阻塞 UI 线程）。
-//! 平台限制：Windows / Linux 允许 UI 线程独立跑事件循环；macOS 要求事件循环占主线程，
-//! 而 Bun 主线程被 JS 占着，因此 macOS 上 `spawn_window` 会直接拒绝建窗，待宿主线程模型适配。
+//! L4 C ABI exports (bun:ffi host).
+//! Threading model: Bun's JS runs on the main thread; a separate `nui-ui` thread runs the winit event loop + Runtime.
+//! Commands go from the JS thread to the UI thread over an mpsc channel and wake it via EventLoopProxy; events sit in a mutex-guarded queue for the JS side to poll,
+//! and each enqueue calls the JS-registered threadsafe JSCallback to notify (the call enqueues asynchronously and does not block the UI thread).
+//! Platform limits: Windows / Linux allow the UI thread to run its own event loop; macOS requires the event loop on the main thread,
+//! but Bun's main thread is occupied by JS, so `spawn_window` refuses to create a window on macOS pending host threading model adaptation.
 
 use std::collections::VecDeque;
 use std::ffi::c_void;
@@ -44,14 +44,14 @@ fn control() -> &'static Mutex<Option<Control>> {
     CONTROL.get_or_init(|| Mutex::new(None))
 }
 
-/// 把一条 Rust → TS 消息塞进待取队列并通知 JS 侧来拉。
+/// Push a Rust → TS message into the pending queue and notify the JS side to pull it.
 fn push_outgoing(msg: Outgoing) {
     let bytes = encode_outgoing(&msg);
     queue().lock().unwrap().push_back(bytes);
     let sink = EVENT_SINK.load(Ordering::SeqCst);
     if sink != 0 {
         let seq = NOTIFY_SEQ.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
-        // SAFETY: sink 由 JS 侧用 threadsafe JSCallback 创建并保持存活，直到 UI 线程退出后才 close。
+        // SAFETY: sink is created by the JS side as a threadsafe JSCallback and stays alive until it is closed after the UI thread exits.
         let notify: extern "C" fn(u32) = unsafe { std::mem::transmute(sink) };
         notify(seq);
     }
@@ -150,19 +150,19 @@ fn spawn_window(opts: CreateWindow) -> Option<u32> {
     }
 }
 
-/// 协议版本号；TS 侧启动时先比对。
+/// Protocol version number; the TS side compares it at startup.
 #[unsafe(no_mangle)]
 pub extern "C" fn nui_protocol_version() -> u32 {
     PROTOCOL_VERSION
 }
 
-/// 注册事件通知回调：UI 线程有消息待取时调用（threadsafe JSCallback，参数是递增序号）。
+/// Register the event notification callback: called when the UI thread has pending messages (threadsafe JSCallback, argument is an incrementing sequence number).
 #[unsafe(no_mangle)]
 pub extern "C" fn nui_set_event_sink(sink: *const c_void) {
     EVENT_SINK.store(sink as usize, Ordering::SeqCst);
 }
 
-/// 起 UI 线程并创建唯一窗口；成功返回窗口 id（0），失败返回 u32::MAX。
+/// Start the UI thread and create the single window; returns window id (0) on success, u32::MAX on failure.
 #[unsafe(no_mangle)]
 pub extern "C" fn nui_create_window(
     title: *const u8,
@@ -185,7 +185,7 @@ pub extern "C" fn nui_create_window(
     spawn_window(opts).unwrap_or(WINDOW_NONE)
 }
 
-/// 发送一条已编码的 Command（补丁、聚焦、查询布局……）。
+/// Send an encoded Command (patch, focus, query layout, ...).
 #[unsafe(no_mangle)]
 pub extern "C" fn nui_send_command(ptr: *const u8, len: u32) {
     if ptr.is_null() {
@@ -208,7 +208,7 @@ pub extern "C" fn nui_send_command(ptr: *const u8, len: u32) {
     }
 }
 
-/// 取走一条待发给 TS 的消息：返回字节数；0 表示队列空；缓冲不够时返回所需长度但不消费。
+/// Take one pending message for TS: returns the byte count; 0 means the queue is empty; if the buffer is too small, returns the required length without consuming.
 #[unsafe(no_mangle)]
 pub extern "C" fn nui_poll_events(out: *mut u8, cap: u32) -> u32 {
     let mut q = queue().lock().unwrap();
@@ -228,7 +228,7 @@ pub extern "C" fn nui_poll_events(out: *mut u8, cap: u32) -> u32 {
     len as u32
 }
 
-/// 请求 UI 线程退出并等待其收尾（窗口、Runtime、Renderer 全部释放后才返回）。
+/// Request the UI thread to exit and wait for cleanup (returns only after the window, Runtime, and Renderer are all released).
 #[unsafe(no_mangle)]
 pub extern "C" fn nui_shutdown() {
     let ctrl = control().lock().unwrap().take();

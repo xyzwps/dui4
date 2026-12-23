@@ -31,7 +31,7 @@ pub enum Key {
     Char(char),
 }
 
-/// 最近一帧的运行状态快照（devtools 面板与测试用）。
+/// Snapshot of runtime stats for the last frame (for the devtools panel and tests).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FrameStats {
     pub nodes: usize,
@@ -55,7 +55,7 @@ pub(crate) struct OverlayMeta {
     pub on_dismiss: Option<Callback>,
 }
 
-/// L3 运行时：组件树 → reconcile → 布局 → 命中/手势/焦点/滚动/浮层/文本编辑 → 绘制。
+/// L3 runtime: component tree → reconcile → layout → hit testing/gestures/focus/scroll/overlays/text editing → paint.
 pub struct Runtime {
     pub(crate) tree: Tree,
     pub(crate) painter: TextPainter,
@@ -170,12 +170,12 @@ impl Runtime {
         self.needs_paint.set(true);
     }
 
-    /// 外部（桥接宿主）改了 build 闭包背后的数据源后调用，下一帧重新 reconcile。
+    /// Called after an external actor (bridge host) changes the data source behind the build closure; reconciles again next frame.
     pub fn invalidate(&mut self) {
         self.mark_dirty();
     }
 
-    /// 立即执行挂起的 rebuild + layout（不等下一次渲染）。
+    /// Immediately run pending rebuild + layout (without waiting for the next render).
     pub fn sync(&mut self) {
         if self.dirty.get() {
             self.rebuild_and_layout();
@@ -184,13 +184,13 @@ impl Runtime {
         }
     }
 
-    /// 节点当前的布局矩形（物理像素）；节点不存在返回 None。
+    /// Current layout box of a node (physical pixels); returns None if the node does not exist.
     pub fn layout_of(&mut self, node: NodeId) -> Option<nui_core::LayoutBox> {
         self.sync();
         self.tree.try_node(node).map(|n| n.layout)
     }
 
-    /// 程序化聚焦某个可聚焦节点（按钮/输入框）。
+    /// Programmatically focus a focusable node (button/input).
     pub fn focus_node(&mut self, node: NodeId) -> bool {
         self.sync();
         if !self.focus.can_focus(node) {
@@ -204,7 +204,7 @@ impl Runtime {
         }
     }
 
-    /// 若该节点正持有焦点则取消聚焦。
+    /// Remove focus if the node currently holds it.
     pub fn blur_node(&mut self, node: NodeId) -> bool {
         self.sync();
         if self.focus.focused() == Some(node) {
@@ -216,7 +216,7 @@ impl Runtime {
         }
     }
 
-    /// 输入框光标区域（物理像素，窗口客户区坐标），给 IME 候选窗定位用。
+    /// Input caret area (physical pixels, window client coordinates) used to position the IME candidate window.
     pub fn ime_area(&mut self) -> Option<[f32; 4]> {
         self.sync();
         self.ime_area
@@ -283,7 +283,7 @@ impl Runtime {
         self.update_input_layout();
     }
 
-    /// 布局后调整输入框横向滚动，并刷新 IME 光标矩形。
+    /// After layout, adjust input horizontal scrolling and refresh the IME caret rectangle.
     fn update_input_layout(&mut self) {
         let scale = self.scale;
         let ids: Vec<NodeId> = self.inputs.keys().copied().collect();
@@ -573,7 +573,7 @@ impl Runtime {
                 return;
             }
         }
-        // IME 组字中：按键先归输入法处理，不直接编辑或提交
+        // IME composition in progress: keys go to the IME first, no direct editing or submission
         if let Some(f) = focused {
             if self.inputs.get(&f).is_some_and(|s| !s.edit.preedit.is_empty()) {
                 return;
@@ -685,7 +685,7 @@ impl Runtime {
         }
     }
 
-    /// 键盘直接输入的可打印文本（非 IME 路径）。
+    /// Printable text typed directly on the keyboard (non-IME path).
     pub fn text_input(&mut self, text: &str) {
         self.sync();
         let Some(f) = self.focus.focused() else {

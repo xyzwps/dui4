@@ -1,6 +1,6 @@
 use nui_core::NodeId;
 
-/// 焦点环：按组件树顺序收集可聚焦节点，Tab / Shift+Tab 循环切换。
+/// Focus ring: collects focusable nodes in component tree order; Tab / Shift+Tab cycle through them.
 #[derive(Default)]
 pub struct FocusManager {
     focused: Option<NodeId>,

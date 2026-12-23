@@ -1,7 +1,7 @@
 use nui_bridge::*;
 use nui_widgets::Key;
 
-// 与 npm/nui/test/codec.test.ts 里的 golden 向量逐字节一致（跨语言锁死 wire 格式）
+// Byte-for-byte identical to the golden vectors in npm/nui/test/codec.test.ts (locks the wire format across languages)
 const PATCH_HEX: &str = "010100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f01020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f03020101000202";
 const BATCH_HEX: &str = "01000003000c010361626300040001";
 const LAYOUT_HEX: &str = "0101070000c03f000000400000f24100000041";
@@ -140,7 +140,7 @@ fn bridge_click_input_patch() {
             text: Some("abc".into())
         }]
     );
-    // 受控回写：TS 收到 on_change 后把 value 更新成 "abc"
+    // Controlled write-back: after receiving on_change, TS updates value to "abc"
     bridge.handle_command(
         &mut runtime,
         Command::Patch(Patch {
@@ -165,7 +165,7 @@ fn bridge_click_input_patch() {
         }]
     );
 
-    // 受控回写：Update 传入同样的值，编辑状态保持
+    // Controlled write-back: Update passes the same value, edit state is preserved
     bridge.handle_command(
         &mut runtime,
         Command::Patch(Patch {
@@ -191,7 +191,7 @@ fn bridge_click_input_patch() {
         }]
     );
 
-    // Focus / Blur 命令
+    // Focus / Blur commands
     assert!(bridge.node_id(3).is_some());
     assert!(bridge
         .handle_command(&mut runtime, Command::Focus { node: 3 })
@@ -207,7 +207,7 @@ fn bridge_click_input_patch() {
     );
     bridge.handle_command(&mut runtime, Command::Blur { node: 3 });
 
-    // 删掉整个节点后同步不应 panic，且查询不到布局
+    // Syncing after removing the whole node must not panic, and layout lookup yields nothing
     runtime.sync();
     bridge.handle_command(
         &mut runtime,
@@ -261,7 +261,7 @@ fn bridge_move_and_remove_reflow() {
             ],
         }),
     );
-    // 第二个 Insert 在 index 0 插入，所以顺序是 [3, 2]
+    // The second Insert is inserted at index 0, so the order is [3, 2]
     let r2 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
     assert_eq!(r2.x, 60.0);
     let r3 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 3 }));
@@ -419,7 +419,7 @@ fn protocol_golden_hex() {
     assert_eq!(all_hex, ALL_NODES_HEX);
     assert_eq!(batch_hex, BATCH_HEX);
     assert_eq!(layout_hex, LAYOUT_HEX);
-    // 往返自洽
+    // Round-trip consistency
     assert_eq!(decode_command(&encode_command(&patch)).unwrap(), patch);
     assert_eq!(decode_command(&encode_command(&all)).unwrap(), all);
     assert_eq!(decode_outgoing(&encode_outgoing(&batch)).unwrap(), batch);

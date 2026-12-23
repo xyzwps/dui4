@@ -1,4 +1,4 @@
-// 窗口会话：创建原生窗口、发送批量命令、管理回调注册表与关闭流程；内置运行时与 Solid 绑定共用。
+// Window session: creates the native window, sends batched commands, and manages the callback registry and close flow; shared by the built-in runtime and the Solid binding.
 
 import { createNativeWindow, drainNativeEvents, sendCommand, setNativeListener, shutdownNative } from "./native";
 import type { Command, Outgoing, TreeOp } from "./protocol";

@@ -1,4 +1,4 @@
-// L4 桥协议的 TS 侧类型，与 crates/nui-bridge/src/protocol.rs 逐字段对应。
+// TS-side types for the L4 bridge protocol, matching crates/nui-bridge/src/protocol.rs field by field.
 
 export const PROTOCOL_VERSION = 1;
 

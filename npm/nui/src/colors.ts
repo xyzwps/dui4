@@ -1,4 +1,4 @@
-// Web 标准命名色（CSS Color 4），值为 #rrggbb。
+// Web standard named colors (CSS Color 4), values are #rrggbb.
 
 export const NAMED_COLORS = {
   aliceblue: "#f0f8ff",

@@ -1,5 +1,5 @@
-// Bun 插件：把 .tsx/.jsx 按 Solid 通用渲染器模式编译，并改写 JSX 运行时导入到 @nui/solid。
-// 注意：solid-js 的响应式构建需要 `bun --conditions=browser`（Bun 默认按 node 条件会加载无响应性的 server 构建）。
+// Bun plugin: compiles .tsx/.jsx in Solid universal renderer mode and rewrites JSX runtime imports to @nui/solid.
+// Note: solid-js's reactive build requires `bun --conditions=browser` (Bun defaults to the node condition and loads the non-reactive server build).
 
 import { transformSync } from "@babel/core";
 import solidPlugin from "@solidjs/babel-plugin";

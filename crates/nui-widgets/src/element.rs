@@ -27,7 +27,7 @@ impl<T> Callback<T> {
     }
 }
 
-/// 声明式树里唯一的“逃生口”：拿某个节点在节点树里的 NodeId（浮层锚点用）。
+/// The only escape hatch in the declarative tree: obtain a node's NodeId in the node tree (used for overlay anchors).
 #[derive(Clone, Default)]
 pub struct NodeRef(Rc<RefCell<Option<NodeId>>>);
 

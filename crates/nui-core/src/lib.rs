@@ -195,7 +195,7 @@ impl Tree {
         self.node(id).scroll_offset
     }
 
-    /// 可滚动节点内容超出视口的距离；滚轮/滚动条用。
+    /// How far scrollable node content overflows the viewport; used by wheel/scrollbar.
     pub fn scroll_max(&self, id: NodeId) -> [f32; 2] {
         let node = self.node(id);
         if !node.scrollable {
@@ -210,12 +210,12 @@ impl Tree {
         max
     }
 
-    /// 跑一遍布局，把绝对坐标写回根及整棵子树的 layout。
+    /// Run layout and write absolute coordinates back to the root and the whole subtree's layout.
     pub fn layout(&mut self, root: NodeId, avail: [f32; 2], tp: &mut TextPainter) {
         self.layout_at(root, avail, [0.0, 0.0], tp);
     }
 
-    /// 以 origin 为根节点左上角做布局；浮层（overlay）单独布局时用。
+    /// Layout with origin as the root's top-left corner; used when laying out an overlay separately.
     pub fn layout_at(
         &mut self,
         root: NodeId,
@@ -290,7 +290,7 @@ impl Tree {
         }
     }
 
-    /// 平移整棵子树（浮层定位后调用）。
+    /// Translate the whole subtree (called after positioning an overlay).
     pub fn translate_subtree(&mut self, id: NodeId, dx: f32, dy: f32) {
         if dx == 0.0 && dy == 0.0 {
             return;
@@ -306,7 +306,7 @@ impl Tree {
         }
     }
 
-    /// 返回从 root 到命中节点的链路；没命中返回空。
+    /// Return the path from root to the hit node; returns empty if nothing is hit.
     pub fn hit_test(&self, root: NodeId, pos: [f32; 2]) -> Vec<NodeId> {
         let mut path = Vec::new();
         if self.hit_rec(root, pos, &mut path) {
@@ -334,7 +334,7 @@ impl Tree {
         true
     }
 
-    /// capture（root → 父）→ target → bubble（父 → root）。
+    /// capture (root → parent) → target → bubble (parent → root).
     pub fn dispatch(&self, path: &[NodeId], mut handler: impl FnMut(NodeId, Phase)) {
         let Some((&target, ancestors)) = path.split_last() else {
             return;
@@ -348,15 +348,15 @@ impl Tree {
         }
     }
 
-    /// 先把多个根（主树 + 浮层）里的文本图片全部生成好；之后 `paint_roots` 只读借用画笔。
+    /// Pre-generate all text images for multiple roots (main tree + overlays); afterwards `paint_roots` only borrows the painter immutably.
     pub fn prepare_texts(&self, roots: &[NodeId], tp: &mut TextPainter) {
         for &r in roots {
             self.ensure_text(r, tp);
         }
     }
 
-    /// 把多个根（主树 + 浮层）按顺序画成绘制指令。调用前须先调 `prepare_texts`。
-    /// `decorate` 在节点背景之后、子节点之前被调用，用于上层往节点里插自定义内容（如输入框）。
+    /// Paint multiple roots (main tree + overlays) in order into paint ops. `prepare_texts` must be called first.
+    /// `decorate` is called after the node background and before its children, letting upper layers inject custom content (e.g. input fields).
     pub fn paint_roots<'a>(
         &self,
         roots: &[NodeId],

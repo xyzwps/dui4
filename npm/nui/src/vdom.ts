@@ -1,4 +1,4 @@
-// TS 面的虚拟节点与组件构造函数：把写起来顺手的 camelCase 属性规整成协议里的 spec。
+// TS-side virtual nodes and component constructors: normalize ergonomic camelCase props into protocol specs.
 
 import type {
   ButtonSpec,
@@ -49,7 +49,7 @@ export interface VNode {
   ref: NodeRef | null;
   children: VNode[];
   props: unknown;
-  /** 运行时分配的内部字段 */
+  /** Internal fields assigned by the runtime */
   _id?: number;
   _wire?: NodeKind;
 }

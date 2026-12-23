@@ -1,4 +1,4 @@
-// Solid 例子的单文件打包脚本：Bun build CLI 不读 bunfig 的 preload 插件，因此用编程式构建。
+// Single-file bundling script for Solid examples: the Bun build CLI does not read preload plugins from bunfig, so use the programmatic build API.
 
 import { nuiSolidPlugin } from "../src/plugin";
 

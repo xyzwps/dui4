@@ -1,4 +1,4 @@
-// @nui/solid 公共入口：挂载运行时、主题与 Solid 编译器所需的宿主原语；内置组件用 JSX 小写标签。
+// @nui/solid public entry: mounts the runtime, theme, and the host primitives required by the Solid compiler; built-in components use lowercase JSX tags.
 
 import { createMemo, createRenderEffect, getOwner, untrack } from "solid-js";
 import type { RendererEffectOptions } from "@solidjs/universal";

@@ -24,14 +24,14 @@ impl From<A11yEvent> for HostSignal {
     }
 }
 
-/// 宿主钩子：桥接宿主借此接入自己的命令通道与事件汇聚；普通 launch 用空实现。
+/// Host hooks: let a bridge host plug in its own command channel and event aggregation; plain launch uses a no-op implementation.
 pub trait HostHooks {
     fn started(&mut self, wake: Box<dyn Fn() + Send + Sync>, exit: Box<dyn Fn() + Send + Sync>);
     fn user_event(&mut self, runtime: &mut Runtime);
     fn after_event(&mut self, runtime: &mut Runtime);
 }
 
-/// winit 宿主：把窗口事件喂给 Runtime，Redraw 时渲染一帧。
+/// winit host: feeds window events to the Runtime and renders a frame on Redraw.
 struct Runner {
     title: String,
     size: (f32, f32),
@@ -249,7 +249,7 @@ impl HostHooks for NoopHooks {
     fn after_event(&mut self, _: &mut Runtime) {}
 }
 
-/// 起一个宿主事件循环并运行给定的 Runtime；窗口关闭或退出信号后返回。
+/// Start a host event loop and run the given Runtime; returns after the window closes or an exit signal arrives.
 pub fn run(
     title: &str,
     width: f32,
@@ -259,8 +259,8 @@ pub fn run(
 ) -> Result<(), String> {
     let event_loop = {
         let mut builder = EventLoop::<HostSignal>::with_user_event();
-        // Windows / Linux 允许在非主线程建事件循环；Bun 的 JS 占着主线程，UI 线程单独跑。
-        // macOS 必须在主线程，当前线程模型不支持（nui-ffi 在 macOS 上会直接拒绝建窗）。
+        // Windows / Linux allow creating the event loop on a non-main thread; Bun's JS owns the main thread, so the UI thread runs separately.
+        // macOS requires the main thread, which the current threading model does not support (nui-ffi refuses window creation on macOS).
         #[cfg(windows)]
         {
             use winit::platform::windows::EventLoopBuilderExtWindows;
@@ -297,7 +297,7 @@ pub fn run(
     event_loop.run_app(&mut runner).map_err(|e| e.to_string())
 }
 
-/// 启动一个单窗口 nui 应用；build 闭包就是整棵组件树的描述。
+/// Launch a single-window nui app; the build closure describes the whole component tree.
 pub fn launch(title: &str, width: f32, height: f32, build: impl Fn() -> Element + 'static) {
     let runtime = Runtime::new(build);
     run(title, width, height, runtime, Box::new(NoopHooks)).expect("run app");

@@ -29,7 +29,7 @@ pub fn next_boundary(text: &str, index: usize) -> usize {
         .unwrap_or(text.len())
 }
 
-/// 单行文本编辑模型：文本、选区、预编辑。不碰窗口和绘制。
+/// Single-line text editing model: text, selection, preedit. Does not touch windows or drawing.
 #[derive(Clone, Debug)]
 pub struct TextEdit {
     pub text: String,
@@ -68,7 +68,7 @@ impl TextEdit {
         }
     }
 
-    /// 外部（props.value）变了：整体替换，光标收拢到末尾。
+    /// External (props.value) change: replace everything and collapse the caret to the end.
     pub fn set_text_external(&mut self, text: String) {
         if self.text != text {
             self.text = text;
@@ -100,7 +100,7 @@ impl TextEdit {
         changed
     }
 
-    /// 插入文本（单行：丢掉换行和控制字符），有选区先替换选区。
+    /// Insert text (single-line: drop newlines and control characters); replace the selection first if any.
     pub fn insert(&mut self, s: &str) -> bool {
         let clean: String = s.chars().filter(|c| !c.is_control()).collect();
         if clean.is_empty() {
@@ -247,7 +247,7 @@ impl InputState {
     }
 }
 
-/// 一帧的输入框绘制数据（文本图片键、选区、光标坐标都相对文本框左上角）。
+/// Per-frame input drawing data (text image keys, selection, and caret coordinates are relative to the text box's top-left corner).
 pub(crate) struct InputDraw {
     pub text_x: f32,
     pub line_h: f32,

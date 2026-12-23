@@ -45,7 +45,7 @@ pub enum Length {
     #[default]
     Auto,
     Px(f32),
-    /// 0.0..=1.0，1.0 即 100%
+    /// 0.0..=1.0, where 1.0 is 100%
     Percent(f32),
 }
 
@@ -84,7 +84,7 @@ impl Edges {
     }
 }
 
-/// 只覆盖 flex 的样式子集。
+/// Covers only a subset of flex styles.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FlexStyle {
     pub display: Display,
@@ -233,7 +233,7 @@ impl FlexEngine {
         self.taffy.mark_dirty(id.0).expect("taffy mark_dirty");
     }
 
-    /// 计算布局。measure 只对没有已知尺寸的叶子节点调用（文本节点用）。
+    /// Compute layout. `measure` is only called for leaf nodes with unknown dimensions (used for text nodes).
     pub fn compute(
         &mut self,
         root: LayoutId,
@@ -269,7 +269,7 @@ impl FlexEngine {
             .expect("taffy compute");
     }
 
-    /// 相对父节点的位置。
+    /// Position relative to the parent node.
     pub fn location(&self, id: LayoutId) -> [f32; 2] {
         let l = self.taffy.layout(id.0).expect("taffy layout");
         [l.location.x, l.location.y]

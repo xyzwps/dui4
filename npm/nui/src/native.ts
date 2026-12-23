@@ -1,5 +1,5 @@
-// bun:ffi 绑定：加载内嵌/包内的 nui_ffi 动态库，收拢命令发送、事件轮询与线程安全通知回调。
-// P5 只配了 Windows 平台包（@nui/core-win32-x64）；macOS/Linux 平台包与入口切换尚未接入。
+// bun:ffi binding: loads the embedded/bundled nui_ffi dynamic library and encapsulates command sending, event polling, and the thread-safe notification callback.
+// P5 only ships the Windows platform package (@nui/core-win32-x64); macOS/Linux platform packages and entry switching are not wired up yet.
 
 import dllPath from "@nui/core-win32-x64/nui_ffi.dll" with { type: "file" };
 import { dlopen, JSCallback } from "bun:ffi";
@@ -41,7 +41,7 @@ function drainOutgoing(): void {
   }
 }
 
-// 进程级单例 sink：UI 线程退出后仍保留，避免 pending 的线程安全回调悬空；close 后再次 mount 直接复用。
+// Process-wide singleton sink: kept alive after the UI thread exits so pending thread-safe callbacks are never left dangling; reused directly on mount after close.
 function ensureSink(): void {
   if (sink) return;
   sink = new JSCallback(
@@ -49,7 +49,7 @@ function ensureSink(): void {
       try {
         drainOutgoing();
       } catch (err) {
-        // 异常绝不能穿出 JSCallback：Bun 会直接终止进程
+        // Exceptions must never escape the JSCallback: Bun would terminate the process
         console.error("[nui] 处理原生事件失败：", err);
       }
     },

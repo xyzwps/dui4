@@ -14,7 +14,7 @@ use crate::protocol::{
 };
 use crate::tree::RemoteTree;
 
-/// 桥接会话：维护 TS 远端树、把命令翻译成对 L3 Runtime 的操作，并把交互回调攒成事件。
+/// Bridge session: maintains the TS remote tree, translates commands into L3 Runtime operations, and collects interaction callbacks as events.
 pub struct Bridge {
     inner: Rc<Inner>,
 }
@@ -48,23 +48,23 @@ impl Bridge {
         }
     }
 
-    /// 创建绑定到本桥的 L3 Runtime；build 闭包每次 reconcile 都从远端树重建 Element 树。
+    /// Create an L3 Runtime bound to this bridge; the build closure rebuilds the Element tree from the remote tree on every reconcile.
     pub fn runtime(&self) -> Runtime {
         let bridge = self.clone();
         Runtime::new(move || bridge.build_element())
     }
 
-    /// 取走攒下的交互事件（由宿主批量发给 TS）。
+    /// Take the collected interaction events (the host forwards them to TS in batches).
     pub fn take_events(&self) -> Vec<Event> {
         self.inner.events.borrow_mut().drain(..).collect()
     }
 
-    /// TS 节点 id → L3 节点 id（需先 sync，映射才指向当前树）。
+    /// TS node id → L3 node id (sync first so the mapping points to the current tree).
     pub fn node_id(&self, node: u32) -> Option<NodeId> {
         self.inner.doc.borrow().node_ref(node).and_then(|r| r.get())
     }
 
-    /// 处理一条命令；需要立刻回给 TS 的消息（如 LayoutResult）按返回值带回。
+    /// Handle one command; messages that must be returned to TS immediately (e.g. LayoutResult) are returned as the result.
     pub fn handle_command(&self, runtime: &mut Runtime, cmd: Command) -> Vec<Outgoing> {
         let mut out = Vec::new();
         match cmd {
@@ -89,7 +89,7 @@ impl Bridge {
                 }
             }
             Command::QueryLayout { node } => {
-                // 先同步，避免 pending rebuild 让 TS 节点 → NodeId 映射过期或布局还是旧的
+                // Sync first so a pending rebuild does not leave the TS node → NodeId mapping stale or the layout outdated
                 runtime.sync();
                 if let Some(nid) = self.node_id(node) {
                     if let Some(r) = runtime.layout_of(nid) {
@@ -103,9 +103,9 @@ impl Bridge {
                     }
                 }
             }
-            // 交互回调是单向通知，没有默认行为要拦截；保留该命令位不动。
+            // Interaction callbacks are one-way notifications with no default behavior to intercept; leave this command variant untouched.
             Command::EventReply { .. } => {}
-            // 窗口创建走宿主的 start 入口（需要起线程和事件循环），不进命令流。
+            // Window creation goes through the host's start entry point (needs a thread and event loop), not the command stream.
             Command::CreateWindow(_) => {}
         }
         out

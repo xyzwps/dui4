@@ -1,4 +1,4 @@
-// 协议 spec 的转换辅助：把写起来顺手的 camelCase 输入规整成协议里的枚举/结构。
+// Protocol spec conversion helpers: normalize ergonomic camelCase input into the protocol's enums/structs.
 
 import type { Axis, CrossAlign, Dim, Insets, MainAlign, Rgba } from "./protocol";
 import { namedColorHex } from "./colors";

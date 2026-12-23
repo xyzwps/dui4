@@ -26,7 +26,7 @@ fn notify() {
     });
 }
 
-/// 组件状态。写入即把当前 Runtime 标脏，下一帧重跑组件树并对节点树做 reconcile。
+/// Component state. Writing marks the current Runtime dirty; the next frame re-runs the component tree and reconciles the node tree.
 pub struct Signal<T> {
     inner: Rc<RefCell<T>>,
 }

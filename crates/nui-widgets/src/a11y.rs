@@ -34,7 +34,7 @@ fn first_text(m: &MountedNode, tree: &nui_core::Tree) -> Option<String> {
 }
 
 impl Runtime {
-    /// 把当前节点树映射成 AccessKit 的整棵树更新（物理像素坐标）。
+    /// Map the current node tree into a full AccessKit tree update (physical pixel coordinates).
     pub(crate) fn a11y_tree(&mut self) -> TreeUpdate {
         self.sync();
         let mut nodes: Vec<(A11yId, A11yNode)> = Vec::new();
@@ -126,7 +126,7 @@ impl Runtime {
         Some(id)
     }
 
-    /// 处理来自辅助技术（AccessKit）的动作请求；返回是否产生了状态变化。
+    /// Handle an action request from assistive technology (AccessKit); returns whether state changed.
     pub(crate) fn handle_a11y_action(&mut self, request: ActionRequest) -> bool {
         self.sync();
         let Some(target) = core_id(request.target_node) else {

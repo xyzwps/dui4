@@ -1,4 +1,4 @@
-// Solid 通用渲染器适配：把 compile 出的节点原语翻译成 nui 的 TreeOp 批处理，并维护 JS 侧树镜像。
+// Solid universal renderer adapter: translates compiled node primitives into nui TreeOp batches and maintains a JS-side tree mirror.
 
 import { flush as flushSolid, untrack } from "solid-js";
 import { createRenderer } from "@solidjs/universal";
@@ -38,13 +38,13 @@ const HOST_KINDS = new Set<string>(["view", "text", "button", "input", "scroll",
 export interface SolidNode {
   kind: HostKind;
   id: number;
-  /** 由 createTextNode 产生的纯文本节点；放进 text 元素时是虚拟片段，不进 nui 树 */
+  /** Plain text node produced by createTextNode; acts as a virtual fragment inside a text element and does not enter the nui tree */
   raw: boolean;
   props: Record<string, unknown>;
   children: SolidNode[];
   parent: SolidNode | null;
   container: boolean;
-  /** 已作为真实节点进入 Rust 侧树 */
+  /** Has entered the Rust-side tree as a real node */
   attached: boolean;
   wireKey: string;
 }
@@ -352,7 +352,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
   }
 
   function buildWire(node: SolidNode): NodeKind {
-    // 主题变化由 mount 的监听统一标脏，这里只取当前快照
+    // Theme changes are marked dirty centrally by mount's listener; just take the current snapshot here
     const t: Theme = untrack(theme);
     const p = node.props;
 

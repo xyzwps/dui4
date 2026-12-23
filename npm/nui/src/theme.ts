@@ -1,4 +1,4 @@
-// 设计 token：组件未显式指定的颜色/字号/间距默认从当前主题取；切换主题会触发重渲染。
+// Design tokens: colors/font sizes/spacing not explicitly set by a component default to the active theme; switching themes triggers a re-render.
 
 import type { NamedColor } from "./colors";
 

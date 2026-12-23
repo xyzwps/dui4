@@ -1,5 +1,5 @@
-// 协议编解码：版本号 varint + postcard 负载（varint 用 LEB128，f32 小端）。
-// 与 crates/nui-bridge/src/protocol.rs 的 golden 向量互为镜像，改动格式必须两边一起改。
+// Protocol codec: version varint + postcard payload (varint uses LEB128, f32 is little-endian).
+// Mirrors the golden vectors in crates/nui-bridge/src/protocol.rs; any format change must be made on both sides.
 
 import {
   PROTOCOL_VERSION,

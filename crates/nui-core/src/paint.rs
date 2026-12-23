@@ -28,7 +28,7 @@ impl TextKey {
     }
 }
 
-/// 排版服务 + 文本图片缓存。P1 一文本一张图；之后换成字形图集。
+/// Text shaping service + text image cache. P1 uses one image per text; a glyph atlas comes later.
 pub struct TextPainter {
     engine: TextEngine,
     images: HashMap<TextKey, TextImage>,

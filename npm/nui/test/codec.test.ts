@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { decodeOutgoing, encodeCommand } from "../src/codec";
 import type { Command, Dim, Insets, Rgba } from "../src/protocol";
 
-// 与 crates/nui-bridge/tests/bridge.rs 的 golden 向量逐字节一致（跨语言锁死 wire 格式）
+// Byte-for-byte identical to the golden vectors in crates/nui-bridge/tests/bridge.rs (locks the wire format across languages)
 const PATCH_HEX =
   "010100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f01020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f03020101000202";
 const ALL_NODES_HEX =

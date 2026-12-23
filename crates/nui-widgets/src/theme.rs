@@ -1,5 +1,5 @@
-//! 设计 token：颜色、字号、间距。Rust 面用 `Theme` + 各控件的 `themed` 构造器；
-//! TS 面在 `npm/nui/src/theme.ts` 维护同一套 token，握手协议里传的是解析后的具体颜色。
+//! Design tokens: colors, font sizes, spacing. The Rust side uses `Theme` + each widget's `themed` constructor;
+//! the TS side maintains the same tokens in `npm/nui/src/theme.ts`; the handshake protocol sends resolved concrete colors.
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThemeColors {
@@ -92,7 +92,7 @@ impl Default for Theme {
     }
 }
 
-/// 把 f32 颜色（0..1）转成文本绘制用的 u8 RGBA。
+/// Convert f32 colors (0..1) to u8 RGBA for text drawing.
 pub fn color_to_u8(c: [f32; 4]) -> [u8; 4] {
     let ch = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     [ch(c[0]), ch(c[1]), ch(c[2]), ch(c[3])]

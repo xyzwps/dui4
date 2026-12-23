@@ -1,4 +1,4 @@
-// Solid 绑定运行时：挂载组件树到 nui 原生窗口，并把主题变化同步到渲染器。
+// Solid binding runtime: mounts the component tree into a nui native window and syncs theme changes to the renderer.
 
 import { createComponent, createRoot, type Component as SolidComponent } from "solid-js";
 import { Host } from "@nui/core/host";

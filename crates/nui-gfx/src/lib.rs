@@ -12,7 +12,7 @@ pub struct Rect {
     pub h: f32,
 }
 
-/// 绘制指令：【P2 起支持 PushClip/PopClip，其余形状仍是最小集】。
+/// Paint commands: [PushClip/PopClip supported since P2; other shapes are still a minimal set].
 pub enum PaintOp<'a> {
     Quad {
         rect: Rect,

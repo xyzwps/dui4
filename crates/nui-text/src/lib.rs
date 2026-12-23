@@ -14,7 +14,7 @@ pub struct TextStyle {
 pub struct TextImage {
     pub width: u32,
     pub height: u32,
-    /// RGBA8，直通 alpha
+    /// RGBA8, straight alpha
     pub pixels: Vec<u8>,
 }
 
@@ -31,7 +31,7 @@ impl TextEngine {
         }
     }
 
-    /// 只测量不落像素：供布局引擎拿固有尺寸。
+    /// Measure only, no pixels: gives the layout engine intrinsic dimensions.
     pub fn measure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> [f32; 2] {
         let metrics = Metrics::new(style.size_px, style.line_height_px);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
@@ -48,7 +48,7 @@ impl TextEngine {
         [w.ceil(), h.ceil()]
     }
 
-    /// 单行文本的光标 x 坐标（字节下标，自动对齐到字符边界）。
+    /// Caret x coordinate in single-line text (byte index, automatically aligned to a char boundary).
     pub fn caret_x(&mut self, text: &str, style: &TextStyle, index: usize) -> f32 {
         let index = clamp_boundary(text, index);
         let buffer = self.shape_line(text, style);
@@ -58,7 +58,7 @@ impl TextEngine {
         run.cursor_position(&Cursor::new(0, index)).unwrap_or(0.0)
     }
 
-    /// 单行文本里离点击点 x 最近的字节下标。
+    /// Byte index in single-line text closest to the click x coordinate.
     pub fn hit_index(&mut self, text: &str, style: &TextStyle, x: f32) -> usize {
         let buffer = self.shape_line(text, style);
         let Some(run) = buffer.layout_runs().next() else {
@@ -77,7 +77,7 @@ impl TextEngine {
         best
     }
 
-    /// 单行文本里 [start, end) 字节范围的选区矩形（x, 宽）。
+    /// Selection rectangles (x, width) for the [start, end) byte range in single-line text.
     pub fn selection_spans(
         &mut self,
         text: &str,
@@ -108,8 +108,8 @@ impl TextEngine {
         buffer
     }
 
-    /// 把一段文本排版并光栅化成一张 RGBA 图片。
-    /// P0 的粗做法：每次整块重排、整张上传；P1 换成字形图集。
+    /// Shape and rasterize a piece of text into an RGBA image.
+    /// Rough P0 approach: reshape and upload the whole image every time; P1 will switch to a glyph atlas.
     pub fn render(&mut self, text: &str, style: &TextStyle) -> TextImage {
         let metrics = Metrics::new(style.size_px, style.line_height_px);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
@@ -208,7 +208,7 @@ fn clamp_boundary(text: &str, mut index: usize) -> usize {
     index
 }
 
-/// 直通 alpha 的 src-over。
+/// Src-over blending with straight alpha.
 fn blend_over(dst: &mut [u8], src: [u8; 4]) {
     let sa = src[3] as u32;
     if sa == 0 {

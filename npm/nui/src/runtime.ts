@@ -1,4 +1,4 @@
-// TS 运行时：hook 槽位里的 signal、虚拟树 diff，以及和原生窗口的生命周期对接。
+// TS runtime: signals stored in hook slots, virtual tree diffing, and lifecycle integration with the native window.
 
 import { Host } from "./host";
 import type { TreeOp } from "./protocol";
@@ -34,7 +34,7 @@ let currentSlots: SignalSlot[] = [];
 let currentIndex = 0;
 let activeDirty: () => void = () => {};
 
-// 按调用顺序占槽位（类似 hooks）：同一槽位在后续渲染里拿到同一只 signal。
+// Claim slots in call order (like hooks): the same slot yields the same signal on subsequent renders.
 export function signal<T>(initial: T): Signal<T> {
   const index = currentIndex++;
   const existing = currentSlots[index];
@@ -148,7 +148,7 @@ export function mount(component: Component, options: MountOptions): App {
 
     for (const p of prev) if (!used.has(p)) removeSubtree(p, ops);
 
-    // 模拟远端当前子节点顺序，保证发出去的 Insert/Move 的 index 在 Rust 侧逐步套用时始终成立
+    // Emulate the remote's current child order so the indices of emitted Insert/Move ops stay valid as Rust applies them one by one
     const list: number[] = [];
     for (const p of prev) if (used.has(p)) list.push(p._id!);
 

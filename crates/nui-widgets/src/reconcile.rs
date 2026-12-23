@@ -48,7 +48,7 @@ fn tag_of(kind: &ElementKind) -> Tag {
 }
 
 impl Runtime {
-    /// 重跑组件树，和旧挂载树做 diff，增量更新节点树。浮层元素被抽到独立图层。
+    /// Re-run the component tree, diff against the old mounted tree, and incrementally update the node tree. Overlay elements are extracted into a separate layer.
     pub(crate) fn rebuild_tree(&mut self) {
         let el = (self.build)();
         let mut pending: VecDeque<PendingOverlay<'_>> = VecDeque::new();

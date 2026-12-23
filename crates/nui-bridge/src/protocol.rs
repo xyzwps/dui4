@@ -1,11 +1,11 @@
-//! L4 桥协议：TS → Rust 的命令、Rust → TS 的事件，编码为「版本号 varint + postcard」。
-//! 不绑定任何宿主（Bun / napi 都只拿这里的字节流）。
+//! L4 bridge protocol: TS → Rust commands and Rust → TS events, encoded as "varint version + postcard".
+//! Not bound to any host (Bun / napi just consume the byte stream here).
 
 use serde::{Deserialize, Serialize};
 
 pub const PROTOCOL_VERSION: u32 = 1;
 
-// ---------- 命令：TS → Rust ----------
+// ---------- Commands: TS → Rust ----------
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum Command {
@@ -52,7 +52,7 @@ pub enum TreeOp {
     },
 }
 
-// ---------- 事件：Rust → TS ----------
+// ---------- Events: Rust → TS ----------
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum Outgoing {
@@ -68,7 +68,7 @@ pub struct EventBatch {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum Event {
-    /// 回调只带注册 id；需要文本载荷时放在 `text` 里。
+    /// Callbacks carry only the registration id; text payloads, when needed, go in `text`.
     Callback { id: u32, text: Option<String> },
     Closed,
 }
@@ -82,7 +82,7 @@ pub struct LayoutResult {
     pub h: f32,
 }
 
-// ---------- 节点描述 ----------
+// ---------- Node descriptions ----------
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum NodeKind {
@@ -328,7 +328,7 @@ impl Default for OverlaySpec {
     }
 }
 
-// ---------- 编解码 ----------
+// ---------- Codec ----------
 
 fn encode_with_version<T: Serialize>(value: &T) -> Vec<u8> {
     let mut out = postcard::to_allocvec(&PROTOCOL_VERSION).expect("encode protocol version");

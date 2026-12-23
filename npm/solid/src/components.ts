@@ -1,4 +1,4 @@
-// 内置组件的 JSX 属性类型；TSX 里内置标签用小写（<view>、<text> 等），自定义组件用大写。
+// JSX prop types for built-in components; built-in tags are lowercase in TSX (<view>, <text>, etc.), while custom components are capitalized.
 
 import type { Element as SolidElement, Ref as SolidRef } from "solid-js";
 import type {
