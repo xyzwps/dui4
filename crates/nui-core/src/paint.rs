@@ -1,0 +1,69 @@
+use std::collections::HashMap;
+
+use nui_text::{TextEngine, TextImage, TextStyle};
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct TextKey {
+    text: String,
+    size_bits: u32,
+    line_bits: u32,
+    color: [u8; 4],
+    max_bits: Option<u32>,
+}
+
+impl TextKey {
+    pub fn new(text: &str, style: &TextStyle, max_width: Option<f32>) -> Self {
+        let resolved = max_width.or(style.max_width);
+        Self {
+            text: text.to_string(),
+            size_bits: style.size_px.to_bits(),
+            line_bits: style.line_height_px.to_bits(),
+            color: style.color,
+            max_bits: resolved.map(f32::to_bits),
+        }
+    }
+
+    fn max_width(&self) -> Option<f32> {
+        self.max_bits.map(f32::from_bits)
+    }
+}
+
+/// 排版服务 + 文本图片缓存。P1 一文本一张图；之后换成字形图集。
+pub struct TextPainter {
+    engine: TextEngine,
+    images: HashMap<TextKey, TextImage>,
+}
+
+impl TextPainter {
+    pub fn new() -> Self {
+        Self {
+            engine: TextEngine::new(),
+            images: HashMap::new(),
+        }
+    }
+
+    pub fn measure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> [f32; 2] {
+        self.engine.measure(text, style, max_width)
+    }
+
+    pub fn ensure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> TextKey {
+        let key = TextKey::new(text, style, max_width);
+        if !self.images.contains_key(&key) {
+            let mut st = style.clone();
+            st.max_width = key.max_width();
+            let image = self.engine.render(text, &st);
+            self.images.insert(key.clone(), image);
+        }
+        key
+    }
+
+    pub fn image(&self, key: &TextKey) -> &TextImage {
+        self.images.get(key).expect("text image must be ensured")
+    }
+}
+
+impl Default for TextPainter {
+    fn default() -> Self {
+        Self::new()
+    }
+}

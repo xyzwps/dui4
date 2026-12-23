@@ -1,0 +1,9 @@
+[package]
+name = "nui-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nui-layout = { path = "../nui-layout" }
+nui-gfx = { path = "../nui-gfx" }
+nui-text = { path = "../nui-text" }

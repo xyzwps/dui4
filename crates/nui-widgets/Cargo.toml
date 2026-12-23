@@ -1,0 +1,11 @@
+[package]
+name = "nui-widgets"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nui-core = { path = "../nui-core" }
+nui-layout = { path = "../nui-layout" }
+nui-text = { path = "../nui-text" }
+nui-gfx = { path = "../nui-gfx" }
+winit = "0.30"

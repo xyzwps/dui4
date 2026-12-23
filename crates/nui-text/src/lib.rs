@@ -29,6 +29,23 @@ impl TextEngine {
         }
     }
 
+    /// 只测量不落像素：供布局引擎拿固有尺寸。
+    pub fn measure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> [f32; 2] {
+        let metrics = Metrics::new(style.size_px, style.line_height_px);
+        let mut buffer = Buffer::new(&mut self.font_system, metrics);
+        buffer.set_size(max_width.or(style.max_width), None);
+        buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
+        buffer.shape_until_scroll(&mut self.font_system, false);
+
+        let mut w: f32 = 1.0;
+        let mut h: f32 = 1.0;
+        for run in buffer.layout_runs() {
+            w = w.max(run.line_w);
+            h = h.max(run.line_top + run.line_height);
+        }
+        [w.ceil(), h.ceil()]
+    }
+
     /// 把一段文本排版并光栅化成一张 RGBA 图片。
     /// P0 的粗做法：每次整块重排、整张上传；P1 换成字形图集。
     pub fn render(&mut self, text: &str, style: &TextStyle) -> TextImage {
