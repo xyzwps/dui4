@@ -11,3 +11,5 @@ nui-gfx = { path = "../nui-gfx" }
 winit = "0.30"
 arboard = "3"
 unicode-segmentation = "1"
+accesskit = "0.25"
+accesskit_winit = "0.34"

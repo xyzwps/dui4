@@ -17,7 +17,10 @@ import type {
   ViewSpec,
 } from "./protocol";
 
-export type Color = readonly [number, number, number, number];
+import { getTheme, type Color } from "./theme";
+
+export type { Color };
+
 export type DimInput = number | "auto" | `${number}%`;
 export interface InsetsInput {
   top?: number;
@@ -77,17 +80,6 @@ function toDim(v: DimInput | undefined): Dim {
   if (s.endsWith("%")) return { t: 2, v: Number.parseFloat(s) / 100 };
   throw new Error(`不支持的尺寸写法：${v}`);
 }
-
-const DEFAULT_TEXT_COLOR: Rgba = { r: 235 / 255, g: 236 / 255, b: 244 / 255, a: 1 };
-const DEFAULT_BUTTON_BACKGROUND: Rgba = { r: 0.25, g: 0.45, b: 0.9, a: 1 };
-const DEFAULT_BUTTON_COLOR: Rgba = { r: 245 / 255, g: 245 / 255, b: 250 / 255, a: 1 };
-const DEFAULT_BUTTON_PADDING: Insets = { top: 8, right: 16, bottom: 8, left: 16 };
-const DEFAULT_INPUT_PLACEHOLDER_COLOR: Rgba = { r: 120 / 255, g: 126 / 255, b: 142 / 255, a: 1 };
-const DEFAULT_INPUT_BACKGROUND: Rgba = { r: 0.11, g: 0.115, b: 0.14, a: 1 };
-const DEFAULT_INPUT_CARET_COLOR: Rgba = { r: 0.72, g: 0.83, b: 1, a: 1 };
-const DEFAULT_INPUT_SELECTION_COLOR: Rgba = { r: 0.3, g: 0.48, b: 0.9, a: 0.45 };
-const DEFAULT_INPUT_PADDING: Insets = { top: 8, right: 10, bottom: 8, left: 10 };
-const DEFAULT_OVERLAY_BACKGROUND: Rgba = { r: 0.17, g: 0.18, b: 0.22, a: 0.98 };
 
 export type VKind = "view" | "text" | "button" | "input" | "scroll" | "overlay";
 
@@ -268,22 +260,31 @@ export function View(props: ViewOptions = {}, children?: Child | Child[]): VNode
 }
 
 export function Text(content: string, props: TextOptions = {}): VNode {
+  const theme = getTheme();
   const spec: TextSpec = {
     content,
-    size_px: props.sizePx ?? 15,
-    color: props.color ? toRgba(props.color) : { ...DEFAULT_TEXT_COLOR },
+    size_px: props.sizePx ?? theme.font.base,
+    color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
   };
   return makeNode("text", props.key ?? null, props.ref ?? null, spec, []);
 }
 
 export function Button(props: ButtonOptions, label: string | number | VNode): VNode {
-  const sizePx = props.sizePx ?? 16;
-  const color = props.color ? toRgba(props.color) : { ...DEFAULT_BUTTON_COLOR };
+  const theme = getTheme();
+  const sizePx = props.sizePx ?? theme.font.button;
+  const color = props.color ? toRgba(props.color) : toRgba(theme.colors.primaryText);
   const norm: ButtonPropsN = {
-    background: props.background ? toRgba(props.background) : { ...DEFAULT_BUTTON_BACKGROUND },
+    background: props.background ? toRgba(props.background) : toRgba(theme.colors.primary),
     color,
     size_px: sizePx,
-    padding: toInsets(props.padding ?? DEFAULT_BUTTON_PADDING),
+    padding: toInsets(
+      props.padding ?? {
+        top: theme.space.sm,
+        right: theme.space.lg,
+        bottom: theme.space.sm,
+        left: theme.space.lg,
+      },
+    ),
     margin: toInsets(props.margin),
     width: toDim(props.width),
     justify: JUSTIFY[props.justify ?? "center"],
@@ -296,16 +297,26 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
 }
 
 export function Input(props: InputOptions): VNode {
+  const theme = getTheme();
   const norm: InputPropsN = {
     value: props.value,
     placeholder: props.placeholder ?? "",
-    size_px: props.sizePx ?? 15,
-    color: props.color ? toRgba(props.color) : { ...DEFAULT_TEXT_COLOR },
-    placeholder_color: props.placeholderColor ? toRgba(props.placeholderColor) : { ...DEFAULT_INPUT_PLACEHOLDER_COLOR },
-    background: props.background ? toRgba(props.background) : { ...DEFAULT_INPUT_BACKGROUND },
-    caret_color: props.caretColor ? toRgba(props.caretColor) : { ...DEFAULT_INPUT_CARET_COLOR },
-    selection_color: props.selectionColor ? toRgba(props.selectionColor) : { ...DEFAULT_INPUT_SELECTION_COLOR },
-    padding: toInsets(props.padding ?? DEFAULT_INPUT_PADDING),
+    size_px: props.sizePx ?? theme.font.input,
+    color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
+    placeholder_color: props.placeholderColor
+      ? toRgba(props.placeholderColor)
+      : toRgba(theme.colors.placeholder),
+    background: props.background ? toRgba(props.background) : toRgba(theme.colors.inputBackground),
+    caret_color: props.caretColor ? toRgba(props.caretColor) : toRgba(theme.colors.caret),
+    selection_color: props.selectionColor ? toRgba(props.selectionColor) : toRgba(theme.colors.selection),
+    padding: toInsets(
+      props.padding ?? {
+        top: theme.space.sm,
+        right: theme.space.md,
+        bottom: theme.space.sm,
+        left: theme.space.md,
+      },
+    ),
     margin: toInsets(props.margin),
     width: toDim(props.width),
     height: toDim(props.height ?? 38),
@@ -329,6 +340,7 @@ export function Scroll(props: ScrollOptions = {}, children?: Child | Child[]): V
 }
 
 export function Overlay(props: OverlayOptions, children?: Child | Child[]): VNode {
+  const theme = getTheme();
   const norm: OverlayPropsN = {
     open: props.open,
     anchor: props.anchor ?? null,
@@ -337,12 +349,12 @@ export function Overlay(props: OverlayOptions, children?: Child | Child[]): VNod
     onDismiss: props.onDismiss ?? null,
     background:
       props.background === undefined
-        ? { ...DEFAULT_OVERLAY_BACKGROUND }
+        ? toRgba(theme.colors.overlayBackground)
         : props.background === null
           ? null
           : toRgba(props.background),
-    padding: toInsets(props.padding ?? 8),
-    gap: props.gap ?? 4,
+    padding: toInsets(props.padding ?? theme.space.sm),
+    gap: props.gap ?? theme.space.xs,
     width: toDim(props.width),
   };
   return makeNode("overlay", props.key ?? null, props.ref ?? null, norm, normalizeChildren(children));

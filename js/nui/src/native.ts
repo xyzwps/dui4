@@ -1,4 +1,5 @@
 // bun:ffi 绑定：加载内嵌/包内的 nui_ffi 动态库，收拢命令发送、事件轮询与线程安全通知回调。
+// P5 只配了 Windows 平台包（@nui/core-win32-x64）；macOS/Linux 平台包与入口切换尚未接入。
 
 import dllPath from "@nui/core-win32-x64/nui_ffi.dll" with { type: "file" };
 import { dlopen, JSCallback } from "bun:ffi";

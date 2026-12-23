@@ -8,6 +8,7 @@ import {
   shutdownNative,
 } from "./native";
 import type { Outgoing, TreeOp } from "./protocol";
+import { onThemeChange, setTheme, type ThemeInput } from "./theme";
 import { buildNodeKind, type VNode } from "./vdom";
 
 export type Component = () => VNode;
@@ -21,6 +22,7 @@ export interface MountOptions {
   title: string;
   width: number;
   height: number;
+  theme?: ThemeInput;
   onClose?: () => void;
 }
 
@@ -71,6 +73,7 @@ export function mount(component: Component, options: MountOptions): App {
   let closed = false;
   let scheduled = false;
   let keepalive: ReturnType<typeof setInterval> | null = null;
+  let stopTheme: (() => void) | null = null;
 
   const requestRender = (): void => {
     if (closed || scheduled) return;
@@ -234,6 +237,8 @@ export function mount(component: Component, options: MountOptions): App {
       clearInterval(keepalive);
       keepalive = null;
     }
+    stopTheme?.();
+    stopTheme = null;
     try {
       shutdownNative();
     } catch (err) {
@@ -296,6 +301,8 @@ export function mount(component: Component, options: MountOptions): App {
     setNativeListener(null);
     throw err;
   }
+  if (options.theme !== undefined) setTheme(options.theme);
+  stopTheme = onThemeChange(requestRender);
   renderNow();
   keepalive = setInterval(() => {}, 1 << 30);
   return app;

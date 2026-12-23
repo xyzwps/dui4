@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
+use accesskit_winit::{Adapter, Event as A11yEvent, WindowEvent as A11yWindowEvent};
 use nui_gfx::Renderer;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy};
 use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 use winit::window::{Window, WindowId};
 
@@ -14,6 +15,13 @@ use crate::runtime::{Key, Modifiers, Runtime};
 pub(crate) enum HostSignal {
     Wake,
     Exit,
+    A11y(A11yEvent),
+}
+
+impl From<A11yEvent> for HostSignal {
+    fn from(event: A11yEvent) -> Self {
+        HostSignal::A11y(event)
+    }
 }
 
 /// 宿主钩子：桥接宿主借此接入自己的命令通道与事件汇聚；普通 launch 用空实现。
@@ -34,6 +42,8 @@ struct Runner {
     mods: ModifiersState,
     ime_area: Option<[f32; 4]>,
     hooks: Option<Box<dyn HostHooks>>,
+    proxy: EventLoopProxy<HostSignal>,
+    a11y: Option<Adapter>,
 }
 
 impl Runner {
@@ -73,9 +83,13 @@ impl ApplicationHandler<HostSignal> for Runner {
         }
         let attrs = Window::default_attributes()
             .with_title(self.title.clone())
-            .with_inner_size(LogicalSize::new(self.size.0, self.size.1));
+            .with_inner_size(LogicalSize::new(self.size.0, self.size.1))
+            .with_visible(false);
         let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
+        let adapter = Adapter::with_event_loop_proxy(event_loop, &window, self.proxy.clone());
+        window.set_visible(true);
         window.set_ime_allowed(true);
+        self.a11y = Some(adapter);
         let inner = window.inner_size();
         let renderer = Renderer::new(window.clone());
         if let Some(runtime) = &mut self.runtime {
@@ -88,22 +102,43 @@ impl ApplicationHandler<HostSignal> for Runner {
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: HostSignal) {
+        let mut send_tree = false;
         match event {
             HostSignal::Exit => {
                 event_loop.exit();
                 return;
             }
             HostSignal::Wake => {}
+            HostSignal::A11y(ae) => match ae.window_event {
+                A11yWindowEvent::InitialTreeRequested => {
+                    send_tree = true;
+                }
+                A11yWindowEvent::ActionRequested(request) => {
+                    if let Some(runtime) = &mut self.runtime {
+                        runtime.handle_a11y_action(request);
+                        send_tree = true;
+                    }
+                }
+                A11yWindowEvent::AccessibilityDeactivated => {}
+            },
         }
         if let Some(runtime) = &mut self.runtime {
             if let Some(h) = &mut self.hooks {
                 h.user_event(runtime);
+            }
+            if send_tree {
+                if let Some(adapter) = &mut self.a11y {
+                    adapter.update_if_active(|| runtime.a11y_tree());
+                }
             }
         }
         self.after();
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if let (Some(adapter), Some(window)) = (self.a11y.as_mut(), self.window.as_ref()) {
+            adapter.process_event(window, &event);
+        }
         let Some(runtime) = &mut self.runtime else {
             return;
         };
@@ -178,6 +213,7 @@ impl ApplicationHandler<HostSignal> for Runner {
                             KeyCode::KeyC => Some(Key::Char('c')),
                             KeyCode::KeyV => Some(Key::Char('v')),
                             KeyCode::KeyX => Some(Key::Char('x')),
+                            KeyCode::F12 => Some(Key::F12),
                             _ => None,
                         };
                         if let Some(k) = key {
@@ -194,6 +230,9 @@ impl ApplicationHandler<HostSignal> for Runner {
             WindowEvent::RedrawRequested => {
                 if let Some(r) = &mut self.renderer {
                     runtime.render(r);
+                }
+                if let Some(adapter) = &mut self.a11y {
+                    adapter.update_if_active(|| runtime.a11y_tree());
                 }
             }
             _ => {}
@@ -220,7 +259,8 @@ pub fn run(
 ) -> Result<(), String> {
     let event_loop = {
         let mut builder = EventLoop::<HostSignal>::with_user_event();
-        // Windows 允许在非主线程建事件循环；Bun 的 JS 占着主线程，UI 线程单独跑。
+        // Windows / Linux 允许在非主线程建事件循环；Bun 的 JS 占着主线程，UI 线程单独跑。
+        // macOS 必须在主线程，当前线程模型不支持（nui-ffi 在 macOS 上会直接拒绝建窗）。
         #[cfg(windows)]
         {
             use winit::platform::windows::EventLoopBuilderExtWindows;
@@ -230,14 +270,17 @@ pub fn run(
     };
     let proxy = event_loop.create_proxy();
     let wake_proxy = proxy.clone();
+    let exit_proxy = proxy.clone();
     hooks.started(
         Box::new(move || {
             let _ = wake_proxy.send_event(HostSignal::Wake);
         }),
         Box::new(move || {
-            let _ = proxy.send_event(HostSignal::Exit);
+            let _ = exit_proxy.send_event(HostSignal::Exit);
         }),
     );
+    let mut runtime = runtime;
+    runtime.window_title = title.to_string();
     let mut runner = Runner {
         title: title.to_string(),
         size: (width, height),
@@ -248,6 +291,8 @@ pub fn run(
         mods: ModifiersState::empty(),
         ime_area: None,
         hooks: Some(hooks),
+        proxy,
+        a11y: None,
     };
     event_loop.run_app(&mut runner).map_err(|e| e.to_string())
 }

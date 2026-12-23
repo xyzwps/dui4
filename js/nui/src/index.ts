@@ -27,3 +27,19 @@ export type {
   ViewOptions,
 } from "./vdom";
 export { PROTOCOL_VERSION } from "./protocol";
+export {
+  createTheme,
+  darkTheme,
+  getTheme,
+  lightTheme,
+  setTheme,
+} from "./theme";
+export type {
+  Theme,
+  ThemeColors,
+  ThemeFont,
+  ThemeInput,
+  ThemeName,
+  ThemeOverrides,
+  ThemeSpace,
+} from "./theme";

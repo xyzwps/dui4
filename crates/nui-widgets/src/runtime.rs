@@ -1,9 +1,11 @@
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::time::Instant;
 
-use nui_core::{NodeId, TextPainter, Tree};
-use nui_gfx::{PaintOp, Renderer};
+use nui_core::{NodeId, TextKey, TextPainter, Tree};
+use nui_gfx::{PaintOp, Rect, Renderer};
+use nui_text::TextStyle;
 
 use crate::element::{ButtonProps, Callback, Element, InputProps, NodeRef, Placement};
 use crate::focus::FocusManager;
@@ -25,7 +27,18 @@ pub enum Key {
     End,
     Backspace,
     Delete,
+    F12,
     Char(char),
+}
+
+/// 最近一帧的运行状态快照（devtools 面板与测试用）。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FrameStats {
+    pub nodes: usize,
+    pub overlays: usize,
+    pub layout_ms: f32,
+    pub frame_ms: f32,
+    pub paint_ops: usize,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -64,6 +77,10 @@ pub struct Runtime {
     pub(crate) drag_input: Option<NodeId>,
     pub(crate) cursor: [f32; 2],
     pub(crate) ime_area: Option<[f32; 4]>,
+    pub(crate) devtools_open: bool,
+    pub(crate) devtools_panel: Option<[f32; 4]>,
+    pub(crate) stats: FrameStats,
+    pub(crate) window_title: String,
 }
 
 impl Runtime {
@@ -91,6 +108,10 @@ impl Runtime {
             drag_input: None,
             cursor: [0.0, 0.0],
             ime_area: None,
+            devtools_open: false,
+            devtools_panel: None,
+            stats: FrameStats::default(),
+            window_title: "nui".to_string(),
         }
     }
 
@@ -117,7 +138,34 @@ impl Runtime {
         self.dirty.get() || self.needs_paint.get()
     }
 
-    fn mark_dirty(&self) {
+    pub fn devtools_open(&self) -> bool {
+        self.devtools_open
+    }
+
+    pub fn set_devtools(&mut self, open: bool) {
+        if self.devtools_open != open {
+            self.devtools_open = open;
+            self.devtools_panel = None;
+            self.mark_dirty();
+        }
+    }
+
+    pub fn toggle_devtools(&mut self) {
+        self.set_devtools(!self.devtools_open);
+    }
+
+    pub fn stats(&self) -> FrameStats {
+        self.stats
+    }
+
+    fn devtools_contains(&self, pos: [f32; 2]) -> bool {
+        self.devtools_open
+            && self.devtools_panel.is_some_and(|r| {
+                pos[0] >= r[0] && pos[1] >= r[1] && pos[0] < r[0] + r[2] && pos[1] < r[1] + r[3]
+            })
+    }
+
+    pub(crate) fn mark_dirty(&self) {
         self.dirty.set(true);
         self.needs_paint.set(true);
     }
@@ -175,7 +223,12 @@ impl Runtime {
     }
 
     fn rebuild_and_layout(&mut self) {
+        let t0 = Instant::now();
         self.rebuild_tree();
+        let root_nodes = self.mounted.as_ref().map(count_mounted).unwrap_or(0);
+        let overlay_nodes: usize = self.overlays.iter().map(count_mounted).sum();
+        self.stats.nodes = root_nodes + overlay_nodes;
+        self.stats.overlays = self.overlays.len();
         let mut order = Vec::new();
         if let Some(m) = &self.mounted {
             collect_focusables(m, &mut order);
@@ -185,6 +238,7 @@ impl Runtime {
         }
         self.focus.set_order(order);
         self.layout();
+        self.stats.layout_ms = t0.elapsed().as_secs_f32() * 1000.0;
     }
 
     fn layout(&mut self) {
@@ -374,6 +428,12 @@ impl Runtime {
     pub fn pointer_move(&mut self, pos: [f32; 2]) {
         self.cursor = pos;
         self.sync();
+        if self.devtools_contains(pos) {
+            if self.hovered.take().is_some() {
+                self.mark_dirty();
+            }
+            return;
+        }
         if let Some(inp) = self.drag_input {
             if self.set_input_caret(inp, pos, true) {
                 self.mark_dirty();
@@ -389,6 +449,9 @@ impl Runtime {
     pub fn pointer_down(&mut self, pos: [f32; 2]) {
         self.cursor = pos;
         self.sync();
+        if self.devtools_contains(pos) {
+            return;
+        }
         let path = self.hit_path(pos);
         if !self.overlays.is_empty() && path.is_empty() {
             self.dismiss_top();
@@ -433,6 +496,13 @@ impl Runtime {
     pub fn pointer_up(&mut self, pos: [f32; 2]) {
         self.cursor = pos;
         self.sync();
+        if self.devtools_contains(pos) {
+            self.drag_input = None;
+            if self.pressed.take().is_some() {
+                self.mark_dirty();
+            }
+            return;
+        }
         if let Some(inp) = self.drag_input.take() {
             if self.set_input_caret(inp, pos, true) {
                 self.mark_dirty();
@@ -461,6 +531,9 @@ impl Runtime {
     pub fn wheel(&mut self, pos: [f32; 2], delta: [f32; 2]) {
         self.cursor = pos;
         self.sync();
+        if self.devtools_contains(pos) {
+            return;
+        }
         let path = self.hit_path(pos);
         let Some(scroll_node) = path.iter().rev().copied().find(|n| self.scrolls.contains(n)) else {
             return;
@@ -478,6 +551,10 @@ impl Runtime {
 
     pub fn key_down(&mut self, key: Key, mods: Modifiers) {
         self.sync();
+        if key == Key::F12 {
+            self.toggle_devtools();
+            return;
+        }
         let focused = self.focus.focused();
         if key == Key::Tab {
             if let Some(f) = focused {
@@ -718,7 +795,149 @@ impl Runtime {
         }
     }
 
+    fn build_devtools_panel(&self) -> DevPanel {
+        let s = self.scale;
+        let vp = self.viewport;
+        let font_size = 12.0 * s;
+        let line_h = (font_size * 1.5).ceil();
+        let pad = 10.0 * s;
+        let w = (380.0 * s).min((vp[0] - 16.0 * s).max(140.0 * s));
+        let h = (vp[1] - 16.0 * s).max(90.0 * s);
+        let x = (vp[0] - w - 8.0 * s).max(8.0 * s);
+        let y = 8.0 * s;
+        let rect = [x, y, w, h];
+        let white = [235, 236, 244, 255];
+        let muted = [150, 156, 172, 255];
+        let accent = [130, 190, 255, 255];
+        let header = vec![
+            DevLine {
+                text: "nui devtools  ·  F12 切换".to_string(),
+                color: accent,
+            },
+            DevLine {
+                text: format!(
+                    "视口 {:.0}×{:.0} @{:.2}x  节点 {}  浮层 {}",
+                    vp[0].round(),
+                    vp[1].round(),
+                    s,
+                    self.stats.nodes,
+                    self.stats.overlays
+                ),
+                color: white,
+            },
+            DevLine {
+                text: format!(
+                    "布局 {:.2}ms  帧 {:.2}ms  指令 {}",
+                    self.stats.layout_ms, self.stats.frame_ms, self.stats.paint_ops
+                ),
+                color: muted,
+            },
+            DevLine {
+                text: match self.focus.focused() {
+                    Some(f) => format!("焦点 #{}", f.0),
+                    None => "焦点 无".to_string(),
+                },
+                color: muted,
+            },
+        ];
+        let divider_y = y + pad + header.len() as f32 * line_h + 2.0 * s;
+        let nodes_y = divider_y + 4.0 * s;
+        let max_nodes = (((y + h - pad - nodes_y) / line_h).floor().max(0.0)) as usize;
+        let mut nodes = Vec::new();
+        if let Some(m) = &self.mounted {
+            self.collect_dev_lines(m, 0, &mut nodes);
+        }
+        for m in &self.overlays {
+            self.collect_dev_lines(m, 0, &mut nodes);
+        }
+        nodes.truncate(max_nodes);
+        DevPanel {
+            rect,
+            font_size,
+            line_h,
+            pad,
+            header,
+            nodes,
+            divider_y,
+            nodes_y,
+        }
+    }
+
+    fn collect_dev_lines(&self, m: &MountedNode, depth: usize, out: &mut Vec<DevLine>) {
+        let node = self.tree.node(m.node);
+        let l = node.layout;
+        let s = self.scale;
+        let tag = match m.tag {
+            Tag::View => "View",
+            Tag::Text => "Text",
+            Tag::Input => "Input",
+            Tag::Button => "Button",
+            Tag::Scroll => "Scroll",
+            Tag::ScrollContent => "Content",
+            Tag::Overlay => "Overlay",
+        };
+        let focused = self.focus.focused() == Some(m.node);
+        let mut line = format!(
+            "{}{} #{} [{:.0},{:.0} {:.0}×{:.0}]",
+            "  ".repeat(depth),
+            tag,
+            m.node.0,
+            l.x / s,
+            l.y / s,
+            l.w / s,
+            l.h / s
+        );
+        if focused {
+            line.push_str(" *focus");
+        }
+        if self.hovered == Some(m.node) {
+            line.push_str(" *hover");
+        }
+        if self.pressed == Some(m.node) {
+            line.push_str(" *press");
+        }
+        if m.tag == Tag::Text {
+            if let Some(t) = &node.text {
+                line.push_str(&format!(" @{:.0}px", t.style.size_px / s));
+            }
+        }
+        let label = match m.tag {
+            Tag::Text => node.text.as_ref().map(|t| t.text.clone()),
+            Tag::Input => self.inputs.get(&m.node).map(|st| {
+                if st.edit.text.is_empty() {
+                    st.props.placeholder.clone()
+                } else {
+                    st.edit.text.clone()
+                }
+            }),
+            Tag::Button => first_text(m, &self.tree),
+            _ => None,
+        };
+        if let Some(label) = label {
+            if !label.is_empty() {
+                line.push_str(" \"");
+                line.push_str(&label.replace('\n', " "));
+                line.push('"');
+            }
+        }
+        let color = if focused {
+            [130, 190, 255, 255]
+        } else if m.tag == Tag::Text {
+            [190, 197, 212, 255]
+        } else {
+            [225, 229, 240, 255]
+        };
+        out.push(DevLine {
+            text: truncate_chars(&line, 46),
+            color,
+        });
+        for c in &m.children {
+            self.collect_dev_lines(c, depth + 1, out);
+        }
+    }
+
     pub fn render(&mut self, renderer: &mut Renderer) {
+        let frame_t0 = Instant::now();
         if self.dirty.get() {
             self.rebuild_and_layout();
             self.dirty.set(false);
@@ -731,22 +950,128 @@ impl Runtime {
 
         let focused = self.focus.focused();
         let scale = self.scale;
+        let panel = if self.devtools_open {
+            Some(self.build_devtools_panel())
+        } else {
+            None
+        };
         let Runtime {
             tree,
             painter,
             inputs,
             ..
         } = self;
+        tree.prepare_texts(&roots, painter);
+        let mut dev_text: Vec<(TextKey, [f32; 2])> = Vec::new();
+        if let Some(p) = &panel {
+            let make_style = |color: [u8; 4]| TextStyle {
+                size_px: p.font_size,
+                line_height_px: p.line_h,
+                color,
+                max_width: None,
+            };
+            for (i, line) in p.header.iter().enumerate() {
+                let key = painter.ensure(&line.text, &make_style(line.color), None);
+                dev_text.push((
+                    key,
+                    [p.rect[0] + p.pad, p.rect[1] + p.pad + i as f32 * p.line_h],
+                ));
+            }
+            for (i, line) in p.nodes.iter().enumerate() {
+                let y = p.nodes_y + i as f32 * p.line_h;
+                if y + p.line_h > p.rect[1] + p.rect[3] - p.pad * 0.5 {
+                    break;
+                }
+                let key = painter.ensure(&line.text, &make_style(line.color), None);
+                dev_text.push((key, [p.rect[0] + p.pad, y]));
+            }
+        }
         let draws = build_input_draws(painter, inputs, focused, scale);
+        let tp: &TextPainter = painter;
         let mut ops: Vec<PaintOp> = Vec::new();
-        tree.paint_roots(&roots, &mut ops, painter, &mut |id, l, frame, tp| {
+        tree.paint_roots(&roots, &mut ops, tp, &mut |id, l, frame, tp| {
             if let Some(draw) = draws.get(&id) {
                 draw.emit(l, frame, tp);
             }
         });
+        let base_ops = ops.len();
+        if let Some(p) = &panel {
+            ops.push(PaintOp::Quad {
+                rect: Rect {
+                    x: p.rect[0],
+                    y: p.rect[1],
+                    w: p.rect[2],
+                    h: p.rect[3],
+                },
+                color: [0.06, 0.07, 0.09, 0.94],
+            });
+            ops.push(PaintOp::Quad {
+                rect: Rect {
+                    x: p.rect[0],
+                    y: p.rect[1],
+                    w: p.rect[2],
+                    h: (2.0 * scale).max(1.0),
+                },
+                color: [0.25, 0.45, 0.9, 0.95],
+            });
+            ops.push(PaintOp::Quad {
+                rect: Rect {
+                    x: p.rect[0] + p.pad,
+                    y: p.divider_y,
+                    w: (p.rect[2] - p.pad * 2.0).max(0.0),
+                    h: (1.0 * scale).max(1.0),
+                },
+                color: [1.0, 1.0, 1.0, 0.16],
+            });
+            for (key, pos) in &dev_text {
+                ops.push(PaintOp::Text {
+                    pos: *pos,
+                    image: tp.image(key),
+                });
+            }
+        }
         renderer.render(&ops);
         self.needs_paint.set(false);
+        self.stats.paint_ops = base_ops;
+        self.stats.frame_ms = frame_t0.elapsed().as_secs_f32() * 1000.0;
+        self.devtools_panel = panel.map(|p| p.rect);
     }
+}
+
+struct DevLine {
+    text: String,
+    color: [u8; 4],
+}
+
+struct DevPanel {
+    rect: [f32; 4],
+    font_size: f32,
+    line_h: f32,
+    pad: f32,
+    header: Vec<DevLine>,
+    nodes: Vec<DevLine>,
+    divider_y: f32,
+    nodes_y: f32,
+}
+
+fn count_mounted(m: &MountedNode) -> usize {
+    1 + m.children.iter().map(count_mounted).sum::<usize>()
+}
+
+fn first_text(m: &MountedNode, tree: &Tree) -> Option<String> {
+    if m.tag == Tag::Text {
+        return tree.node(m.node).text.as_ref().map(|t| t.text.clone());
+    }
+    m.children.iter().find_map(|c| first_text(c, tree))
+}
+
+fn truncate_chars(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let mut out: String = s.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
 }
 
 impl Drop for Runtime {

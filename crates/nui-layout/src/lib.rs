@@ -229,6 +229,10 @@ impl FlexEngine {
             .expect("taffy set_children");
     }
 
+    pub fn mark_dirty(&mut self, id: LayoutId) {
+        self.taffy.mark_dirty(id.0).expect("taffy mark_dirty");
+    }
+
     /// 计算布局。measure 只对没有已知尺寸的叶子节点调用（文本节点用）。
     pub fn compute(
         &mut self,

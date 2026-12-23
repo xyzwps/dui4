@@ -1,0 +1,82 @@
+import { afterEach, expect, test } from "bun:test";
+import { Button, Input, Overlay, Text } from "../src/vdom";
+import { createTheme, darkTheme, getTheme, lightTheme, onThemeChange, setTheme } from "../src/theme";
+import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec } from "../src/protocol";
+
+afterEach(() => {
+  setTheme(darkTheme);
+});
+
+test("dark 主题默认值与原硬编码一致", () => {
+  const text = Text("hi");
+  const ts = text.props as TextSpec;
+  expect(ts.size_px).toBe(15);
+  expect(ts.color).toEqual({ r: 235 / 255, g: 236 / 255, b: 244 / 255, a: 1 });
+
+  const btn = Button({}, "ok");
+  const bs = btn.props as { background: unknown; color: unknown; size_px: number; padding: unknown };
+  expect(bs.background).toEqual({ r: 0.25, g: 0.45, b: 0.9, a: 1 });
+  expect(bs.size_px).toBe(16);
+  expect(bs.padding).toEqual({ top: 8, right: 16, bottom: 8, left: 16 });
+  expect((btn.children[0]!.props as TextSpec).color).toEqual({ r: 245 / 255, g: 245 / 255, b: 250 / 255, a: 1 });
+
+  const input = Input({ value: "" });
+  const ins = input.props as InputSpec;
+  expect(ins.padding).toEqual({ top: 8, right: 10, bottom: 8, left: 10 });
+  expect(ins.background).toEqual({ r: 0.11, g: 0.115, b: 0.14, a: 1 });
+  expect(ins.placeholder_color).toEqual({ r: 120 / 255, g: 126 / 255, b: 142 / 255, a: 1 });
+
+  const overlay = Overlay({ open: true });
+  const os = overlay.props as OverlaySpec;
+  expect(os.background).toEqual({ r: 0.17, g: 0.18, b: 0.22, a: 0.98 });
+  expect(os.padding).toEqual({ top: 8, right: 8, bottom: 8, left: 8 });
+  expect(os.gap).toBe(4);
+});
+
+test("切换 light 主题后未显式指定的属性跟着变", () => {
+  setTheme("light");
+  expect(getTheme()).toBe(lightTheme);
+  const ts = Text("hi").props as TextSpec;
+  expect(ts.color).toEqual({ r: lightTheme.colors.text[0], g: lightTheme.colors.text[1], b: lightTheme.colors.text[2], a: 1 });
+  const bs = Button({}, "ok").props as { background: unknown };
+  expect(bs.background).toEqual({ r: 0.2, g: 0.42, b: 0.88, a: 1 });
+  const ins = Input({ value: "" }).props as InputSpec;
+  expect(ins.background).toEqual({ r: 1, g: 1, b: 1, a: 1 });
+  const os = Overlay({ open: true }).props as OverlaySpec;
+  expect(os.background).toEqual({ r: 1, g: 1, b: 1, a: 0.98 });
+});
+
+test("显式传入的属性不被主题覆盖", () => {
+  setTheme("light");
+  const bs = Button({ background: [0.1, 0.2, 0.3, 1], color: [1, 0, 0, 1], padding: 6 }, "ok").props as ButtonSpec & {
+    padding: unknown;
+  };
+  expect(bs.background).toEqual({ r: 0.1, g: 0.2, b: 0.3, a: 1 });
+  expect(bs.color).toEqual({ r: 1, g: 0, b: 0, a: 1 });
+  expect(bs.padding).toEqual({ top: 6, right: 6, bottom: 6, left: 6 });
+});
+
+test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {
+  const custom = createTheme({
+    colors: { primary: [1, 0, 0, 1] },
+    font: { button: 20 },
+  });
+  expect(custom.colors.text).toEqual(darkTheme.colors.text);
+  expect(custom.space).toEqual(darkTheme.space);
+  expect((Button({}, "x").props as { size_px: number }).size_px).toBe(16);
+
+  let hits = 0;
+  const stop = onThemeChange(() => {
+    hits++;
+  });
+  setTheme(custom);
+  expect(hits).toBe(1);
+  expect((Button({}, "x").props as { background: unknown }).background).toEqual({ r: 1, g: 0, b: 0, a: 1 });
+  expect((Button({}, "x").props as { size_px: number }).size_px).toBe(20);
+
+  setTheme(custom);
+  expect(hits).toBe(1);
+  stop();
+  setTheme(darkTheme);
+  expect(hits).toBe(1);
+});

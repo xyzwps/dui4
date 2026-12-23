@@ -5,6 +5,8 @@ use nui_core::{NodeId, Outline, Style};
 use nui_layout::{Align, Direction, Edges, FlexStyle, Justify, Length};
 use nui_text::TextStyle;
 
+use crate::theme::{color_to_u8, Theme};
+
 const FOCUS_RING: [f32; 4] = [0.50, 0.70, 1.0, 1.0];
 
 pub struct Callback<T = ()>(Rc<dyn Fn(T)>);
@@ -307,33 +309,45 @@ pub struct ButtonProps {
     pub on_press: Option<Callback>,
 }
 
+fn hover_of(c: [f32; 4]) -> [f32; 4] {
+    [
+        (c[0] * 1.15 + 0.03).min(1.0),
+        (c[1] * 1.15 + 0.03).min(1.0),
+        (c[2] * 1.15 + 0.03).min(1.0),
+        c[3],
+    ]
+}
+
+fn active_of(c: [f32; 4]) -> [f32; 4] {
+    [c[0] * 0.75, c[1] * 0.75, c[2] * 0.75, c[3]]
+}
+
 impl Default for ButtonProps {
     fn default() -> Self {
+        Self::themed(&Theme::dark())
+    }
+}
+
+impl ButtonProps {
+    pub fn themed(theme: &Theme) -> Self {
         Self {
-            background: [0.25, 0.45, 0.9, 1.0],
-            hover_background: [0.33, 0.54, 0.96, 1.0],
-            active_background: [0.18, 0.34, 0.74, 1.0],
-            color: [245, 245, 250, 255],
-            size_px: 16.0,
-            padding: Edges::xy(16.0, 8.0),
+            background: theme.colors.primary,
+            hover_background: hover_of(theme.colors.primary),
+            active_background: active_of(theme.colors.primary),
+            color: color_to_u8(theme.colors.primary_text),
+            size_px: theme.font.button,
+            padding: Edges::xy(theme.space.lg, theme.space.sm),
             margin: Edges::ZERO,
             width: Length::Auto,
             justify: Justify::Center,
             on_press: None,
         }
     }
-}
 
-impl ButtonProps {
     pub fn background(mut self, c: [f32; 4]) -> Self {
         self.background = c;
-        self.hover_background = [
-            (c[0] * 1.15 + 0.03).min(1.0),
-            (c[1] * 1.15 + 0.03).min(1.0),
-            (c[2] * 1.15 + 0.03).min(1.0),
-            c[3],
-        ];
-        self.active_background = [c[0] * 0.75, c[1] * 0.75, c[2] * 0.75, c[3]];
+        self.hover_background = hover_of(c);
+        self.active_background = active_of(c);
         self
     }
 
@@ -430,16 +444,22 @@ pub struct InputProps {
 
 impl Default for InputProps {
     fn default() -> Self {
+        Self::themed(&Theme::dark())
+    }
+}
+
+impl InputProps {
+    pub fn themed(theme: &Theme) -> Self {
         Self {
             value: String::new(),
             placeholder: String::new(),
-            size_px: 15.0,
-            color: [235, 236, 244, 255],
-            placeholder_color: [120, 126, 142, 255],
-            background: [0.11, 0.115, 0.14, 1.0],
-            caret_color: [0.72, 0.83, 1.0, 1.0],
-            selection_color: [0.30, 0.48, 0.90, 0.45],
-            padding: Edges::xy(10.0, 8.0),
+            size_px: theme.font.input,
+            color: color_to_u8(theme.colors.text),
+            placeholder_color: color_to_u8(theme.colors.placeholder),
+            background: theme.colors.input_background,
+            caret_color: theme.colors.caret,
+            selection_color: theme.colors.selection,
+            padding: Edges::xy(theme.space.md, theme.space.sm),
             margin: Edges::ZERO,
             width: Length::Auto,
             height: Length::Px(38.0),
@@ -448,9 +468,6 @@ impl Default for InputProps {
             on_submit: None,
         }
     }
-}
-
-impl InputProps {
     pub fn value(mut self, v: impl Into<String>) -> Self {
         self.value = v.into();
         self
@@ -679,21 +696,24 @@ pub struct OverlayProps {
 
 impl Default for OverlayProps {
     fn default() -> Self {
+        Self::themed(&Theme::dark())
+    }
+}
+
+impl OverlayProps {
+    pub fn themed(theme: &Theme) -> Self {
         Self {
             open: false,
             anchor: None,
             placement: Placement::Below,
             offset: 6.0,
             on_dismiss: None,
-            background: Some([0.17, 0.18, 0.22, 0.98]),
-            padding: Edges::all(8.0),
-            gap: 4.0,
+            background: Some(theme.colors.overlay_background),
+            padding: Edges::all(theme.space.sm),
+            gap: theme.space.xs,
             width: Length::Auto,
         }
     }
-}
-
-impl OverlayProps {
     pub fn open(mut self, v: bool) -> Self {
         self.open = v;
         self

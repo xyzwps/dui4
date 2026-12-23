@@ -142,22 +142,26 @@ impl Tree {
     }
 
     pub fn set_text_node(&mut self, id: NodeId, text: &str, style: TextStyle) {
-        let node = self.node_mut(id);
-        match &mut node.text {
-            Some(t) => {
-                if t.text != text {
-                    t.text.clear();
-                    t.text.push_str(text);
+        {
+            let node = self.node_mut(id);
+            match &mut node.text {
+                Some(t) => {
+                    if t.text != text {
+                        t.text.clear();
+                        t.text.push_str(text);
+                    }
+                    t.style = style;
                 }
-                t.style = style;
-            }
-            None => {
-                node.text = Some(TextContent {
-                    text: text.to_string(),
-                    style,
-                })
+                None => {
+                    node.text = Some(TextContent {
+                        text: text.to_string(),
+                        style,
+                    })
+                }
             }
         }
+        let layout_id = self.node(id).layout_id;
+        self.engine.mark_dirty(layout_id);
     }
 
     pub fn set_children(&mut self, id: NodeId, children: &[NodeId]) {
@@ -344,19 +348,22 @@ impl Tree {
         }
     }
 
-    /// 把多个根（主树 + 浮层）按顺序画成绘制指令。文本图片先确保生成，再统一借出。
+    /// 先把多个根（主树 + 浮层）里的文本图片全部生成好；之后 `paint_roots` 只读借用画笔。
+    pub fn prepare_texts(&self, roots: &[NodeId], tp: &mut TextPainter) {
+        for &r in roots {
+            self.ensure_text(r, tp);
+        }
+    }
+
+    /// 把多个根（主树 + 浮层）按顺序画成绘制指令。调用前须先调 `prepare_texts`。
     /// `decorate` 在节点背景之后、子节点之前被调用，用于上层往节点里插自定义内容（如输入框）。
     pub fn paint_roots<'a>(
         &self,
         roots: &[NodeId],
         frame: &mut Vec<PaintOp<'a>>,
-        tp: &'a mut TextPainter,
+        tp: &'a TextPainter,
         decorate: &mut dyn FnMut(NodeId, LayoutBox, &mut Vec<PaintOp<'a>>, &'a TextPainter),
     ) {
-        for &r in roots {
-            self.ensure_text(r, tp);
-        }
-        let tp: &'a TextPainter = tp;
         for &r in roots {
             self.emit_ops(r, frame, tp, decorate);
         }
@@ -485,5 +492,32 @@ fn emit_outline<'a>(frame: &mut Vec<PaintOp<'a>>, l: LayoutBox, o: Outline) {
 impl Default for Tree {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_style_change_invalidates_layout() {
+        let mut tree = Tree::new();
+        let mut tp = TextPainter::new();
+        let root = tree.create(Style::default());
+        let style = |size: f32| TextStyle {
+            size_px: size,
+            line_height_px: (size * 1.4).ceil(),
+            color: [255, 255, 255, 255],
+            max_width: None,
+        };
+        let label = tree.create_text(Style::default(), "Hello 世界", style(16.0));
+        tree.set_children(root, &[label]);
+        tree.layout(root, [400.0, 200.0], &mut tp);
+        let small = tree.node(label).layout;
+        tree.set_text_node(label, "Hello 世界", style(32.0));
+        tree.layout(root, [400.0, 200.0], &mut tp);
+        let large = tree.node(label).layout;
+        assert!(large.w > small.w, "small={small:?} large={large:?}");
+        assert!(large.h > small.h, "small={small:?} large={large:?}");
     }
 }

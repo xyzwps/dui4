@@ -244,6 +244,14 @@ P4 已实测（Windows）：
 - **线程**：Rust UI 线程单独跑事件循环，Windows 下要开 `EventLoopBuilderExtWindows::with_any_thread(true)`；Bun 主线程留给 JS。
 - **落地形态**：`nui-ffi` 只导出薄 C ABI（协议版本、设事件汇、建窗、发命令、拉事件、关停）；Rust 侧 `Bridge` 维护 TS 树镜像，Patch 落完重建 Element 树；事件走 threadsafe 回调敲门，JS 侧轮询拉攒批的消息。
 
+P5 已落地（Windows 实机验证；macOS / Linux 未实机验证）：
+
+- **主题体系**：TS 面 `theme.ts` 提供 `darkTheme` / `lightTheme` / `createTheme`（覆盖 token 深合并到 dark）/ `getTheme` / `setTheme`；组件构造时把当前主题 token 解析成具体颜色、字号、间距再走 v1 协议，协议不变。`mount({ theme })` 先设主题再首帧；`setTheme` 立即触发整棵树重渲染。Rust 面 `Theme::dark()` / `Theme::light()` 与 TS 同一套 token，`ButtonProps` / `InputProps` / `OverlayProps` 提供 `themed(&Theme)`，`Default` 对齐 dark。
+- **无障碍**：接 `accesskit` + `accesskit_winit`。`Runtime` 把节点树映射为 AccessKit 树（Window / Group / GenericContainer / Label / Button / TextInput，物理像素 bounds，焦点节点），按钮/输入框暴露 Click / Focus / Blur / SetValue / ReplaceSelectedText；动作请求回到 Runtime 执行并触发重绘更新。Windows 上用 UI Automation 实测：角色、名称、值、bounds 正确；Invoke 按钮会驱动 TS 回调并刷新界面文字；输入框 SetValue / SetFocus 会更新 TS 模型、键入值与焦点所在节点。
+- **devtools**：F12 切换内置检查器面板（叠在绘制指令末尾，不进节点树）；显示视口、缩放、节点数、浮层数、布局/帧耗时、绘制指令数、焦点、以及带逻辑坐标/焦点悬停标记/文本标签与字号的节点树。面板区域拦截指针，不会误点被盖住的控件；`Runtime::stats()` / `devtools_open()` / `set_devtools()` 可编程访问。
+- **主题切换与缓存**：文本节点只改 `TextStyle`（例如字号）时会显式标脏 taffy 节点，否则布局会复用旧测量结果；已补回归测试。
+- **平台现状**：本机只验证 Windows。Linux 代码路径没有平台专有分支（winit / wgpu / accesskit / arboard 均跨平台），但未实机跑过。macOS 仍受 Bun 主线程占用与 winit 主线程要求冲突限制：`nui-ffi` 在 macOS 上会直接拒绝建窗；TS 侧 `native.ts` 目前静态指向 `@nui/core-win32-x64` 的 DLL，macOS/Linux 平台包与入口切换尚未接入。
+
 ### L5 组件库与工具
 
 - 设计系统（主题 token、完整组件）独立成包，不塞进内核。

@@ -2,6 +2,8 @@
 //! 线程模型：Bun 的 JS 在主线程；这里另起一个 `nui-ui` 线程跑 winit 事件循环 + Runtime。
 //! 命令经 mpsc 通道从 JS 线程送到 UI 线程并用 EventLoopProxy 唤醒；事件经互斥队列等 JS 侧轮询，
 //! 每次入队后调用 JS 注册的 threadsafe JSCallback 通知（该调用是异步入队，不会阻塞 UI 线程）。
+//! 平台限制：Windows / Linux 允许 UI 线程独立跑事件循环；macOS 要求事件循环占主线程，
+//! 而 Bun 主线程被 JS 占着，因此 macOS 上 `spawn_window` 会直接拒绝建窗，待宿主线程模型适配。
 
 use std::collections::VecDeque;
 use std::ffi::c_void;
@@ -117,6 +119,10 @@ fn ui_thread(
 }
 
 fn spawn_window(opts: CreateWindow) -> Option<u32> {
+    if cfg!(target_os = "macos") {
+        eprintln!("[nui-ffi] macOS 尚未适配：winit 事件循环需要主线程，而 Bun 的 JS 占着主线程");
+        return None;
+    }
     let mut guard = control().lock().unwrap();
     if guard.is_some() {
         return None;
