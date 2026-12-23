@@ -1,5 +1,5 @@
 //! 设计 token：颜色、字号、间距。Rust 面用 `Theme` + 各控件的 `themed` 构造器；
-//! TS 面在 `js/nui/src/theme.ts` 维护同一套 token，握手协议里传的是解析后的具体颜色。
+//! TS 面在 `npm/nui/src/theme.ts` 维护同一套 token，握手协议里传的是解析后的具体颜色。
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThemeColors {

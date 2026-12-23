@@ -5,7 +5,7 @@ import { nuiSolidPlugin } from "../src/plugin";
 const entry = process.argv[2];
 const outfile = process.argv[3];
 if (!entry || !outfile) {
-  console.error("用法：bun js/solid/scripts/pack.ts <入口> <输出文件>");
+  console.error("用法：bun npm/solid/scripts/pack.ts <入口> <输出文件>");
   process.exit(1);
 }
 

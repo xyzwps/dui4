@@ -321,7 +321,7 @@ nui/
     nui-bridge/      L4 协议（无宿主绑定）
     nui-ffi/         L4 C ABI 导出（bun:ffi 宿主）
     nui-napi/        L4 napi-rs 适配（备选，Node / Electron 用）
-  js/
+  npm/
     nui/             npm 包 @nui/core（TS 面 + 类型声明；平台二进制分包；内置 mini 运行时）
     solid/           npm 包 @nui/solid（Solid 绑定 + Bun JSX 插件）
   examples/

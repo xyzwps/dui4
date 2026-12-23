@@ -8,26 +8,26 @@ run example="p3_demo":
 install:
     bun install
 
-# 编译 TS 面到 js/nui/dist
+# 编译 TS 面到 npm/nui/dist
 build-ts:
-    bun node_modules/typescript/bin/tsc -p js/nui/tsconfig.json
+    bun node_modules/typescript/bin/tsc -p npm/nui/tsconfig.json
 
-# 编译 @nui/solid 到 js/solid/dist
+# 编译 @nui/solid 到 npm/solid/dist
 build-ts-solid: build-ts
-    bun node_modules/typescript/bin/tsc -p js/solid/tsconfig.json
+    bun node_modules/typescript/bin/tsc -p npm/solid/tsconfig.json
 
 # 构建 FFI 动态库并放进平台包
 build-ffi:
     cargo build -p nui-ffi
-    cp target/debug/nui_ffi.dll js/nui-win32-x64/nui_ffi.dll
+    cp target/debug/nui_ffi.dll npm/nui-win32-x64/nui_ffi.dll
 
 # TS 侧协议编解码测试
 test-ts:
-    bun test js/nui/test
+    bun test npm/nui/test
 
 # Solid 绑定测试
 test-solid: build-ts-solid
-    cd js/solid && bun test --conditions=browser test
+    cd npm/solid && bun test --conditions=browser test
 
 # 跑 TS 例子
 run-ts example="ts-counter": build-ts
@@ -43,4 +43,4 @@ pack example="ts-counter": build-ts
 
 # 把 Solid 例子打成单个 exe
 pack-solid example="ts-solid-counter": build-ts-solid
-    bun js/solid/scripts/pack.ts examples/{{example}}/index.tsx target/{{example}}.exe
+    bun npm/solid/scripts/pack.ts examples/{{example}}/index.tsx target/{{example}}.exe

@@ -28,18 +28,18 @@
         "@nui/core": "0.0.1-alpha.2",
       },
     },
-    "js/nui": {
+    "npm/nui": {
       "name": "@nui/core",
       "version": "0.0.1-alpha.2",
       "optionalDependencies": {
         "@nui/core-win32-x64": "0.0.1-alpha.2",
       },
     },
-    "js/nui-win32-x64": {
+    "npm/nui-win32-x64": {
       "name": "@nui/core-win32-x64",
       "version": "0.0.1-alpha.2",
     },
-    "js/solid": {
+    "npm/solid": {
       "name": "@nui/solid",
       "version": "0.0.1-alpha.2",
       "dependencies": {
@@ -121,11 +121,11 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@nui/core": ["@nui/core@workspace:js/nui"],
+    "@nui/core": ["@nui/core@workspace:npm/nui"],
 
-    "@nui/core-win32-x64": ["@nui/core-win32-x64@workspace:js/nui-win32-x64"],
+    "@nui/core-win32-x64": ["@nui/core-win32-x64@workspace:npm/nui-win32-x64"],
 
-    "@nui/solid": ["@nui/solid@workspace:js/solid"],
+    "@nui/solid": ["@nui/solid@workspace:npm/solid"],
 
     "@solidjs/babel-plugin": ["@solidjs/babel-plugin@2.0.5", "", { "dependencies": { "@babel/helper-module-imports": "7.18.6", "@babel/plugin-syntax-jsx": "^7.18.6", "@babel/types": "^7.20.7", "html-entities": "2.3.3", "parse5": "^7.1.2" }, "peerDependencies": { "@babel/core": "^7.20.12 || ^8.0.0", "@tsrx/core": "0.1.63" }, "optionalPeers": ["@tsrx/core"] }, "sha512-KM1UmWsJJI+1ldYPsJpbrxyUEf7VlUUjflx93Gzqqo+Y+FReNsVzg/5I5sI3rPe5zILKhC3GpS/JJZxsXHG98g=="],
 
