@@ -9,4 +9,6 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [ ] Devtools
 - [ ] CSS
 - [ ] Scrollbar styling
+- [ ] Image
+- [ ] Fonts
 - [ ] Components library
