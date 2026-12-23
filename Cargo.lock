@@ -1481,7 +1481,7 @@ dependencies = [
 
 [[package]]
 name = "nui-bridge"
-version = "0.0.1-alpha.2"
+version = "0.0.1-alpha.3"
 dependencies = [
  "nui-core",
  "nui-layout",
@@ -1492,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "nui-core"
-version = "0.0.1-alpha.2"
+version = "0.0.1-alpha.3"
 dependencies = [
  "nui-gfx",
  "nui-layout",
@@ -1501,7 +1501,7 @@ dependencies = [
 
 [[package]]
 name = "nui-ffi"
-version = "0.0.1-alpha.2"
+version = "0.0.1-alpha.3"
 dependencies = [
  "nui-bridge",
  "nui-widgets",
@@ -1509,7 +1509,7 @@ dependencies = [
 
 [[package]]
 name = "nui-gfx"
-version = "0.0.1-alpha.2"
+version = "0.0.1-alpha.3"
 dependencies = [
  "bytemuck",
  "nui-text",
@@ -1520,21 +1520,21 @@ dependencies = [
 
 [[package]]
 name = "nui-layout"
-version = "0.0.1-alpha.2"
+version = "0.0.1-alpha.3"
 dependencies = [
  "taffy",
 ]
 
 [[package]]
 name = "nui-text"
-version = "0.0.1-alpha.2"
+version = "0.0.1-alpha.3"
 dependencies = [
  "cosmic-text",
 ]
 
 [[package]]
 name = "nui-widgets"
-version = "0.0.1-alpha.2"
+version = "0.0.1-alpha.3"
 dependencies = [
  "accesskit",
  "accesskit_winit",
