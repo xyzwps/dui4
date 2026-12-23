@@ -96,6 +96,8 @@ pub struct FlexStyle {
     pub margin: Edges,
     pub width: Length,
     pub height: Length,
+    pub min_width: Length,
+    pub min_height: Length,
     pub flex_grow: f32,
     pub flex_shrink: f32,
     pub flex_basis: Length,
@@ -113,6 +115,8 @@ impl Default for FlexStyle {
             margin: Edges::ZERO,
             width: Length::Auto,
             height: Length::Auto,
+            min_width: Length::Auto,
+            min_height: Length::Auto,
             flex_grow: 0.0,
             flex_shrink: 1.0,
             flex_basis: Length::Auto,
@@ -181,6 +185,10 @@ fn to_taffy(s: &FlexStyle) -> taffy::Style {
         size: taffy::Size {
             width: to_dimension(s.width),
             height: to_dimension(s.height),
+        },
+        min_size: taffy::Size {
+            width: to_lpa(s.min_width),
+            height: to_lpa(s.min_height),
         },
         flex_basis: to_dimension(s.flex_basis),
         flex_grow: s.flex_grow,

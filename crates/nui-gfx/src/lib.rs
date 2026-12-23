@@ -12,7 +12,7 @@ pub struct Rect {
     pub h: f32,
 }
 
-/// P0 的最小绘制指令集；P1 扩成文档里的 PaintOp。
+/// 绘制指令：【P2 起支持 PushClip/PopClip，其余形状仍是最小集】。
 pub enum PaintOp<'a> {
     Quad {
         rect: Rect,
@@ -22,6 +22,8 @@ pub enum PaintOp<'a> {
         pos: [f32; 2],
         image: &'a TextImage,
     },
+    PushClip(Rect),
+    PopClip,
 }
 
 const QUAD_WGSL: &str = r#"
@@ -82,6 +84,32 @@ enum Step {
         bind_group: wgpu::BindGroup,
         count: u32,
     },
+    Clip([u32; 4]),
+}
+
+fn intersect(a: Rect, b: Rect) -> Rect {
+    let x0 = a.x.max(b.x);
+    let y0 = a.y.max(b.y);
+    let x1 = (a.x + a.w).min(b.x + b.w);
+    let y1 = (a.y + a.h).min(b.y + b.h);
+    Rect {
+        x: x0,
+        y: y0,
+        w: (x1 - x0).max(0.0),
+        h: (y1 - y0).max(0.0),
+    }
+}
+
+fn to_scissor(rect: Rect, size: [f32; 2]) -> Option<[u32; 4]> {
+    let x0 = rect.x.max(0.0).floor() as i64;
+    let y0 = rect.y.max(0.0).floor() as i64;
+    let x1 = (rect.x + rect.w).min(size[0]).ceil() as i64;
+    let y1 = (rect.y + rect.h).min(size[1]).ceil() as i64;
+    if x1 <= x0 || y1 <= y0 {
+        None
+    } else {
+        Some([x0 as u32, y0 as u32, (x1 - x0) as u32, (y1 - y0) as u32])
+    }
 }
 
 pub struct Renderer {
@@ -277,9 +305,33 @@ impl Renderer {
         let mut quad_verts: Vec<ColorVertex> = Vec::new();
         let mut steps: Vec<Step> = Vec::new();
 
+        let full = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: self.size[0],
+            h: self.size[1],
+        };
+        let mut clip_stack: Vec<Rect> = Vec::new();
+        let mut eff = full;
+        let mut last_sc: Option<[u32; 4]> = None;
+
         for op in ops {
             match op {
+                PaintOp::PushClip(r) => {
+                    clip_stack.push(eff);
+                    eff = intersect(eff, *r);
+                }
+                PaintOp::PopClip => {
+                    eff = clip_stack.pop().unwrap_or(full);
+                }
                 PaintOp::Quad { rect, color } => {
+                    let Some(sc) = to_scissor(eff, self.size) else {
+                        continue;
+                    };
+                    if last_sc != Some(sc) {
+                        steps.push(Step::Clip(sc));
+                        last_sc = Some(sc);
+                    }
                     let first = quad_verts.len() as u32;
                     let p0 = self.clip(rect.x, rect.y);
                     let p1 = self.clip(rect.x + rect.w, rect.y);
@@ -296,6 +348,13 @@ impl Renderer {
                 PaintOp::Text { pos, image } => {
                     if image.width == 0 || image.height == 0 {
                         continue;
+                    }
+                    let Some(sc) = to_scissor(eff, self.size) else {
+                        continue;
+                    };
+                    if last_sc != Some(sc) {
+                        steps.push(Step::Clip(sc));
+                        last_sc = Some(sc);
                     }
                     let texture = self.device.create_texture(&wgpu::TextureDescriptor {
                         label: Some("nui text image"),
@@ -418,6 +477,9 @@ impl Renderer {
             });
             for step in &steps {
                 match step {
+                    Step::Clip(sc) => {
+                        rpass.set_scissor_rect(sc[0], sc[1], sc[2], sc[3]);
+                    }
                     Step::Quad { first, count } => {
                         rpass.set_pipeline(&self.quad_pipeline);
                         rpass.set_vertex_buffer(0, quad_buffer.as_ref().unwrap().slice(..));

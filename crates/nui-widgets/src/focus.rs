@@ -1,0 +1,77 @@
+use nui_core::NodeId;
+
+/// 焦点环：按组件树顺序收集可聚焦节点，Tab / Shift+Tab 循环切换。
+#[derive(Default)]
+pub struct FocusManager {
+    focused: Option<NodeId>,
+    order: Vec<NodeId>,
+}
+
+impl FocusManager {
+    pub fn focused(&self) -> Option<NodeId> {
+        self.focused
+    }
+
+    pub fn focus(&mut self, node: NodeId) -> bool {
+        if self.focused == Some(node) {
+            false
+        } else {
+            self.focused = Some(node);
+            true
+        }
+    }
+
+    pub fn blur(&mut self) -> bool {
+        self.focused.take().is_some()
+    }
+
+    pub fn focus_next(&mut self) -> bool {
+        self.step(true)
+    }
+
+    pub fn focus_prev(&mut self) -> bool {
+        self.step(false)
+    }
+
+    pub(crate) fn set_order(&mut self, order: Vec<NodeId>) {
+        if let Some(f) = self.focused {
+            if !order.contains(&f) {
+                self.focused = None;
+            }
+        }
+        self.order = order;
+    }
+
+    pub(crate) fn step(&mut self, forward: bool) -> bool {
+        if self.order.is_empty() {
+            return self.focused.take().is_some();
+        }
+        let next = match self
+            .focused
+            .and_then(|f| self.order.iter().position(|&n| n == f))
+        {
+            Some(i) => {
+                let len = self.order.len();
+                let j = if forward {
+                    (i + 1) % len
+                } else {
+                    (i + len - 1) % len
+                };
+                self.order[j]
+            }
+            None => {
+                if forward {
+                    self.order[0]
+                } else {
+                    *self.order.last().unwrap()
+                }
+            }
+        };
+        if self.focused == Some(next) {
+            false
+        } else {
+            self.focused = Some(next);
+            true
+        }
+    }
+}

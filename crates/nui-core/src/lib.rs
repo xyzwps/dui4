@@ -18,10 +18,19 @@ pub struct LayoutBox {
     pub h: f32,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Outline {
+    pub width: f32,
+    pub offset: f32,
+    pub color: [f32; 4],
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Style {
     pub layout: FlexStyle,
     pub background: Option<[f32; 4]>,
+    pub clip: bool,
+    pub outline: Option<Outline>,
 }
 
 #[derive(Clone, Debug)]
@@ -37,6 +46,8 @@ pub struct Node {
     pub children: Vec<NodeId>,
     pub layout: LayoutBox,
     pub(crate) layout_id: LayoutId,
+    pub(crate) scrollable: bool,
+    pub(crate) scroll_offset: [f32; 2],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,6 +80,8 @@ impl Tree {
             children: Vec::new(),
             layout: LayoutBox::default(),
             layout_id,
+            scrollable: false,
+            scroll_offset: [0.0, 0.0],
         };
         self.insert(node)
     }
@@ -99,6 +112,14 @@ impl Tree {
         }
     }
 
+    pub fn remove_subtree(&mut self, id: NodeId) {
+        let children = self.node(id).children.clone();
+        for c in children {
+            self.remove_subtree(c);
+        }
+        self.remove(id);
+    }
+
     pub fn node(&self, id: NodeId) -> &Node {
         self.nodes[id.0].as_ref().expect("node exists")
     }
@@ -116,11 +137,22 @@ impl Tree {
         self.node_mut(id).style.background = color;
     }
 
-    pub fn set_text(&mut self, id: NodeId, text: &str) {
+    pub fn set_text_node(&mut self, id: NodeId, text: &str, style: TextStyle) {
         let node = self.node_mut(id);
-        if let Some(t) = &mut node.text {
-            t.text.clear();
-            t.text.push_str(text);
+        match &mut node.text {
+            Some(t) => {
+                if t.text != text {
+                    t.text.clear();
+                    t.text.push_str(text);
+                }
+                t.style = style;
+            }
+            None => {
+                node.text = Some(TextContent {
+                    text: text.to_string(),
+                    style,
+                })
+            }
         }
     }
 
@@ -137,32 +169,82 @@ impl Tree {
         self.engine.set_children(layout_id, &child_layouts);
     }
 
-    pub fn append_child(&mut self, parent: NodeId, child: NodeId) {
-        let mut children = self.node(parent).children.clone();
-        children.push(child);
-        self.set_children(parent, &children);
-    }
-
-    /// 跑一遍布局，把绝对坐标写回每个节点的 layout。
-    pub fn layout(&mut self, root: NodeId, avail: [f32; 2], tp: &mut TextPainter) {
-        let mut measures: HashMap<LayoutId, [f32; 2]> = HashMap::new();
-        for node in self.nodes.iter().flatten() {
-            if let Some(t) = &node.text {
-                // P1 文本不折行：按不限宽取固有尺寸
-                let m = tp.measure(&t.text, &t.style, None);
-                measures.insert(node.layout_id, m);
+    pub fn set_scrollable(&mut self, id: NodeId, scrollable: bool) {
+        let node = self.node_mut(id);
+        if node.scrollable != scrollable {
+            node.scrollable = scrollable;
+            if !scrollable {
+                node.scroll_offset = [0.0, 0.0];
             }
         }
+    }
 
+    pub fn set_scroll_offset(&mut self, id: NodeId, offset: [f32; 2]) {
+        self.node_mut(id).scroll_offset = offset;
+    }
+
+    pub fn scroll_offset(&self, id: NodeId) -> [f32; 2] {
+        self.node(id).scroll_offset
+    }
+
+    /// 可滚动节点内容超出视口的距离；滚轮/滚动条用。
+    pub fn scroll_max(&self, id: NodeId) -> [f32; 2] {
+        let node = self.node(id);
+        if !node.scrollable {
+            return [0.0, 0.0];
+        }
+        let mut max = [0.0f32; 2];
+        for c in &node.children {
+            let l = self.node(*c).layout;
+            max[0] = max[0].max(l.w - node.layout.w);
+            max[1] = max[1].max(l.h - node.layout.h);
+        }
+        max
+    }
+
+    /// 跑一遍布局，把绝对坐标写回根及整棵子树的 layout。
+    pub fn layout(&mut self, root: NodeId, avail: [f32; 2], tp: &mut TextPainter) {
+        self.layout_at(root, avail, [0.0, 0.0], tp);
+    }
+
+    /// 以 origin 为根节点左上角做布局；浮层（overlay）单独布局时用。
+    pub fn layout_at(
+        &mut self,
+        root: NodeId,
+        avail: [f32; 2],
+        origin: [f32; 2],
+        tp: &mut TextPainter,
+    ) {
+        let mut texts: HashMap<LayoutId, (String, TextStyle)> = HashMap::new();
+        self.collect_texts(root, &mut texts);
+
+        let mut measures: HashMap<(LayoutId, Option<u32>), [f32; 2]> = HashMap::new();
         let root_layout = self.node(root).layout_id;
         self.engine
             .compute(root_layout, avail, |lid, known_w, _avail_w| {
-                match measures.get(&lid) {
-                    Some(m) => [known_w.unwrap_or(m[0]), m[1]],
-                    None => [0.0, 0.0],
+                let Some((text, style)) = texts.get(&lid) else {
+                    return [0.0, 0.0];
+                };
+                let key = (lid, known_w.map(f32::to_bits));
+                if let Some(m) = measures.get(&key) {
+                    return *m;
                 }
+                let wrap = known_w.map(|w| w.max(0.0)).or(style.max_width);
+                let m = tp.measure(text, style, wrap);
+                measures.insert(key, m);
+                m
             });
-        Self::fill_layout(&mut self.nodes, &self.engine, root, [0.0, 0.0]);
+        Self::fill_layout(&mut self.nodes, &self.engine, root, origin);
+    }
+
+    fn collect_texts(&self, id: NodeId, out: &mut HashMap<LayoutId, (String, TextStyle)>) {
+        let node = self.node(id);
+        if let Some(t) = &node.text {
+            out.insert(node.layout_id, (t.text.clone(), t.style.clone()));
+        }
+        for &c in &node.children {
+            self.collect_texts(c, out);
+        }
     }
 
     fn fill_layout(
@@ -171,9 +253,14 @@ impl Tree {
         id: NodeId,
         origin: [f32; 2],
     ) {
-        let (layout_id, children) = {
+        let (layout_id, children, scrollable, offset) = {
             let n = nodes[id.0].as_ref().expect("node exists");
-            (n.layout_id, n.children.clone())
+            (
+                n.layout_id,
+                n.children.clone(),
+                n.scrollable,
+                n.scroll_offset,
+            )
         };
         let loc = engine.location(layout_id);
         let size = engine.size(layout_id);
@@ -185,8 +272,29 @@ impl Tree {
             w: size[0],
             h: size[1],
         };
+        let child_origin = if scrollable {
+            [x - offset[0], y - offset[1]]
+        } else {
+            [x, y]
+        };
         for c in children {
-            Self::fill_layout(nodes, engine, c, [x, y]);
+            Self::fill_layout(nodes, engine, c, child_origin);
+        }
+    }
+
+    /// 平移整棵子树（浮层定位后调用）。
+    pub fn translate_subtree(&mut self, id: NodeId, dx: f32, dy: f32) {
+        if dx == 0.0 && dy == 0.0 {
+            return;
+        }
+        let children = {
+            let n = self.node_mut(id);
+            n.layout.x += dx;
+            n.layout.y += dy;
+            n.children.clone()
+        };
+        for c in children {
+            self.translate_subtree(c, dx, dy);
         }
     }
 
@@ -232,11 +340,20 @@ impl Tree {
         }
     }
 
-    /// 把树画成绘制指令。文本图片先确保生成，再统一借出。
-    pub fn paint<'a>(&self, root: NodeId, frame: &mut Vec<PaintOp<'a>>, tp: &'a mut TextPainter) {
-        self.ensure_text(root, &mut *tp);
+    /// 把多个根（主树 + 浮层）按顺序画成绘制指令。文本图片先确保生成，再统一借出。
+    pub fn paint_roots<'a>(
+        &self,
+        roots: &[NodeId],
+        frame: &mut Vec<PaintOp<'a>>,
+        tp: &'a mut TextPainter,
+    ) {
+        for &r in roots {
+            self.ensure_text(r, tp);
+        }
         let tp: &'a TextPainter = tp;
-        self.emit_ops(root, frame, tp);
+        for &r in roots {
+            self.emit_ops(r, frame, tp);
+        }
     }
 
     fn ensure_text(&self, id: NodeId, tp: &mut TextPainter) {
@@ -257,8 +374,8 @@ impl Tree {
         if node.style.layout.display == Display::None {
             return;
         }
+        let l = node.layout;
         if let Some(bg) = node.style.background {
-            let l = node.layout;
             if l.w > 0.0 && l.h > 0.0 {
                 frame.push(PaintOp::Quad {
                     rect: nui_gfx::Rect {
@@ -272,16 +389,84 @@ impl Tree {
             }
         }
         if let Some(t) = &node.text {
-            let key = TextKey::new(&t.text, &t.style, Some(node.layout.w));
+            let key = TextKey::new(&t.text, &t.style, Some(l.w));
             frame.push(PaintOp::Text {
-                pos: [node.layout.x, node.layout.y],
+                pos: [l.x, l.y],
                 image: tp.image(&key),
             });
+        }
+        if node.style.clip {
+            frame.push(PaintOp::PushClip(nui_gfx::Rect {
+                x: l.x,
+                y: l.y,
+                w: l.w,
+                h: l.h,
+            }));
         }
         for &c in &node.children {
             self.emit_ops(c, frame, tp);
         }
+        if node.scrollable {
+            self.emit_scrollbar(id, node, frame);
+        }
+        if node.style.clip {
+            frame.push(PaintOp::PopClip);
+        }
+        if let Some(o) = node.style.outline {
+            emit_outline(frame, l, o);
+        }
     }
+
+    fn emit_scrollbar<'a>(&self, id: NodeId, node: &Node, frame: &mut Vec<PaintOp<'a>>) {
+        let max = self.scroll_max(id);
+        let l = node.layout;
+        if max[1] <= 0.0 || l.h <= 4.0 {
+            return;
+        }
+        let pad = 2.0;
+        let track_h = l.h - pad * 2.0;
+        let thumb_h = (l.h * l.h / (l.h + max[1])).max(16.0).min(track_h);
+        if thumb_h <= 0.0 {
+            return;
+        }
+        let frac = (node.scroll_offset[1] / max[1]).clamp(0.0, 1.0);
+        let thumb_y = l.y + pad + (track_h - thumb_h) * frac;
+        frame.push(PaintOp::Quad {
+            rect: nui_gfx::Rect {
+                x: l.x + l.w - 8.0,
+                y: thumb_y,
+                w: 5.0,
+                h: thumb_h,
+            },
+            color: [1.0, 1.0, 1.0, 0.30],
+        });
+    }
+}
+
+fn emit_outline<'a>(frame: &mut Vec<PaintOp<'a>>, l: LayoutBox, o: Outline) {
+    let w = o.width;
+    if w <= 0.0 {
+        return;
+    }
+    let ix0 = l.x - o.offset;
+    let iy0 = l.y - o.offset;
+    let ix1 = l.x + l.w + o.offset;
+    let iy1 = l.y + l.h + o.offset;
+    let ox0 = ix0 - w;
+    let oy0 = iy0 - w;
+    let ox1 = ix1 + w;
+    let mut push = |x: f32, y: f32, w: f32, h: f32| {
+        if w > 0.0 && h > 0.0 {
+            frame.push(PaintOp::Quad {
+                rect: nui_gfx::Rect { x, y, w, h },
+                color: o.color,
+            });
+        }
+    };
+    push(ox0, oy0, ox1 - ox0, w);
+    push(ox0, iy1, ox1 - ox0, w);
+    push(ox0, iy0, w, iy1 - iy0);
+    push(ix1, iy0, w, iy1 - iy0);
 }
 
 impl Default for Tree {
