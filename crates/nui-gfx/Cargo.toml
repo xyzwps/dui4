@@ -1,0 +1,11 @@
+[package]
+name = "nui-gfx"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+nui-text = { path = "../nui-text" }
+wgpu = "31"
+winit = "0.30"
+pollster = "1"
+bytemuck = { version = "1", features = ["derive"] }

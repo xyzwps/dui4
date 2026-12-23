@@ -1,0 +1,141 @@
+use cosmic_text::{Attrs, Buffer, Color, FontSystem, Metrics, Shaping, SwashCache, SwashContent as Content};
+
+#[derive(Clone, Debug)]
+pub struct TextStyle {
+    pub size_px: f32,
+    pub line_height_px: f32,
+    pub color: [u8; 4],
+    pub max_width: Option<f32>,
+}
+
+#[derive(Clone, Debug)]
+pub struct TextImage {
+    pub width: u32,
+    pub height: u32,
+    /// RGBA8，直通 alpha
+    pub pixels: Vec<u8>,
+}
+
+pub struct TextEngine {
+    font_system: FontSystem,
+    swash: SwashCache,
+}
+
+impl TextEngine {
+    pub fn new() -> Self {
+        Self {
+            font_system: FontSystem::new(),
+            swash: SwashCache::new(),
+        }
+    }
+
+    /// 把一段文本排版并光栅化成一张 RGBA 图片。
+    /// P0 的粗做法：每次整块重排、整张上传；P1 换成字形图集。
+    pub fn render(&mut self, text: &str, style: &TextStyle) -> TextImage {
+        let metrics = Metrics::new(style.size_px, style.line_height_px);
+        let mut buffer = Buffer::new(&mut self.font_system, metrics);
+        buffer.set_size(style.max_width, None);
+        buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
+        buffer.shape_until_scroll(&mut self.font_system, false);
+
+        let color = Color::rgba(style.color[0], style.color[1], style.color[2], style.color[3]);
+        let mut max_x: f32 = 1.0;
+        let mut max_y: f32 = 1.0;
+
+        for run in buffer.layout_runs() {
+            max_x = max_x.max(run.line_w);
+            max_y = max_y.max(run.line_top + run.line_height);
+            for glyph in run.glyphs {
+                let pg = glyph.physical((0.0, run.line_y), 1.0);
+                if let Some(image) = self.swash.get_image(&mut self.font_system, pg.cache_key) {
+                    let px = pg.x + image.placement.left;
+                    let py = pg.y - image.placement.top;
+                    max_x = max_x.max((px + image.placement.width as i32) as f32);
+                    max_y = max_y.max((py + image.placement.height as i32) as f32);
+                }
+            }
+        }
+
+        let width = max_x.ceil() as u32;
+        let height = max_y.ceil() as u32;
+        let mut pixels = vec![0u8; (width * height * 4) as usize];
+
+        let mut draw_glyph = |px: i32, py: i32, gw: u32, gh: u32, data: &[u8], content: Content| {
+            for gy in 0..gh as i32 {
+                for gx in 0..gw as i32 {
+                    let dx = px + gx;
+                    let dy = py + gy;
+                    if dx < 0 || dy < 0 || dx >= width as i32 || dy >= height as i32 {
+                        continue;
+                    }
+                    let src = match content {
+                        Content::Mask => {
+                            let coverage = data[(gy * gw as i32 + gx) as usize] as u32;
+                            let alpha = (coverage * color.a() as u32 + 127) / 255;
+                            [color.r(), color.g(), color.b(), alpha as u8]
+                        }
+                        Content::Color => {
+                            let i = ((gy * gw as i32 + gx) * 4) as usize;
+                            [data[i], data[i + 1], data[i + 2], data[i + 3]]
+                        }
+                        Content::SubpixelMask => continue,
+                    };
+                    let di = ((dy as u32 * width + dx as u32) * 4) as usize;
+                    blend_over(&mut pixels[di..di + 4], src);
+                }
+            }
+        };
+
+        for run in buffer.layout_runs() {
+            for glyph in run.glyphs {
+                let pg = glyph.physical((0.0, run.line_y), 1.0);
+                if let Some(image) = self.swash.get_image(&mut self.font_system, pg.cache_key) {
+                    if image.placement.width == 0 || image.placement.height == 0 {
+                        continue;
+                    }
+                    let px = pg.x + image.placement.left;
+                    let py = pg.y - image.placement.top;
+                    draw_glyph(
+                        px,
+                        py,
+                        image.placement.width,
+                        image.placement.height,
+                        &image.data,
+                        image.content,
+                    );
+                }
+            }
+        }
+
+        TextImage {
+            width,
+            height,
+            pixels,
+        }
+    }
+}
+
+impl Default for TextEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 直通 alpha 的 src-over。
+fn blend_over(dst: &mut [u8], src: [u8; 4]) {
+    let sa = src[3] as u32;
+    if sa == 0 {
+        return;
+    }
+    let da = dst[3] as u32;
+    let out_a = sa + da * (255 - sa) / 255;
+    if out_a == 0 {
+        return;
+    }
+    for c in 0..3 {
+        let s = src[c] as u32 * sa;
+        let d = dst[c] as u32 * da * (255 - sa) / 255;
+        dst[c] = ((s + d) / out_a).min(255) as u8;
+    }
+    dst[3] = out_a as u8;
+}

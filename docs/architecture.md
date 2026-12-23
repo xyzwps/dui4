@@ -1,0 +1,318 @@
+# nui 架构设计（v0 草案）
+
+> 定位：自绘式跨平台 GUI 库。Rust 核心（wgpu 渲染），提供 Rust API 和 TS API 两个面，面向外部开发者。
+> TS 面以 npm 包发布，宿主是 Bun，能用 `bun build --compile` 打成一个原生可执行文件。
+> 本文档定三件事：怎么分层、每层提供什么 API、每层怎么选型。待拍板项统一放 §9。
+
+## 1. 边界
+
+- 做：Windows / macOS / Linux 桌面；所有像素自己画；文本编辑、IME、无障碍按通用库标准做。
+- 不做：移动端、Web、原生控件桥接。
+
+## 2. 总分层
+
+```
+┌──────────────────────────────────────────────┐
+│ L5 组件库与工具（设计系统、devtools、CLI）      │
+├──────────────────────────────────────────────┤
+│ L4 语言面（TS 面 / Rust 面）+ 桥协议           │
+├──────────────────────────────────────────────┤
+│ L3 组件与交互层   nui-widgets                  │
+│    声明式元素 → reconcile → 节点树增量更新      │
+│    状态 / 焦点 / 手势 / 文本编辑 / 动画 / 主题  │
+├──────────────────────────────────────────────┤
+│ L2 场景与布局层   nui-core::scene, nui-layout  │
+│    保留节点树、样式、布局计算、命中测试、事件路由│
+├──────────────────────────────────────────────┤
+│ L1 图形层        nui-gfx, nui-text             │
+│    DrawList → 批处理 → wgpu；文本整形；图集     │
+├──────────────────────────────────────────────┤
+│ L0 平台层        nui-platform                  │
+│    窗口 / 事件循环 / GPU surface / IME / 剪贴板 │
+│    光标 / 无障碍接入 / 字体枚举 / DPI           │
+└──────────────────────────────────────────────┘
+```
+
+三条原则：
+
+1. **依赖只向下。** 上层调下层公开 API，下层不知道上层存在。
+2. **OS 的归 OS，其余自绘。** 平台只保留窗口、事件循环、输入、IME、剪贴板、光标、无障碍接入、字体枚举、DPI；控件一律自绘。
+3. **易变点留缝。** 平台、渲染器、文本引擎、布局算法四个点用 trait 隔离，换实现不动上层。
+
+## 3. 各层职责与 API
+
+### L0 平台层 `nui-platform`
+
+职责：封装 OS 能力，把平台事件翻译成 nui 自己的事件枚举。事件循环归这一层，内部首选 winit，对外不暴露 winit 类型。
+
+```rust
+pub struct WindowOptions {
+    pub title: String,
+    pub size: PhysicalSize,
+    pub min_size: Option<PhysicalSize>,
+    pub decorations: bool,
+    pub transparent: bool,
+}
+
+pub trait WindowHandle {
+    fn raw_window_handle(&self) -> RawWindowHandle;
+    fn size(&self) -> PhysicalSize;
+    fn scale_factor(&self) -> f32;
+    fn request_redraw(&self);
+    fn set_title(&self, title: &str);
+    fn set_cursor(&self, cursor: Cursor);
+    fn set_ime_cursor_area(&self, area: Rect);
+}
+
+pub trait Platform {
+    fn clipboard(&self) -> &dyn Clipboard;
+    fn fonts(&self) -> &dyn FontRegistry;
+    fn accessibility(&self) -> &dyn Accessibility;
+    fn system_theme(&self) -> ThemeKind;
+    fn run(&mut self, handler: impl FnMut(&mut dyn Platform, PlatformEvent));
+}
+
+pub enum PlatformEvent {
+    PointerDown { window: WindowId, pos: Point, button: MouseButton, modifiers: Modifiers },
+    PointerMove { window: WindowId, pos: Point },
+    PointerUp { window: WindowId, pos: Point, button: MouseButton },
+    Wheel { window: WindowId, delta: Point, phase: ScrollPhase },
+    Key { window: WindowId, event: KeyEvent },
+    Ime { window: WindowId, event: ImeEvent }, // Preedit / Commit / Disable
+    Focus { window: WindowId, focused: bool },
+    Resize { window: WindowId, size: PhysicalSize },
+    ScaleFactorChanged { window: WindowId, scale: f32 },
+    CloseRequested { window: WindowId },
+}
+```
+
+### L1 图形层 `nui-gfx` + `nui-text`
+
+职责：GPU 设备/surface、绘制指令批处理、字形与图片图集、裁剪/变换/图层、脏区重绘。`Frame` 只收绘制指令，不碰节点树。
+
+```rust
+pub trait Renderer {
+    fn begin_frame(&mut self, target: SurfaceId, size: PhysicalSize, scale: f32) -> Frame;
+    fn present(&mut self, frame: Frame);
+}
+
+pub enum PaintOp {
+    Quad { rect: Rect, radii: Corners, fill: Brush, stroke: Option<Stroke>, shadow: Option<Shadow> },
+    Path { path: PathId, fill: Option<Brush>, stroke: Option<Stroke> },
+    TextRun { run: TextRunId, origin: Point },
+    Image { image: ImageId, dst: Rect, src: Option<Rect>, fit: ImageFit },
+    PushClip(Rect), PopClip,
+    PushTransform(Affine), PopTransform,
+    PushLayer(LayerProps), PopLayer, // 阴影/模糊等离屏合成
+}
+```
+
+文本引擎（`nui-text`）：整形、换行、字体回退、`TextRun` 缓存，对外只暴露 `shape(text, style, width) -> TextRun`。IME 文本编辑模型不放这里，放 L3。
+
+### L2 场景与布局层 `nui-core::scene` + `nui-layout`
+
+职责：保留节点树（arena 存储）、样式、布局计算与缓存、命中测试、事件路由原语（capture → target → bubble、指针捕获）。
+
+```rust
+pub struct NodeId(u64);
+
+pub struct Node {
+    pub style: Style,      // 布局 + 绘制 + 变换 + 裁剪 + 交互标记
+    pub children: Vec<NodeId>,
+    pub layout: LayoutBox, // 布局结果（物理像素）
+    pub flags: NodeFlags,  // dirty / interactive / clip / ...
+}
+
+impl Tree {
+    pub fn create(&mut self, style: Style) -> NodeId;
+    pub fn update(&mut self, node: NodeId, style: Style);
+    pub fn set_children(&mut self, node: NodeId, children: &[NodeId]);
+    pub fn remove(&mut self, node: NodeId);
+
+    pub fn layout(&mut self, root: NodeId, constraint: Size);
+    pub fn paint(&self, root: NodeId, frame: &mut Frame);
+    pub fn hit_test(&self, root: NodeId, p: Point) -> Vec<NodeId>; // 命中栈，顶 → 底
+}
+
+pub trait LayoutEngine {
+    fn compute(&mut self, tree: &mut Tree, root: NodeId, avail: Size);
+}
+```
+
+- **布局只有 flex**：可见节点一律是 flex 容器，不做 grid / block / inline 那套。
+- **`display` 只有两个值**：`visible`、`none`。`none` 既不参与布局也不绘制（不是 CSS 的 `visibility: hidden`）。
+- 其余样式照 CSS 常用子集：padding/margin、尺寸、背景、边框、圆角、文字。
+- 布局增量：脏标记向上冒泡，未变子树复用上次结果。
+
+### L3 组件与交互层 `nui-widgets`
+
+职责：把"状态一变就重写整棵描述树"压成对 L2 的最小变更，并提供所有交互子系统。
+
+```rust
+// 声明式元素描述：轻量，每次 build 重新产生
+pub enum Element {
+    View(ViewProps, Vec<Element>),
+    Text(TextProps),
+    Image(ImageProps),
+    Button(ButtonProps, Box<Element>),
+    Input(InputProps),
+    Scroll(ScrollProps, Vec<Element>),
+    Custom(Box<dyn CustomElement>),
+}
+
+pub trait CustomElement {
+    fn build(&self, cx: &mut BuildCx) -> Element;
+    fn apply(&mut self, node: NodeId, cx: &mut ApplyCx);
+}
+
+pub fn mount(root: impl Fn(&mut BuildCx) -> Element, window: WindowId) -> Handle;
+```
+
+- **Reconcile**：同 key 同类型复用节点并调 `apply`，否则重建子树。脏标记一帧结束统一 layout + paint。
+- **状态**：细粒度 signal。状态变化只重跑订阅它的组件。
+- **交互服务**（都是独立模块）：
+  - `FocusManager`：tab 顺序、焦点环、键盘导航
+  - `Gesture`：点击/双击/长按/拖拽/滚轮；滚动物理曲线
+  - `TextInputController`：光标、选区、预编辑（preedit），对接平台 IME 事件——重点模块
+  - `AnimationDriver`：帧驱动插值、过渡
+  - `Overlay`：popover / tooltip / 菜单的独立图层
+  - `Theme`：设计 token → 样式解析
+- 内置基础控件：View、Text、Image、Button、Input、Scroll、Checkbox、Radio、Switch、List 等。
+
+### L4 语言面与桥 `nui-bridge`
+
+Rust 面和 TS 面共用一条协议。
+
+**命令（TS → Rust）**
+
+```text
+CreateWindow { ... }
+Patch { ops: Vec<TreeOp> }   // Insert / Update / Remove / Move
+Focus { node } / Blur { node }
+EventReply { callback, handled }
+QueryLayout { node }
+```
+
+**事件（Rust → TS）**
+
+```text
+EventBatch { window, events: [Press(node), Hover(node), Focus(node), TextChange(node, s), ...] }
+LayoutResult { node, rect }
+```
+
+- 回调按 id 注册，Rust 触发时只带 id，TS 按 id 找函数。
+- 编码：`serde` + `postcard`（备选 msgpack），带协议版本号。
+- 调度：每轮 JS 执行结束把变更攒一批送进 Rust；Rust 每帧只收一次。反过来事件也攒批。
+- **只有交互回调过桥**：布局、绘制、命中测试、滚动、光标移动全在 Rust 侧，不经手 JS。
+
+TS 面概念 API：
+
+```ts
+import { mount, signal, View, Text, Button } from "@nui/core";
+
+function Counter() {
+  const n = signal(0);
+  return View({ class: "col", gap: 8 }, [
+    Text(`clicked ${n()} times`),
+    Button({ onPress: () => n(n() + 1) }, "add"),
+  ]);
+}
+
+mount(Counter, { title: "nui demo", width: 800, height: 600 });
+```
+
+TS 侧做虚拟树 diff，产出 `TreeOp` 发过去。Rust 面直接调 L3，不走协议，适合纯 Rust 宿主和内部测试。
+
+**宿主落地：npm 包 + Bun 可执行**
+
+- 语言面发 npm 包：`@nui/core`（TS 构建出的 JS + 类型声明）。原生库按平台分包，走 `optionalDependencies`（`@nui/core-win32-x64` / `darwin-arm64` / `linux-x64` …），装包时按平台拉对应二进制。esbuild / swc 都是这套路。
+- 宿主是 Bun：`bun build --compile` 把 JS 和 Bun 运行时打成一个单文件原生可执行程序。
+- Bun 的 JS 在主线程，Rust 核心的 UI 线程和事件循环单独开线程跑（Windows / Linux 可行，macOS 见 §5）。
+- 两个桥接方案：
+
+| 桥接 | 优点 | 代价 |
+|---|---|---|
+| C ABI cdylib + `bun:ffi` | 接口薄，Bun 原生，`JSCallback`（threadsafe）能把 UI 线程的事件送回 JS | 要手写 C 头和绑定，只服务 Bun |
+| napi-rs `.node` addon | 类型友好，Node / Bun 通吃 | Bun 的 N-API 实现要逐项验证（尤其线程安全回调）；单文件里怎么内嵌 `.node` 要实测 |
+
+默认走 **C ABI + bun:ffi**：协议本来就只有命令和事件两条消息，用不着 napi 那套对象模型；napi-rs 留作以后兼容 Node / Electron 的路。
+
+P4 要实测两件事：`bun build --compile` 单文件里原生库怎么带（内嵌资源运行时解压，还是同目录 sidecar）；`bun:ffi` 线程安全回调的退出清理和异常传播行为。
+
+### L5 组件库与工具
+
+- 设计系统（主题 token、完整组件）独立成包，不塞进内核。
+- devtools：节点树检查器、性能面板、reload。
+- CLI：新建、构建、打包。
+
+## 4. 选型表
+
+| 子系统 | 首选 | 备选 | 理由 / 代价 |
+|---|---|---|---|
+| 窗口 / 事件循环 | winit | 各平台自建 | 跨平台成熟、和 raw-window-handle 生态齐；细节控制力弱，绕不开的再补 |
+| GPU | wgpu | vello（可选 2D 后端） | 后端覆盖 Vulkan/DX12/Metal/GL；2D 加速后端留 trait 缝 |
+| 矢量绘制 | lyon 细分 + 简单形状走 SDF | vello | 成熟、依赖小；GPU 计算管线复杂，不先碰 |
+| 文本整形 | cosmic-text | parley + swash | shaping / 换行 / 回退回退一体 |
+| 布局 | taffy（只开 Flexbox 特性） | 自研 flex 引擎（taffy 当参考） | 只做 flex 的话 taffy 够且稳；自研留给性能或语义兜不住时 |
+| 无障碍 | accesskit | 平台原生手写 | 跨平台 a11y 事实标准，winit 有适配 |
+| 剪贴板 | arboard | 平台原生 | 够用 |
+| 文件对话框 | rfd | — | 可选，不进内核 |
+| JS 桥编码 | serde + postcard | msgpack | 小、快、Rust 原生 |
+| 绑定方式 | C ABI cdylib + `bun:ffi` | napi-rs | 见 §3 L4；npm 按平台分包发二进制 |
+| 打包 | `bun build --compile` | — | 单文件原生可执行 |
+| 字体枚举 | fontdb | — | 和 cosmic-text 同生态 |
+
+## 5. 线程与帧循环
+
+- **UI 主线程**：事件循环 → 事件路由 → 组件更新 / reconcile → 布局 → 生成 DrawList → 提交 GPU。
+- **渲染**：先在 UI 线程提交（wgpu 自己开会话），有瓶颈再拆渲染线程，不提前做。
+- **JS 线程**：独立，只通过桥消息交互，不持有 Rust 树指针。
+- **帧调度**：脏标记 + vsync；没脏不重绘；只有动画在跑才持续要帧。
+- **主线程约束**：macOS 要求窗口和事件循环在主线程，而 Bun 的主线程被 JS 事件循环占着，这一冲突得单独 spike（可能要让 Rust 占主线程、JS 跑 worker 线程）。Windows / Linux 没这个限制，UI 线程单独开一个就行。
+
+## 6. 仓库布局
+
+```
+nui/
+  crates/
+    nui-platform/    L0
+    nui-gfx/         L1 渲染
+    nui-text/        L1 文本
+    nui-layout/      L2 布局
+    nui-core/        L2 场景树、事件路由
+    nui-widgets/     L3 组件与交互
+    nui-bridge/      L4 协议（无宿主绑定）
+    nui-ffi/         L4 C ABI 导出（bun:ffi 宿主）
+    nui-napi/        L4 napi-rs 适配（备选，Node / Electron 用）
+  js/
+    nui/             npm 包 @nui/core（TS 面 + 类型声明；平台二进制分包）
+  examples/
+  docs/
+```
+
+## 7. 落地阶段
+
+| 阶段 | 内容 | 验收 |
+|---|---|---|
+| P0 | winit 窗口 + wgpu 画矩形和文字 | 本机（Windows）出一个文字窗口 |
+| P1 | 节点树、taffy 布局、命中测试、事件路由、基础控件 | 纯 Rust 写一个可点击的计数器 |
+| P2 | reconcile、状态、焦点、滚动、Overlay | 组件树驱动，交互齐全 |
+| P3 | 文本输入 + IME、文本选区编辑 | 中文输入法正常打中文 |
+| P4 | 桥 + TS 面 npm 包 + bun:ffi 宿主 + `bun build --compile` | TS 写同一份计数器，编译成单个 exe 能跑 |
+| P5 | accessibility、主题体系、devtools、mac/Linux 适配 | 对外可用版 |
+
+## 8. 风险
+
+1. **IME 与文本编辑**：候选窗定位、预编辑、平台差异，最容易被低估的一块，P3 单独排期。
+2. **无障碍**：接入 accesskit 不难，但要让节点树语义正确得先在组件层设计好。
+3. **跨语言桥性能**：只有回调过桥，量可控；要守住"布局/绘制不过桥"这条线。
+4. **布局与文本测量**：flex 本身简单，难点在文本测量回调和增量缓存。
+5. **字体与 HiDPI**：回退链、多屏缩放切换。
+6. **通用库的 API 稳定性**：P1 之前 API 不对外，P2 开始冻结 Rust 面，P4 冻结协议。
+7. **Bun 与原生宿主**：单文件内嵌原生库、线程安全回调、macOS 主线程冲突，P4 前先做 spike 摸底。
+
+## 9. 待拍板
+
+- macOS 上 Bun 主线程冲突怎么解（Rust 占主线程 + JS 跑 worker 线程，还是先只支持 Win / Linux）。
+- 第一个平台先 Windows（本机调试方便），mac / Linux 放 P5。
+- 仓库名、crate 命名、npm scope 是否就用 `nui` / `@nui`。
