@@ -29,13 +29,9 @@ test-ts:
 test-solid: build-ts-solid
     cd npm/solid && bun test --conditions=browser test
 
-# Run a TS example
-run-ts example="ts-counter-no-tsx": build-ts
-    bun examples/{{example}}/index.ts
-
-# Run a Solid example
-run-ts-solid example="ts-counter": build-ts-solid
-    cd examples/{{example}} && bun --conditions=browser index.tsx
+# Run an example from examples/ in development mode
+e name: build-ts-solid
+    if [ -f "examples/{{name}}/index.tsx" ]; then cd "examples/{{name}}" && bun --conditions=browser index.tsx; elif [ -f "examples/{{name}}/index.ts" ]; then bun "examples/{{name}}/index.ts"; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
 
 # Compile a TS example into a single exe
 pack example="ts-counter-no-tsx": build-ts
