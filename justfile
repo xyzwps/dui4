@@ -30,17 +30,17 @@ test-solid: build-ts-solid
     cd npm/solid && bun test --conditions=browser test
 
 # 跑 TS 例子
-run-ts example="ts-counter": build-ts
+run-ts example="ts-counter-no-tsx": build-ts
     bun examples/{{example}}/index.ts
 
 # 跑 Solid 例子
-run-ts-solid example="ts-solid-counter": build-ts-solid
+run-ts-solid example="ts-counter": build-ts-solid
     cd examples/{{example}} && bun --conditions=browser index.tsx
 
 # 把 TS 例子打成单个 exe
-pack example="ts-counter": build-ts
+pack example="ts-counter-no-tsx": build-ts
     bun build --compile examples/{{example}}/index.ts --outfile target/{{example}}.exe
 
 # 把 Solid 例子打成单个 exe
-pack-solid example="ts-solid-counter": build-ts-solid
+pack-solid example="ts-counter": build-ts-solid
     bun npm/solid/scripts/pack.ts examples/{{example}}/index.tsx target/{{example}}.exe

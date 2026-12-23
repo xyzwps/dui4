@@ -274,7 +274,7 @@ P5 已落地（Windows 实机验证；macOS / Linux 未实机验证）：
 - **devtools**：F12 切换内置检查器面板（叠在绘制指令末尾，不进节点树）；显示视口、缩放、节点数、浮层数、布局/帧耗时、绘制指令数、焦点、以及带逻辑坐标/焦点悬停标记/文本标签与字号的节点树。面板区域拦截指针，不会误点被盖住的控件；`Runtime::stats()` / `devtools_open()` / `set_devtools()` 可编程访问。
 - **主题切换与缓存**：文本节点只改 `TextStyle`（例如字号）时会显式标脏 taffy 节点，否则布局会复用旧测量结果；已补回归测试。
 - **平台现状**：本机只验证 Windows。Linux 代码路径没有平台专有分支（winit / wgpu / accesskit / arboard 均跨平台），但未实机跑过。macOS 仍受 Bun 主线程占用与 winit 主线程要求冲突限制：`nui-ffi` 在 macOS 上会直接拒绝建窗；TS 侧 `native.ts` 目前静态指向 `@nui/core-win32-x64` 的 DLL，macOS/Linux 平台包与入口切换尚未接入。
-- **Solid 绑定**：`@nui/solid` 落地了 Solid 通用渲染器适配（View/Text/Button/Input/Scroll/Overlay、ref、Overlay anchor、响应式主题）、Bun JSX 插件、示例 `examples/ts-solid-counter` 与 `just build-ts-solid` / `test-solid` / `run-ts-solid` / `pack-solid`；共享层抽到 `@nui/core` 的 `host.ts` / `spec.ts`，原有 `@nui/core` mini 运行时与主题例子不回退。现已升级到 Solid 2.0.6（`@solidjs/universal` 2.0.6 + `@solidjs/babel-plugin` 2.0.5）：ref 改为 Solid 2 标准的变量 ref / 回调 ref（移除 `createRef`），JSX 类型由 `@nui/solid/jsx-runtime` 提供，`inst.flush()` 会先同步 Solid 2 的事务队列再下发 `TreeOp`。
+- **Solid 绑定**：`@nui/solid` 落地了 Solid 通用渲染器适配（View/Text/Button/Input/Scroll/Overlay、ref、Overlay anchor、响应式主题）、Bun JSX 插件、示例 `examples/ts-counter` 与 `just build-ts-solid` / `test-solid` / `run-ts-solid` / `pack-solid`；共享层抽到 `@nui/core` 的 `host.ts` / `spec.ts`，原有 `@nui/core` mini 运行时例子 `examples/ts-counter-no-tsx` 不回退，主题示例 `examples/ts-theme` 已迁到 `@nui/solid` 的 TSX 写法。现已升级到 Solid 2.0.6（`@solidjs/universal` 2.0.6 + `@solidjs/babel-plugin` 2.0.5）：ref 改为 Solid 2 标准的变量 ref / 回调 ref（移除 `createRef`），JSX 类型由 `@nui/solid/jsx-runtime` 提供，`inst.flush()` 会先同步 Solid 2 的事务队列再下发 `TreeOp`。
 
 ### L5 组件库与工具
 
