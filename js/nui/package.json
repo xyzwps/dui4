@@ -1,6 +1,6 @@
 {
   "name": "@nui/core",
-  "version": "0.0.1-alpha.1",
+  "version": "0.0.1-alpha.2",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -31,6 +31,6 @@
     "src"
   ],
   "optionalDependencies": {
-    "@nui/core-win32-x64": "0.0.1-alpha.1"
+    "@nui/core-win32-x64": "0.0.1-alpha.2"
   }
 }

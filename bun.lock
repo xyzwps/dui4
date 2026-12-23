@@ -11,41 +11,41 @@
     "examples/ts-counter": {
       "name": "nui-example-ts-counter",
       "dependencies": {
-        "@nui/core": "0.0.1-alpha.1",
+        "@nui/core": "0.0.1-alpha.2",
       },
     },
     "examples/ts-solid-counter": {
       "name": "nui-example-ts-solid-counter",
       "dependencies": {
-        "@nui/core": "0.0.1-alpha.1",
-        "@nui/solid": "0.0.1-alpha.1",
+        "@nui/core": "0.0.1-alpha.2",
+        "@nui/solid": "0.0.1-alpha.2",
         "solid-js": "2.0.6",
       },
     },
     "examples/ts-theme": {
       "name": "nui-example-ts-theme",
       "dependencies": {
-        "@nui/core": "0.0.1-alpha.1",
+        "@nui/core": "0.0.1-alpha.2",
       },
     },
     "js/nui": {
       "name": "@nui/core",
-      "version": "0.0.1-alpha.1",
+      "version": "0.0.1-alpha.2",
       "optionalDependencies": {
-        "@nui/core-win32-x64": "0.0.1-alpha.1",
+        "@nui/core-win32-x64": "0.0.1-alpha.2",
       },
     },
     "js/nui-win32-x64": {
       "name": "@nui/core-win32-x64",
-      "version": "0.0.1-alpha.1",
+      "version": "0.0.1-alpha.2",
     },
     "js/solid": {
       "name": "@nui/solid",
-      "version": "0.0.1-alpha.1",
+      "version": "0.0.1-alpha.2",
       "dependencies": {
         "@babel/core": "7.29.21",
         "@babel/preset-typescript": "7.29.17",
-        "@nui/core": "0.0.1-alpha.1",
+        "@nui/core": "0.0.1-alpha.2",
         "@solidjs/babel-plugin": "2.0.5",
         "@solidjs/universal": "2.0.6",
       },

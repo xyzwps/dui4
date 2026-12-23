@@ -2,7 +2,7 @@
 
 This document SHOULD be totally maintained by human beings. AI agent MUST NOT mention this document.
 
-- [ ] Windows max/min/rec buttons support.
+- [ ] Windows max/min/rec buttons support and custom top bar.
 - [ ] Linux support
 - [ ] MacOS support
 
