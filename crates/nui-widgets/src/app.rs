@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use nui_gfx::Renderer;
 use winit::application::ApplicationHandler;
-use winit::dpi::LogicalSize;
-use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
+use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
-use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 use winit::window::{Window, WindowId};
 
 use crate::element::Element;
-use crate::runtime::{Key, Runtime};
+use crate::runtime::{Key, Modifiers, Runtime};
 
 /// winit 宿主：把窗口事件喂给 Runtime，Redraw 时渲染一帧。
 struct Runner {
@@ -19,7 +19,8 @@ struct Runner {
     renderer: Option<Renderer>,
     runtime: Option<Runtime>,
     cursor: [f32; 2],
-    shift: bool,
+    mods: ModifiersState,
+    ime_area: Option<[f32; 4]>,
 }
 
 impl ApplicationHandler for Runner {
@@ -31,6 +32,7 @@ impl ApplicationHandler for Runner {
             .with_title(self.title.clone())
             .with_inner_size(LogicalSize::new(self.size.0, self.size.1));
         let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
+        window.set_ime_allowed(true);
         let inner = window.inner_size();
         let renderer = Renderer::new(window.clone());
         if let Some(runtime) = &mut self.runtime {
@@ -85,20 +87,47 @@ impl ApplicationHandler for Runner {
                 runtime.wheel(self.cursor, d);
             }
             WindowEvent::ModifiersChanged(m) => {
-                self.shift = m.state().shift_key();
+                self.mods = m.state();
             }
+            WindowEvent::Ime(ime) => match ime {
+                Ime::Preedit(text, cursor) => runtime.ime_preedit(&text, cursor),
+                Ime::Commit(text) => runtime.ime_commit(&text),
+                Ime::Enabled => {}
+                Ime::Disabled => runtime.ime_disabled(),
+            },
             WindowEvent::KeyboardInput { event, .. } => {
                 if event.state == ElementState::Pressed {
+                    let mods = Modifiers {
+                        shift: self.mods.shift_key(),
+                        ctrl: self.mods.control_key(),
+                    };
                     if let PhysicalKey::Code(code) = event.physical_key {
                         let key = match code {
                             KeyCode::Tab => Some(Key::Tab),
                             KeyCode::Enter | KeyCode::NumpadEnter => Some(Key::Enter),
                             KeyCode::Space => Some(Key::Space),
                             KeyCode::Escape => Some(Key::Escape),
+                            KeyCode::ArrowLeft => Some(Key::Left),
+                            KeyCode::ArrowRight => Some(Key::Right),
+                            KeyCode::ArrowUp => Some(Key::Up),
+                            KeyCode::ArrowDown => Some(Key::Down),
+                            KeyCode::Home => Some(Key::Home),
+                            KeyCode::End => Some(Key::End),
+                            KeyCode::Backspace => Some(Key::Backspace),
+                            KeyCode::Delete => Some(Key::Delete),
+                            KeyCode::KeyA => Some(Key::Char('a')),
+                            KeyCode::KeyC => Some(Key::Char('c')),
+                            KeyCode::KeyV => Some(Key::Char('v')),
+                            KeyCode::KeyX => Some(Key::Char('x')),
                             _ => None,
                         };
                         if let Some(k) = key {
-                            runtime.key_down(k, self.shift);
+                            runtime.key_down(k, mods);
+                        }
+                        if !mods.ctrl {
+                            if let Some(text) = event.text.as_ref() {
+                                runtime.text_input(text);
+                            }
                         }
                     }
                 }
@@ -115,6 +144,17 @@ impl ApplicationHandler for Runner {
                 w.request_redraw();
             }
         }
+        if let Some(area) = runtime.ime_area() {
+            if self.ime_area != Some(area) {
+                self.ime_area = Some(area);
+                if let Some(w) = &self.window {
+                    w.set_ime_cursor_area(
+                        PhysicalPosition::new(area[0].round() as i32, area[1].round() as i32),
+                        PhysicalSize::new(area[2].max(1.0).round() as u32, area[3].max(1.0).round() as u32),
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -128,7 +168,8 @@ pub fn launch(title: &str, width: f32, height: f32, build: impl Fn() -> Element 
         renderer: None,
         runtime: Some(Runtime::new(build)),
         cursor: [0.0, 0.0],
-        shift: false,
+        mods: ModifiersState::empty(),
+        ime_area: None,
     };
     event_loop.run_app(&mut runner).expect("run app");
 }

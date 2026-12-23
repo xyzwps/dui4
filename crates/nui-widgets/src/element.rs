@@ -7,16 +7,21 @@ use nui_text::TextStyle;
 
 const FOCUS_RING: [f32; 4] = [0.50, 0.70, 1.0, 1.0];
 
-#[derive(Clone)]
-pub struct Callback(Rc<dyn Fn()>);
+pub struct Callback<T = ()>(Rc<dyn Fn(T)>);
 
-impl Callback {
-    pub fn new(f: impl Fn() + 'static) -> Self {
+impl<T> Clone for Callback<T> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T> Callback<T> {
+    pub fn new(f: impl Fn(T) + 'static) -> Self {
         Self(Rc::new(f))
     }
 
-    pub fn call(&self) {
-        (self.0)();
+    pub fn call(&self, arg: T) {
+        (self.0)(arg);
     }
 }
 
@@ -56,6 +61,7 @@ pub(crate) enum ElementKind {
         children: Vec<Element>,
     },
     Text(TextProps),
+    Input(InputProps),
     Button {
         props: ButtonProps,
         child: Box<Element>,
@@ -99,6 +105,14 @@ pub fn text(content: impl Into<String>, size_px: f32, color: [u8; 4]) -> Element
             size_px,
             color,
         }),
+    }
+}
+
+pub fn input(props: InputProps) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Input(props),
     }
 }
 
@@ -354,7 +368,7 @@ impl ButtonProps {
     }
 
     pub fn on_press(mut self, f: impl Fn() + 'static) -> Self {
-        self.on_press = Some(Callback::new(f));
+        self.on_press = Some(Callback::new(move |_: ()| f()));
         self
     }
 }
@@ -385,6 +399,151 @@ pub(crate) fn button_style(
         },
         background: Some(bg),
         clip: false,
+        outline: focused.then_some(Outline {
+            width: 2.0 * s,
+            offset: 2.0 * s,
+            color: FOCUS_RING,
+        }),
+    }
+}
+
+// ---------- Input ----------
+
+#[derive(Clone)]
+pub struct InputProps {
+    pub value: String,
+    pub placeholder: String,
+    pub size_px: f32,
+    pub color: [u8; 4],
+    pub placeholder_color: [u8; 4],
+    pub background: [f32; 4],
+    pub caret_color: [f32; 4],
+    pub selection_color: [f32; 4],
+    pub padding: Edges,
+    pub margin: Edges,
+    pub width: Length,
+    pub height: Length,
+    pub grow: f32,
+    pub on_change: Option<Callback<String>>,
+    pub on_submit: Option<Callback<String>>,
+}
+
+impl Default for InputProps {
+    fn default() -> Self {
+        Self {
+            value: String::new(),
+            placeholder: String::new(),
+            size_px: 15.0,
+            color: [235, 236, 244, 255],
+            placeholder_color: [120, 126, 142, 255],
+            background: [0.11, 0.115, 0.14, 1.0],
+            caret_color: [0.72, 0.83, 1.0, 1.0],
+            selection_color: [0.30, 0.48, 0.90, 0.45],
+            padding: Edges::xy(10.0, 8.0),
+            margin: Edges::ZERO,
+            width: Length::Auto,
+            height: Length::Px(38.0),
+            grow: 0.0,
+            on_change: None,
+            on_submit: None,
+        }
+    }
+}
+
+impl InputProps {
+    pub fn value(mut self, v: impl Into<String>) -> Self {
+        self.value = v.into();
+        self
+    }
+
+    pub fn placeholder(mut self, v: impl Into<String>) -> Self {
+        self.placeholder = v.into();
+        self
+    }
+
+    pub fn size_px(mut self, v: f32) -> Self {
+        self.size_px = v;
+        self
+    }
+
+    pub fn color(mut self, c: [u8; 4]) -> Self {
+        self.color = c;
+        self
+    }
+
+    pub fn background(mut self, c: [f32; 4]) -> Self {
+        self.background = c;
+        self
+    }
+
+    pub fn padding(mut self, v: Edges) -> Self {
+        self.padding = v;
+        self
+    }
+
+    pub fn margin(mut self, v: Edges) -> Self {
+        self.margin = v;
+        self
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn grow(mut self, v: f32) -> Self {
+        self.grow = v;
+        self
+    }
+
+    pub fn on_change(mut self, f: impl Fn(String) + 'static) -> Self {
+        self.on_change = Some(Callback::new(f));
+        self
+    }
+
+    pub fn on_submit(mut self, f: impl Fn(String) + 'static) -> Self {
+        self.on_submit = Some(Callback::new(f));
+        self
+    }
+
+    pub(crate) fn text_style(&self, s: f32) -> TextStyle {
+        let size = self.size_px * s;
+        TextStyle {
+            size_px: size,
+            line_height_px: (size * 1.4).ceil(),
+            color: self.color,
+            max_width: None,
+        }
+    }
+
+    pub(crate) fn placeholder_style(&self, s: f32) -> TextStyle {
+        TextStyle {
+            color: self.placeholder_color,
+            ..self.text_style(s)
+        }
+    }
+}
+
+pub(crate) fn input_style(props: &InputProps, focused: bool, s: f32) -> Style {
+    Style {
+        layout: FlexStyle {
+            direction: Direction::Row,
+            justify: Justify::Start,
+            align_items: Align::Center,
+            padding: edges(props.padding, s),
+            margin: edges(props.margin, s),
+            width: len(props.width, s),
+            height: len(props.height, s),
+            flex_grow: props.grow,
+            ..Default::default()
+        },
+        background: Some(props.background),
+        clip: true,
         outline: focused.then_some(Outline {
             width: 2.0 * s,
             offset: 2.0 * s,
@@ -556,7 +715,7 @@ impl OverlayProps {
     }
 
     pub fn on_dismiss(mut self, f: impl Fn() + 'static) -> Self {
-        self.on_dismiss = Some(Callback::new(f));
+        self.on_dismiss = Some(Callback::new(move |_: ()| f()));
         self
     }
 

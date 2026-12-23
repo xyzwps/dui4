@@ -46,6 +46,24 @@ impl TextPainter {
         self.engine.measure(text, style, max_width)
     }
 
+    pub fn caret_x(&mut self, text: &str, style: &TextStyle, index: usize) -> f32 {
+        self.engine.caret_x(text, style, index)
+    }
+
+    pub fn hit_index(&mut self, text: &str, style: &TextStyle, x: f32) -> usize {
+        self.engine.hit_index(text, style, x)
+    }
+
+    pub fn selection_spans(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        start: usize,
+        end: usize,
+    ) -> Vec<(f32, f32)> {
+        self.engine.selection_spans(text, style, start, end)
+    }
+
     pub fn ensure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> TextKey {
         let key = TextKey::new(text, style, max_width);
         if !self.images.contains_key(&key) {

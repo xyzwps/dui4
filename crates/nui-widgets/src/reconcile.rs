@@ -3,15 +3,18 @@ use std::collections::VecDeque;
 use nui_core::{NodeId, Style};
 
 use crate::element::{
-    button_style, overlay_style, scroll_content_style, scroll_outer_style, view_style, ButtonProps,
-    Element, ElementKind, NodeRef, OverlayProps, ScrollProps, TextProps, ViewProps,
+    button_style, input_style, overlay_style, scroll_content_style, scroll_outer_style, view_style,
+    ButtonProps, Element, ElementKind, InputProps, NodeRef, OverlayProps, ScrollProps, TextProps,
+    ViewProps,
 };
+use crate::input::InputState;
 use crate::runtime::{OverlayMeta, Runtime};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Tag {
     View,
     Text,
+    Input,
     Button,
     Scroll,
     ScrollContent,
@@ -37,6 +40,7 @@ fn tag_of(kind: &ElementKind) -> Tag {
     match kind {
         ElementKind::View { .. } => Tag::View,
         ElementKind::Text(_) => Tag::Text,
+        ElementKind::Input(_) => Tag::Input,
         ElementKind::Button { .. } => Tag::Button,
         ElementKind::Scroll { .. } => Tag::Scroll,
         ElementKind::Overlay { .. } => Tag::Overlay,
@@ -109,6 +113,7 @@ impl Runtime {
                 Some(self.reconcile_view(old, el, props, children, pending))
             }
             ElementKind::Text(tp) => Some(self.reconcile_text(old, el, tp)),
+            ElementKind::Input(props) => Some(self.reconcile_input(old, el, props)),
             ElementKind::Button { props, child } => {
                 Some(self.reconcile_button(old, el, props, child, pending))
             }
@@ -186,6 +191,43 @@ impl Runtime {
         MountedNode {
             node,
             tag: Tag::Text,
+            key: el.key.clone(),
+            node_ref,
+            children: Vec::new(),
+        }
+    }
+
+    fn reconcile_input(
+        &mut self,
+        old: Option<MountedNode>,
+        el: &Element,
+        props: &InputProps,
+    ) -> MountedNode {
+        let (node, old_ref) = match old {
+            Some(m) if m.tag == Tag::Input => (m.node, m.node_ref),
+            Some(m) => {
+                self.unmount(m);
+                (self.tree.create(input_style(props, false, self.scale)), None)
+            }
+            None => (self.tree.create(input_style(props, false, self.scale)), None),
+        };
+        let focused = self.focus.focused() == Some(node);
+        let style = input_style(props, focused, self.scale);
+        if self.tree.node(node).style != style {
+            self.tree.update_style(node, style);
+        }
+        let state = self
+            .inputs
+            .entry(node)
+            .or_insert_with(|| InputState::new(props.clone()));
+        state.props = props.clone();
+        if state.edit.text != props.value {
+            state.edit.set_text_external(props.value.clone());
+        }
+        let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
+        MountedNode {
+            node,
+            tag: Tag::Input,
             key: el.key.clone(),
             node_ref,
             children: Vec::new(),
@@ -401,6 +443,10 @@ impl Runtime {
             r.set(None);
         }
         self.buttons.remove(&node);
+        self.inputs.remove(&node);
+        if self.drag_input == Some(node) {
+            self.drag_input = None;
+        }
         self.scrolls.remove(&node);
         self.overlay_meta.remove(&node);
         if self.hovered == Some(node) {

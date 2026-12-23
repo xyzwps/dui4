@@ -1,4 +1,6 @@
-use cosmic_text::{Attrs, Buffer, Color, FontSystem, Metrics, Shaping, SwashCache, SwashContent as Content};
+use cosmic_text::{
+    Attrs, Buffer, Color, Cursor, FontSystem, Metrics, Shaping, SwashCache, SwashContent as Content,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextStyle {
@@ -44,6 +46,66 @@ impl TextEngine {
             h = h.max(run.line_top + run.line_height);
         }
         [w.ceil(), h.ceil()]
+    }
+
+    /// 单行文本的光标 x 坐标（字节下标，自动对齐到字符边界）。
+    pub fn caret_x(&mut self, text: &str, style: &TextStyle, index: usize) -> f32 {
+        let index = clamp_boundary(text, index);
+        let buffer = self.shape_line(text, style);
+        let Some(run) = buffer.layout_runs().next() else {
+            return 0.0;
+        };
+        run.cursor_position(&Cursor::new(0, index)).unwrap_or(0.0)
+    }
+
+    /// 单行文本里离点击点 x 最近的字节下标。
+    pub fn hit_index(&mut self, text: &str, style: &TextStyle, x: f32) -> usize {
+        let buffer = self.shape_line(text, style);
+        let Some(run) = buffer.layout_runs().next() else {
+            return 0;
+        };
+        let mut best = 0usize;
+        let mut best_d = f32::INFINITY;
+        for (i, _) in text.char_indices().chain(std::iter::once((text.len(), ' '))) {
+            let cx = run.cursor_position(&Cursor::new(0, i)).unwrap_or(0.0);
+            let d = (cx - x).abs();
+            if d < best_d {
+                best_d = d;
+                best = i;
+            }
+        }
+        best
+    }
+
+    /// 单行文本里 [start, end) 字节范围的选区矩形（x, 宽）。
+    pub fn selection_spans(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        start: usize,
+        end: usize,
+    ) -> Vec<(f32, f32)> {
+        let start = clamp_boundary(text, start);
+        let end = clamp_boundary(text, end);
+        let (start, end) = if start <= end { (start, end) } else { (end, start) };
+        if start == end {
+            return Vec::new();
+        }
+        let buffer = self.shape_line(text, style);
+        let Some(run) = buffer.layout_runs().next() else {
+            return Vec::new();
+        };
+        run.highlight(Cursor::new(0, start), Cursor::new(0, end))
+            .collect()
+    }
+
+    fn shape_line(&mut self, text: &str, style: &TextStyle) -> Buffer {
+        let metrics = Metrics::new(style.size_px, style.line_height_px);
+        let mut buffer = Buffer::new(&mut self.font_system, metrics);
+        buffer.set_size(None, None);
+        buffer.set_text(text, &Attrs::new(), Shaping::Advanced, None);
+        buffer.shape_until_scroll(&mut self.font_system, false);
+        buffer
     }
 
     /// 把一段文本排版并光栅化成一张 RGBA 图片。
@@ -136,6 +198,14 @@ impl Default for TextEngine {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn clamp_boundary(text: &str, mut index: usize) -> usize {
+    index = index.min(text.len());
+    while index > 0 && !text.is_char_boundary(index) {
+        index -= 1;
+    }
+    index
 }
 
 /// 直通 alpha 的 src-over。

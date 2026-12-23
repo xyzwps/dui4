@@ -9,3 +9,5 @@ nui-layout = { path = "../nui-layout" }
 nui-text = { path = "../nui-text" }
 nui-gfx = { path = "../nui-gfx" }
 winit = "0.30"
+arboard = "3"
+unicode-segmentation = "1"

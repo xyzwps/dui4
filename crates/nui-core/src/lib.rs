@@ -341,18 +341,20 @@ impl Tree {
     }
 
     /// 把多个根（主树 + 浮层）按顺序画成绘制指令。文本图片先确保生成，再统一借出。
+    /// `decorate` 在节点背景之后、子节点之前被调用，用于上层往节点里插自定义内容（如输入框）。
     pub fn paint_roots<'a>(
         &self,
         roots: &[NodeId],
         frame: &mut Vec<PaintOp<'a>>,
         tp: &'a mut TextPainter,
+        decorate: &mut dyn FnMut(NodeId, LayoutBox, &mut Vec<PaintOp<'a>>, &'a TextPainter),
     ) {
         for &r in roots {
             self.ensure_text(r, tp);
         }
         let tp: &'a TextPainter = tp;
         for &r in roots {
-            self.emit_ops(r, frame, tp);
+            self.emit_ops(r, frame, tp, decorate);
         }
     }
 
@@ -369,7 +371,13 @@ impl Tree {
         }
     }
 
-    fn emit_ops<'a>(&self, id: NodeId, frame: &mut Vec<PaintOp<'a>>, tp: &'a TextPainter) {
+    fn emit_ops<'a>(
+        &self,
+        id: NodeId,
+        frame: &mut Vec<PaintOp<'a>>,
+        tp: &'a TextPainter,
+        decorate: &mut dyn FnMut(NodeId, LayoutBox, &mut Vec<PaintOp<'a>>, &'a TextPainter),
+    ) {
         let node = self.node(id);
         if node.style.layout.display == Display::None {
             return;
@@ -403,8 +411,9 @@ impl Tree {
                 h: l.h,
             }));
         }
+        decorate(id, l, frame, tp);
         for &c in &node.children {
-            self.emit_ops(c, frame, tp);
+            self.emit_ops(c, frame, tp, decorate);
         }
         if node.scrollable {
             self.emit_scrollbar(id, node, frame);
