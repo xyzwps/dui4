@@ -10,6 +10,7 @@ export type { App, Component, MountOptions } from "./runtime";
 export type {
   AnchorInput,
   ButtonProps,
+  ImageProps,
   InputProps,
   OverlayProps,
   RefInput,

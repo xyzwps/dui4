@@ -3,9 +3,9 @@ use std::collections::VecDeque;
 use nui_core::{NodeId, Style};
 
 use crate::element::{
-    button_style, input_style, overlay_style, scroll_content_style, scroll_outer_style, view_style,
-    ButtonProps, Element, ElementKind, InputProps, NodeRef, OverlayProps, ScrollProps, TextProps,
-    ViewProps,
+    button_style, image_style, input_style, overlay_style, scroll_content_style, scroll_outer_style,
+    view_style, ButtonProps, Element, ElementKind, ImageProps, InputProps, NodeRef, OverlayProps,
+    ScrollProps, TextProps, ViewProps,
 };
 use crate::input::InputState;
 use crate::runtime::{OverlayMeta, Runtime};
@@ -14,6 +14,7 @@ use crate::runtime::{OverlayMeta, Runtime};
 pub(crate) enum Tag {
     View,
     Text,
+    Image,
     Input,
     Button,
     Scroll,
@@ -41,6 +42,7 @@ fn tag_of(kind: &ElementKind) -> Tag {
     match kind {
         ElementKind::View { .. } => Tag::View,
         ElementKind::Text(_) => Tag::Text,
+        ElementKind::Image(_) => Tag::Image,
         ElementKind::Input(_) => Tag::Input,
         ElementKind::Button { .. } => Tag::Button,
         ElementKind::Scroll { .. } => Tag::Scroll,
@@ -117,6 +119,7 @@ impl Runtime {
                 Some(self.reconcile_view(old, el, props, children, pending, default_wrap))
             }
             ElementKind::Text(tp) => Some(self.reconcile_text(old, el, tp, default_wrap)),
+            ElementKind::Image(props) => Some(self.reconcile_image(old, el, props)),
             ElementKind::Input(props) => Some(self.reconcile_input(old, el, props)),
             ElementKind::Button { props, child } => {
                 Some(self.reconcile_button(old, el, props, child, pending))
@@ -202,6 +205,49 @@ impl Runtime {
         MountedNode {
             node,
             tag: Tag::Text,
+            key: el.key.clone(),
+            node_ref,
+            children: Vec::new(),
+        }
+    }
+
+    fn reconcile_image(
+        &mut self,
+        old: Option<MountedNode>,
+        el: &Element,
+        props: &ImageProps,
+    ) -> MountedNode {
+        let style = image_style(props, self.scale);
+        let (node, old_ref) = match old {
+            Some(m) if m.tag == Tag::Image => {
+                if self.tree.node(m.node).style != style {
+                    self.tree.update_style(m.node, style);
+                }
+                let changed = match &self.tree.node(m.node).image {
+                    Some(img) => img.src != props.src || img.fit != props.fit,
+                    None => true,
+                };
+                if changed {
+                    self.tree.set_image_node(m.node, &props.src, props.fit);
+                }
+                (m.node, m.node_ref)
+            }
+            Some(m) => {
+                self.unmount(m);
+                (
+                    self.tree.create_image(style, &props.src, props.fit),
+                    None,
+                )
+            }
+            None => (
+                self.tree.create_image(style, &props.src, props.fit),
+                None,
+            ),
+        };
+        let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
+        MountedNode {
+            node,
+            tag: Tag::Image,
             key: el.key.clone(),
             node_ref,
             children: Vec::new(),

@@ -1,5 +1,11 @@
+import { existsSync } from "node:fs";
 import { For, Show, createSignal } from "solid-js";
 import { mount, theme } from "@nui/solid";
+
+// Resolve from the example directory (`just e ts-counter`) or the repo root (packed exe).
+const imageSrc =
+  ["assets/nui-demo.png", "examples/ts-counter/assets/nui-demo.png"].find((p) => existsSync(p)) ??
+  "assets/nui-demo.png";
 
 function App() {
   const [count, setCount] = createSignal(0);
@@ -98,8 +104,55 @@ function App() {
           <text color={theme().colors.textMuted}>字数：{bio().length}</text>
         </view>
       </view>
+
+      <view
+        direction="row"
+        gap={14}
+        align="center"
+        padding={12}
+        background={theme().colors.surface}
+      >
+        <view direction="column" gap={6} align="center">
+          <text sizePx={12} color={theme().colors.textMuted}>
+            contain
+          </text>
+          <view
+            width={120}
+            height={100}
+            align="center"
+            justify="center"
+            background={theme().colors.surfaceAlt}
+          >
+            <image src={imageSrc} width={120} height={100} fit="contain" />
+          </view>
+        </view>
+        <view direction="column" gap={6} align="center">
+          <text sizePx={12} color={theme().colors.textMuted}>
+            cover
+          </text>
+          <view width={120} height={100} background={theme().colors.surfaceAlt}>
+            <image src={imageSrc} width={120} height={100} fit="cover" />
+          </view>
+        </view>
+        <view direction="column" gap={6} align="center">
+          <text sizePx={12} color={theme().colors.textMuted}>
+            fill
+          </text>
+          <view width={120} height={100} background={theme().colors.surfaceAlt}>
+            <image src={imageSrc} width={120} height={100} fit="fill" />
+          </view>
+        </view>
+        <view direction="column" gap={6} align="center">
+          <text sizePx={12} color={theme().colors.textMuted}>
+            height=70 自动宽度
+          </text>
+          <view height={100} justify="center">
+            <image src={imageSrc} height={70} />
+          </view>
+        </view>
+      </view>
     </view>
   );
 }
 
-mount(App, { title: "nui · Solid 计数器", width: 900, height: 760 });
+mount(App, { title: "nui · Solid 计数器", width: 900, height: 920 });

@@ -1,6 +1,6 @@
 // Protocol spec conversion helpers: normalize ergonomic camelCase input into the protocol's enums/structs.
 
-import type { Axis, CrossAlign, Dim, Insets, MainAlign, Rgba } from "./protocol";
+import type { Axis, CrossAlign, Dim, ImageFit, Insets, MainAlign, Rgba } from "./protocol";
 import { namedColorHex } from "./colors";
 import type { Color } from "./theme";
 
@@ -16,6 +16,7 @@ export interface InsetsInput {
 export type AxisInput = "row" | "row-reverse" | "column" | "column-reverse";
 export type JustifyInput = "start" | "end" | "center" | "space-between" | "space-around" | "space-evenly";
 export type AlignInput = "start" | "end" | "center" | "stretch";
+export type ImageFitInput = "contain" | "cover" | "fill";
 
 export const AXIS: Record<AxisInput, Axis> = {
   row: 0,
@@ -38,6 +39,12 @@ export const ALIGN: Record<AlignInput, CrossAlign> = {
   end: 1,
   center: 2,
   stretch: 3,
+};
+
+export const FIT: Record<ImageFitInput, ImageFit> = {
+  contain: 0,
+  cover: 1,
+  fill: 2,
 };
 
 export function toRgba(c: Color): Rgba {

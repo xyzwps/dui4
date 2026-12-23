@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Instant;
 
-use nui_core::{NodeId, TextKey, TextPainter, Tree};
+use nui_core::{ImageCache, NodeId, TextKey, TextPainter, Tree};
 use nui_gfx::{PaintOp, Rect, Renderer};
 use nui_text::TextStyle;
 
@@ -59,6 +59,7 @@ pub(crate) struct OverlayMeta {
 pub struct Runtime {
     pub(crate) tree: Tree,
     pub(crate) painter: TextPainter,
+    pub(crate) images: ImageCache,
     pub(crate) build: Box<dyn Fn() -> Element>,
     pub(crate) dirty: Rc<Cell<bool>>,
     needs_paint: Cell<bool>,
@@ -90,6 +91,7 @@ impl Runtime {
         Self {
             tree: Tree::new(),
             painter: TextPainter::new(),
+            images: ImageCache::new(),
             build: Box::new(build),
             dirty,
             needs_paint: Cell::new(true),
@@ -242,8 +244,10 @@ impl Runtime {
     }
 
     fn layout(&mut self) {
+        let scale = self.scale;
         if let Some(root) = self.root {
-            self.tree.layout(root, self.viewport, &mut self.painter);
+            self.tree
+                .layout(root, self.viewport, &mut self.painter, &mut self.images, scale);
         }
         let metas: Vec<(NodeId, OverlayMeta)> = self
             .overlays
@@ -257,7 +261,7 @@ impl Runtime {
         let vp = self.viewport;
         for (node, meta) in metas {
             self.tree
-                .layout_at(node, vp, [0.0, 0.0], &mut self.painter);
+                .layout_at(node, vp, [0.0, 0.0], &mut self.painter, &mut self.images, scale);
             let size = {
                 let l = self.tree.node(node).layout;
                 [l.w, l.h]
@@ -980,6 +984,7 @@ impl Runtime {
         let tag = match m.tag {
             Tag::View => "View",
             Tag::Text => "Text",
+            Tag::Image => "Image",
             Tag::Input => "Input",
             Tag::Button => "Button",
             Tag::Scroll => "Scroll",
@@ -1013,6 +1018,7 @@ impl Runtime {
         }
         let label = match m.tag {
             Tag::Text => node.text.as_ref().map(|t| t.text.clone()),
+            Tag::Image => node.image.as_ref().map(|img| img.src.clone()),
             Tag::Input => self.inputs.get(&m.node).map(|st| {
                 if st.edit.text.is_empty() {
                     st.props.placeholder.clone()
@@ -1068,10 +1074,12 @@ impl Runtime {
         let Runtime {
             tree,
             painter,
+            images,
             inputs,
             ..
         } = self;
         tree.prepare_texts(&roots, painter);
+        tree.prepare_images(&roots, images);
         let mut dev_text: Vec<(TextKey, [f32; 2])> = Vec::new();
         if let Some(p) = &panel {
             let make_style = |color: [u8; 4]| TextStyle {
@@ -1099,8 +1107,9 @@ impl Runtime {
         }
         let draws = build_input_draws(painter, inputs, focused, scale);
         let tp: &TextPainter = painter;
+        let image_cache: &ImageCache = images;
         let mut ops: Vec<PaintOp> = Vec::new();
-        tree.paint_roots(&roots, &mut ops, tp, &mut |id, l, frame, tp| {
+        tree.paint_roots(&roots, &mut ops, tp, image_cache, &mut |id, l, frame, tp| {
             if let Some(draw) = draws.get(&id) {
                 draw.emit(l, frame, tp);
             }

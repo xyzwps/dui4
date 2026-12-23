@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/nui-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 export interface Insets {
   top: number;
@@ -20,6 +20,7 @@ export type Axis = 0 | 1 | 2 | 3;
 export type MainAlign = 0 | 1 | 2 | 3 | 4 | 5;
 export type CrossAlign = 0 | 1 | 2 | 3;
 export type LayerSide = 0 | 1;
+export type ImageFit = 0 | 1 | 2;
 
 export type Dim = { t: 0 } | { t: 1; v: number } | { t: 2; v: number };
 
@@ -94,13 +95,21 @@ export interface OverlaySpec {
   width: Dim;
 }
 
+export interface ImageSpec {
+  src: string;
+  width: Dim;
+  height: Dim;
+  fit: ImageFit;
+}
+
 export type NodeKind =
   | { type: "view"; spec: ViewSpec }
   | { type: "text"; spec: TextSpec }
   | { type: "button"; spec: ButtonSpec }
   | { type: "input"; spec: InputSpec }
   | { type: "scroll"; spec: ScrollSpec }
-  | { type: "overlay"; spec: OverlaySpec };
+  | { type: "overlay"; spec: OverlaySpec }
+  | { type: "image"; spec: ImageSpec };
 
 export type TreeOp =
   | { type: "insert"; id: number; parent: number | null; index: number; node: NodeKind }

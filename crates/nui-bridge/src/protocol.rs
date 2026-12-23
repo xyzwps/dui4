@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 3;
+pub const PROTOCOL_VERSION: u32 = 4;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -92,6 +92,7 @@ pub enum NodeKind {
     Input(InputSpec),
     Scroll(ScrollSpec),
     Overlay(OverlaySpec),
+    Image(ImageSpec),
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
@@ -158,6 +159,14 @@ pub enum LayerSide {
     #[default]
     Below,
     Above,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum ImageFit {
+    #[default]
+    Contain,
+    Cover,
+    Fill,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -328,6 +337,25 @@ impl Default for OverlaySpec {
             padding: Insets { top: 8.0, right: 8.0, bottom: 8.0, left: 8.0 },
             gap: 4.0,
             width: Dim::Auto,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ImageSpec {
+    pub src: String,
+    pub width: Dim,
+    pub height: Dim,
+    pub fit: ImageFit,
+}
+
+impl Default for ImageSpec {
+    fn default() -> Self {
+        Self {
+            src: String::new(),
+            width: Dim::Auto,
+            height: Dim::Auto,
+            fit: ImageFit::Contain,
         }
     }
 }

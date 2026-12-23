@@ -1161,6 +1161,8 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -1494,6 +1496,7 @@ dependencies = [
 name = "nui-core"
 version = "0.0.1-alpha.3"
 dependencies = [
+ "image",
  "nui-gfx",
  "nui-layout",
  "nui-text",

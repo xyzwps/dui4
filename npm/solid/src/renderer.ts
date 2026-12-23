@@ -7,6 +7,7 @@ import type { Theme } from "@nui/core/theme";
 import {
   ALIGN,
   AXIS,
+  FIT,
   JUSTIFY,
   toDim,
   toInsets,
@@ -15,11 +16,13 @@ import {
   type AxisInput,
   type Color,
   type DimInput,
+  type ImageFitInput,
   type InsetsInput,
   type JustifyInput,
 } from "@nui/core/spec";
 import type {
   ButtonSpec,
+  ImageSpec,
   InputSpec,
   NodeKind,
   OverlaySpec,
@@ -31,9 +34,9 @@ import type {
 import { setActiveRenderer } from "./instance";
 import { theme } from "./theme";
 
-export type HostKind = "view" | "text" | "button" | "input" | "scroll" | "overlay";
+export type HostKind = "view" | "text" | "image" | "button" | "input" | "scroll" | "overlay";
 
-const HOST_KINDS = new Set<string>(["view", "text", "button", "input", "scroll", "overlay"]);
+const HOST_KINDS = new Set<string>(["view", "text", "image", "button", "input", "scroll", "overlay"]);
 
 export interface SolidNode {
   kind: HostKind;
@@ -397,6 +400,15 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           wrap,
         };
         return { type: "text", spec };
+      }
+      case "image": {
+        const spec: ImageSpec = {
+          src: String((p.src as string | undefined) ?? ""),
+          width: toDim(p.width as DimInput | undefined),
+          height: toDim(p.height as DimInput | undefined),
+          fit: FIT[(p.fit as ImageFitInput | undefined) ?? "contain"],
+        };
+        return { type: "image", spec };
       }
       case "button": {
         const onPress = typeof p.onPress === "function" ? (p.onPress as () => void) : null;

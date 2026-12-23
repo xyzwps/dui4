@@ -177,6 +177,50 @@ test("input 回调触发信号更新并回写 value", () => {
   inst.dispose();
 });
 
+test("image 节点支持 src/width/fit 并随属性更新", () => {
+  setTheme("dark");
+  const [src, setSrc] = createSignal("a.png");
+  const [fit, setFit] = createSignal<"contain" | "cover" | "fill">("cover");
+  const { cap, inst, dispose } = mountTree(() => (
+    <view>
+      <image src={src()} width={64} fit={fit()} />
+      <image src="b.png" height={32} />
+    </view>
+  ));
+
+  const imageOps = cap.ops.filter(
+    (o): o is Extract<TreeOp, { type: "insert" }> =>
+      o.type === "insert" && o.node.type === "image",
+  );
+  expect(imageOps).toHaveLength(2);
+  expect(imageOps[0]!.node).toEqual({
+    type: "image",
+    spec: { src: "a.png", width: { t: 1, v: 64 }, height: { t: 0 }, fit: 1 },
+  });
+  expect(imageOps[1]!.node).toEqual({
+    type: "image",
+    spec: { src: "b.png", width: { t: 0 }, height: { t: 1, v: 32 }, fit: 0 },
+  });
+
+  const base = cap.ops.length;
+  setSrc("c.png");
+  setFit("fill");
+  inst.flush();
+  const updates = cap.ops.slice(base);
+  expect(updates).toHaveLength(1);
+  expect(updates[0]).toEqual({
+    type: "update",
+    id: imageOps[0]!.id,
+    node: {
+      type: "image",
+      spec: { src: "c.png", width: { t: 1, v: 64 }, height: { t: 0 }, fit: 2 },
+    },
+  });
+
+  dispose();
+  inst.dispose();
+});
+
 test("For 重排发 move，Show 切换发 insert/remove", () => {
   setTheme("dark");
   const [items, setItems] = createSignal([1, 2, 3]);

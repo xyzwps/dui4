@@ -12,6 +12,23 @@ pub struct Rect {
     pub h: f32,
 }
 
+/// Decoded RGBA8 image pixels.
+#[derive(Clone, Debug)]
+pub struct ImageData {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: Vec<u8>,
+}
+
+/// How an image is fitted into its layout box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ImageFit {
+    #[default]
+    Contain,
+    Cover,
+    Fill,
+}
+
 /// Paint commands: [PushClip/PopClip supported since P2; other shapes are still a minimal set].
 pub enum PaintOp<'a> {
     Quad {
@@ -21,6 +38,11 @@ pub enum PaintOp<'a> {
     Text {
         pos: [f32; 2],
         image: &'a TextImage,
+    },
+    Image {
+        rect: Rect,
+        image: &'a ImageData,
+        fit: ImageFit,
     },
     PushClip(Rect),
     PopClip,
@@ -69,7 +91,7 @@ struct ColorVertex {
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
-struct TextVertex {
+struct TextureVertex {
     pos: [f32; 2],
     uv: [f32; 2],
 }
@@ -79,12 +101,48 @@ enum Step {
         first: u32,
         count: u32,
     },
-    Text {
+    Texture {
         buffer: wgpu::Buffer,
         bind_group: wgpu::BindGroup,
         count: u32,
     },
     Clip([u32; 4]),
+}
+
+fn fit_geometry(dst: Rect, image: &ImageData, fit: ImageFit) -> Option<(Rect, [[f32; 2]; 4])> {
+    if dst.w <= 0.0 || dst.h <= 0.0 || image.width == 0 || image.height == 0 {
+        return None;
+    }
+    let iw = image.width as f32;
+    let ih = image.height as f32;
+    let full = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    match fit {
+        ImageFit::Fill => Some((dst, full)),
+        ImageFit::Contain => {
+            let scale = (dst.w / iw).min(dst.h / ih);
+            let w = iw * scale;
+            let h = ih * scale;
+            Some((
+                Rect {
+                    x: dst.x + (dst.w - w) * 0.5,
+                    y: dst.y + (dst.h - h) * 0.5,
+                    w,
+                    h,
+                },
+                full,
+            ))
+        }
+        ImageFit::Cover => {
+            let scale = (dst.w / iw).max(dst.h / ih);
+            let src_w = dst.w / scale;
+            let src_h = dst.h / scale;
+            let u0 = (iw - src_w) * 0.5 / iw;
+            let v0 = (ih - src_h) * 0.5 / ih;
+            let u1 = 1.0 - u0;
+            let v1 = 1.0 - v0;
+            Some((dst, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]))
+        }
+    }
 }
 
 fn intersect(a: Rect, b: Rect) -> Rect {
@@ -121,6 +179,7 @@ pub struct Renderer {
     text_pipeline: wgpu::RenderPipeline,
     text_bgl: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
+    image_sampler: wgpu::Sampler,
     size: [f32; 2],
 }
 
@@ -225,7 +284,7 @@ impl Renderer {
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
                 buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: std::mem::size_of::<TextVertex>() as u64,
+                    array_stride: std::mem::size_of::<TextureVertex>() as u64,
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2],
                 })],
@@ -253,6 +312,12 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Nearest,
             ..Default::default()
         });
+        let image_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("nui image sampler"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
 
         Self {
             surface,
@@ -263,6 +328,7 @@ impl Renderer {
             text_pipeline,
             text_bgl,
             sampler,
+            image_sampler,
             size: [w as f32, h as f32],
         }
     }
@@ -282,6 +348,97 @@ impl Renderer {
             x / self.size[0] * 2.0 - 1.0,
             1.0 - y / self.size[1] * 2.0,
         ]
+    }
+
+    /// Upload an RGBA8 texture and append a textured-quad step drawing it into `dst` with `uv` corners.
+    fn push_texture(
+        &self,
+        steps: &mut Vec<Step>,
+        width: u32,
+        height: u32,
+        pixels: &[u8],
+        sampler: &wgpu::Sampler,
+        dst: Rect,
+        uv: [[f32; 2]; 4],
+    ) {
+        let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("nui texture image"),
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            pixels,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(width * 4),
+                rows_per_image: Some(height),
+            },
+            wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+        );
+        let tex_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("nui texture bind group"),
+            layout: &self.text_bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::Sampler(sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&tex_view),
+                },
+            ],
+        });
+
+        let x0 = dst.x;
+        let y0 = dst.y;
+        let x1 = x0 + dst.w;
+        let y1 = y0 + dst.h;
+        let p0 = self.clip(x0, y0);
+        let p1 = self.clip(x1, y0);
+        let p2 = self.clip(x1, y1);
+        let p3 = self.clip(x0, y1);
+        let verts = [
+            TextureVertex { pos: p0, uv: uv[0] },
+            TextureVertex { pos: p1, uv: uv[1] },
+            TextureVertex { pos: p2, uv: uv[2] },
+            TextureVertex { pos: p0, uv: uv[0] },
+            TextureVertex { pos: p2, uv: uv[2] },
+            TextureVertex { pos: p3, uv: uv[3] },
+        ];
+        let buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("nui texture vertices"),
+                contents: bytemuck::cast_slice(&verts),
+                usage: wgpu::BufferUsages::VERTEX,
+            });
+        steps.push(Step::Texture {
+            buffer,
+            bind_group,
+            count: 6,
+        });
     }
 
     pub fn render(&mut self, ops: &[PaintOp]) {
@@ -356,85 +513,43 @@ impl Renderer {
                         steps.push(Step::Clip(sc));
                         last_sc = Some(sc);
                     }
-                    let texture = self.device.create_texture(&wgpu::TextureDescriptor {
-                        label: Some("nui text image"),
-                        size: wgpu::Extent3d {
-                            width: image.width,
-                            height: image.height,
-                            depth_or_array_layers: 1,
-                        },
-                        mip_level_count: 1,
-                        sample_count: 1,
-                        dimension: wgpu::TextureDimension::D2,
-                        format: wgpu::TextureFormat::Rgba8Unorm,
-                        usage: wgpu::TextureUsages::TEXTURE_BINDING
-                            | wgpu::TextureUsages::COPY_DST,
-                        view_formats: &[],
-                        texture_binding_view_dimension: None,
-                    });
-                    self.queue.write_texture(
-                        wgpu::TexelCopyTextureInfo {
-                            texture: &texture,
-                            mip_level: 0,
-                            origin: wgpu::Origin3d::ZERO,
-                            aspect: wgpu::TextureAspect::All,
-                        },
+                    let dst = Rect {
+                        x: pos[0],
+                        y: pos[1],
+                        w: image.width as f32,
+                        h: image.height as f32,
+                    };
+                    let full = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+                    self.push_texture(
+                        &mut steps,
+                        image.width,
+                        image.height,
                         &image.pixels,
-                        wgpu::TexelCopyBufferLayout {
-                            offset: 0,
-                            bytes_per_row: Some(image.width * 4),
-                            rows_per_image: Some(image.height),
-                        },
-                        wgpu::Extent3d {
-                            width: image.width,
-                            height: image.height,
-                            depth_or_array_layers: 1,
-                        },
+                        &self.sampler,
+                        dst,
+                        full,
                     );
-                    let tex_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-                    let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                        label: Some("nui text bind group"),
-                        layout: &self.text_bgl,
-                        entries: &[
-                            wgpu::BindGroupEntry {
-                                binding: 0,
-                                resource: wgpu::BindingResource::Sampler(&self.sampler),
-                            },
-                            wgpu::BindGroupEntry {
-                                binding: 1,
-                                resource: wgpu::BindingResource::TextureView(&tex_view),
-                            },
-                        ],
-                    });
-
-                    let x0 = pos[0];
-                    let y0 = pos[1];
-                    let x1 = x0 + image.width as f32;
-                    let y1 = y0 + image.height as f32;
-                    let p0 = self.clip(x0, y0);
-                    let p1 = self.clip(x1, y0);
-                    let p2 = self.clip(x1, y1);
-                    let p3 = self.clip(x0, y1);
-                    let verts = [
-                        TextVertex { pos: p0, uv: [0.0, 0.0] },
-                        TextVertex { pos: p1, uv: [1.0, 0.0] },
-                        TextVertex { pos: p2, uv: [1.0, 1.0] },
-                        TextVertex { pos: p0, uv: [0.0, 0.0] },
-                        TextVertex { pos: p2, uv: [1.0, 1.0] },
-                        TextVertex { pos: p3, uv: [0.0, 1.0] },
-                    ];
-                    let buffer = self
-                        .device
-                        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                            label: Some("nui text vertices"),
-                            contents: bytemuck::cast_slice(&verts),
-                            usage: wgpu::BufferUsages::VERTEX,
-                        });
-                    steps.push(Step::Text {
-                        buffer,
-                        bind_group,
-                        count: 6,
-                    });
+                }
+                PaintOp::Image { rect, image, fit } => {
+                    let Some((dst, uv)) = fit_geometry(*rect, image, *fit) else {
+                        continue;
+                    };
+                    let Some(sc) = to_scissor(eff, self.size) else {
+                        continue;
+                    };
+                    if last_sc != Some(sc) {
+                        steps.push(Step::Clip(sc));
+                        last_sc = Some(sc);
+                    }
+                    self.push_texture(
+                        &mut steps,
+                        image.width,
+                        image.height,
+                        &image.pixels,
+                        &self.image_sampler,
+                        dst,
+                        uv,
+                    );
                 }
             }
         }
@@ -485,7 +600,7 @@ impl Renderer {
                         rpass.set_vertex_buffer(0, quad_buffer.as_ref().unwrap().slice(..));
                         rpass.draw(*first..*first + *count, 0..1);
                     }
-                    Step::Text {
+                    Step::Texture {
                         buffer,
                         bind_group,
                         count,

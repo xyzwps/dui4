@@ -7,6 +7,10 @@ use nui_text::TextStyle;
 mod paint;
 pub use paint::{TextKey, TextPainter};
 
+mod image;
+pub use image::ImageCache;
+pub use nui_gfx::{ImageData, ImageFit};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct NodeId(pub usize);
 
@@ -39,10 +43,17 @@ pub struct TextContent {
     pub style: TextStyle,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImageContent {
+    pub src: String,
+    pub fit: ImageFit,
+}
+
 #[derive(Clone, Debug)]
 pub struct Node {
     pub style: Style,
     pub text: Option<TextContent>,
+    pub image: Option<ImageContent>,
     pub children: Vec<NodeId>,
     pub layout: LayoutBox,
     pub(crate) layout_id: LayoutId,
@@ -61,6 +72,7 @@ pub struct Tree {
     nodes: Vec<Option<Node>>,
     free: Vec<usize>,
     engine: FlexEngine,
+    layout_scale: Option<f32>,
 }
 
 impl Tree {
@@ -69,6 +81,7 @@ impl Tree {
             nodes: Vec::new(),
             free: Vec::new(),
             engine: FlexEngine::new(),
+            layout_scale: None,
         }
     }
 
@@ -77,6 +90,7 @@ impl Tree {
         let node = Node {
             style,
             text: None,
+            image: None,
             children: Vec::new(),
             layout: LayoutBox::default(),
             layout_id,
@@ -91,6 +105,15 @@ impl Tree {
         self.node_mut(id).text = Some(TextContent {
             text: text.to_string(),
             style: text_style,
+        });
+        id
+    }
+
+    pub fn create_image(&mut self, style: Style, src: &str, fit: ImageFit) -> NodeId {
+        let id = self.create(style);
+        self.node_mut(id).image = Some(ImageContent {
+            src: src.to_string(),
+            fit,
         });
         id
     }
@@ -164,6 +187,29 @@ impl Tree {
         self.engine.mark_dirty(layout_id);
     }
 
+    pub fn set_image_node(&mut self, id: NodeId, src: &str, fit: ImageFit) {
+        {
+            let node = self.node_mut(id);
+            match &mut node.image {
+                Some(img) => {
+                    if img.src != src {
+                        img.src.clear();
+                        img.src.push_str(src);
+                    }
+                    img.fit = fit;
+                }
+                None => {
+                    node.image = Some(ImageContent {
+                        src: src.to_string(),
+                        fit,
+                    })
+                }
+            }
+        }
+        let layout_id = self.node(id).layout_id;
+        self.engine.mark_dirty(layout_id);
+    }
+
     pub fn set_children(&mut self, id: NodeId, children: &[NodeId]) {
         {
             let node = self.node_mut(id);
@@ -211,25 +257,61 @@ impl Tree {
     }
 
     /// Run layout and write absolute coordinates back to the root and the whole subtree's layout.
-    pub fn layout(&mut self, root: NodeId, avail: [f32; 2], tp: &mut TextPainter) {
-        self.layout_at(root, avail, [0.0, 0.0], tp);
+    pub fn layout(
+        &mut self,
+        root: NodeId,
+        avail: [f32; 2],
+        tp: &mut TextPainter,
+        images: &mut ImageCache,
+        scale: f32,
+    ) {
+        self.layout_at(root, avail, [0.0, 0.0], tp, images, scale);
     }
 
     /// Layout with origin as the root's top-left corner; used when laying out an overlay separately.
+    /// `scale` converts logical intrinsic sizes (image pixels) into physical layout units.
     pub fn layout_at(
         &mut self,
         root: NodeId,
         avail: [f32; 2],
         origin: [f32; 2],
         tp: &mut TextPainter,
+        images: &mut ImageCache,
+        scale: f32,
     ) {
         let mut texts: HashMap<LayoutId, (String, TextStyle)> = HashMap::new();
         self.collect_texts(root, &mut texts);
+        let mut image_srcs: HashMap<LayoutId, String> = HashMap::new();
+        self.collect_images(root, &mut image_srcs);
+        if self.layout_scale != Some(scale) {
+            self.layout_scale = Some(scale);
+            for lid in image_srcs.keys() {
+                self.engine.mark_dirty(*lid);
+            }
+        }
+        let mut image_sizes: HashMap<LayoutId, [f32; 2]> = HashMap::new();
+        for (lid, src) in &image_srcs {
+            if let Some(data) = images.load(src) {
+                image_sizes.insert(
+                    *lid,
+                    [data.width as f32 * scale, data.height as f32 * scale],
+                );
+            }
+        }
 
         let mut measures: HashMap<(LayoutId, Option<u32>), [f32; 2]> = HashMap::new();
         let root_layout = self.node(root).layout_id;
         self.engine
-            .compute(root_layout, avail, |lid, known_w, avail_w| {
+            .compute(root_layout, avail, |lid, known_w, known_h, avail_w| {
+                if let Some(&[iw, ih]) = image_sizes.get(&lid) {
+                    let ratio = if ih > 0.0 { iw / ih } else { 0.0 };
+                    return match (known_w, known_h) {
+                        (Some(w), Some(h)) => [w, h],
+                        (Some(w), None) => [w, if ratio > 0.0 { w / ratio } else { 0.0 }],
+                        (None, Some(h)) => [h * ratio, h],
+                        (None, None) => [iw, ih],
+                    };
+                }
                 let Some((text, style)) = texts.get(&lid) else {
                     return [0.0, 0.0];
                 };
@@ -263,6 +345,16 @@ impl Tree {
         }
         for &c in &node.children {
             self.collect_texts(c, out);
+        }
+    }
+
+    fn collect_images(&self, id: NodeId, out: &mut HashMap<LayoutId, String>) {
+        let node = self.node(id);
+        if let Some(img) = &node.image {
+            out.insert(node.layout_id, img.src.clone());
+        }
+        for &c in &node.children {
+            self.collect_images(c, out);
         }
     }
 
@@ -389,17 +481,25 @@ impl Tree {
         }
     }
 
-    /// Paint multiple roots (main tree + overlays) in order into paint ops. `prepare_texts` must be called first.
+    /// Pre-load all image sources for multiple roots (main tree + overlays); afterwards `paint_roots` only borrows the cache immutably.
+    pub fn prepare_images(&self, roots: &[NodeId], images: &mut ImageCache) {
+        for &r in roots {
+            self.ensure_image(r, images);
+        }
+    }
+
+    /// Paint multiple roots (main tree + overlays) in order into paint ops. `prepare_texts` and `prepare_images` must be called first.
     /// `decorate` is called after the node background and before its children, letting upper layers inject custom content (e.g. input fields).
     pub fn paint_roots<'a>(
         &self,
         roots: &[NodeId],
         frame: &mut Vec<PaintOp<'a>>,
         tp: &'a TextPainter,
+        images: &'a ImageCache,
         decorate: &mut dyn FnMut(NodeId, LayoutBox, &mut Vec<PaintOp<'a>>, &'a TextPainter),
     ) {
         for &r in roots {
-            self.emit_ops(r, frame, tp, decorate);
+            self.emit_ops(r, frame, tp, images, decorate);
         }
     }
 
@@ -416,11 +516,25 @@ impl Tree {
         }
     }
 
+    fn ensure_image(&self, id: NodeId, images: &mut ImageCache) {
+        let node = self.node(id);
+        if node.style.layout.display == Display::None {
+            return;
+        }
+        if let Some(img) = &node.image {
+            images.load(&img.src);
+        }
+        for &c in &node.children {
+            self.ensure_image(c, images);
+        }
+    }
+
     fn emit_ops<'a>(
         &self,
         id: NodeId,
         frame: &mut Vec<PaintOp<'a>>,
         tp: &'a TextPainter,
+        images: &'a ImageCache,
         decorate: &mut dyn FnMut(NodeId, LayoutBox, &mut Vec<PaintOp<'a>>, &'a TextPainter),
     ) {
         let node = self.node(id);
@@ -441,6 +555,22 @@ impl Tree {
                 });
             }
         }
+        if let Some(img) = &node.image {
+            if l.w > 0.0 && l.h > 0.0 {
+                if let Some(data) = images.get(&img.src) {
+                    frame.push(PaintOp::Image {
+                        rect: nui_gfx::Rect {
+                            x: l.x,
+                            y: l.y,
+                            w: l.w,
+                            h: l.h,
+                        },
+                        image: data,
+                        fit: img.fit,
+                    });
+                }
+            }
+        }
         if let Some(t) = &node.text {
             let key = TextKey::new(&t.text, &t.style, Some(l.w));
             frame.push(PaintOp::Text {
@@ -458,7 +588,7 @@ impl Tree {
         }
         decorate(id, l, frame, tp);
         for &c in &node.children {
-            self.emit_ops(c, frame, tp, decorate);
+            self.emit_ops(c, frame, tp, images, decorate);
         }
         if node.scrollable {
             self.emit_scrollbar(id, node, frame);
@@ -548,13 +678,14 @@ mod tests {
     fn text_style_change_invalidates_layout() {
         let mut tree = Tree::new();
         let mut tp = TextPainter::new();
+        let mut images = ImageCache::new();
         let root = tree.create(Style::default());
         let label = tree.create_text(Style::default(), "Hello 世界", text_style(16.0, true));
         tree.set_children(root, &[label]);
-        tree.layout(root, [400.0, 200.0], &mut tp);
+        tree.layout(root, [400.0, 200.0], &mut tp, &mut images, 1.0);
         let small = tree.node(label).layout;
         tree.set_text_node(label, "Hello 世界", text_style(32.0, true));
-        tree.layout(root, [400.0, 200.0], &mut tp);
+        tree.layout(root, [400.0, 200.0], &mut tp, &mut images, 1.0);
         let large = tree.node(label).layout;
         assert!(large.w > small.w, "small={small:?} large={large:?}");
         assert!(large.h > small.h, "small={small:?} large={large:?}");
@@ -564,6 +695,7 @@ mod tests {
     fn wrapped_text_stays_inside_row_padding() {
         let mut tree = Tree::new();
         let mut tp = TextPainter::new();
+        let mut images = ImageCache::new();
         let root = tree.create(Style {
             layout: FlexStyle {
                 direction: Direction::Row,
@@ -576,7 +708,7 @@ mod tests {
         let content = "这是一段比较长的文本，默认会在窄容器里自动换行。";
         let label = tree.create_text(Style::default(), content, text_style(15.0, true));
         tree.set_children(root, &[label]);
-        tree.layout(root, [900.0, 760.0], &mut tp);
+        tree.layout(root, [900.0, 760.0], &mut tp, &mut images, 1.0);
         let child = tree.node(label).layout;
         assert!((child.x - 8.0).abs() < 0.01, "child={child:?}");
         assert!((child.w - 164.0).abs() < 0.01, "child={child:?}");
@@ -596,6 +728,7 @@ mod tests {
     fn wrap_false_keeps_single_line_in_narrow_container() {
         let mut tree = Tree::new();
         let mut tp = TextPainter::new();
+        let mut images = ImageCache::new();
         let root = tree.create(Style {
             layout: FlexStyle {
                 direction: Direction::Column,
@@ -607,11 +740,108 @@ mod tests {
         let content = "Lorem ipsum dolor sit amet consectetur adipiscing elit";
         let label = tree.create_text(Style::default(), content, text_style(16.0, true));
         tree.set_children(root, &[label]);
-        tree.layout(root, [400.0, 200.0], &mut tp);
+        tree.layout(root, [400.0, 200.0], &mut tp, &mut images, 1.0);
         let wrapped = tree.node(label).layout;
         tree.set_text_node(label, content, text_style(16.0, false));
-        tree.layout(root, [400.0, 200.0], &mut tp);
+        tree.layout(root, [400.0, 200.0], &mut tp, &mut images, 1.0);
         let nowrap = tree.node(label).layout;
         assert!(wrapped.h > nowrap.h, "wrapped={wrapped:?} nowrap={nowrap:?}");
+    }
+
+    #[test]
+    fn image_intrinsic_and_aspect_sizing() {
+        let path = std::env::temp_dir().join(format!(
+            "nui-core-image-test-{}.png",
+            std::process::id()
+        ));
+        let mut pixels = ::image::RgbaImage::new(40, 20);
+        for px in pixels.pixels_mut() {
+            *px = ::image::Rgba([255, 0, 0, 255]);
+        }
+        pixels.save(&path).unwrap();
+        let src = path.to_string_lossy().to_string();
+
+        let mut tree = Tree::new();
+        let mut tp = TextPainter::new();
+        let mut images = ImageCache::new();
+        let root = tree.create(Style {
+            layout: FlexStyle {
+                direction: Direction::Column,
+                align_items: nui_layout::Align::Start,
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        let auto = tree.create_image(Style::default(), &src, ImageFit::Contain);
+        let fixed_w = tree.create_image(
+            Style {
+                layout: FlexStyle {
+                    width: Length::Px(80.0),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            &src,
+            ImageFit::Cover,
+        );
+        let fixed_h = tree.create_image(
+            Style {
+                layout: FlexStyle {
+                    height: Length::Px(10.0),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            &src,
+            ImageFit::Fill,
+        );
+        let missing = tree.create_image(
+            Style::default(),
+            &format!("{src}.missing"),
+            ImageFit::Contain,
+        );
+        tree.set_children(root, &[auto, fixed_w, fixed_h, missing]);
+        tree.layout(root, [400.0, 300.0], &mut tp, &mut images, 1.0);
+
+        let l0 = tree.node(auto).layout;
+        assert_eq!((l0.w, l0.h), (40.0, 20.0), "auto={l0:?}");
+        let l1 = tree.node(fixed_w).layout;
+        assert_eq!((l1.w, l1.h), (80.0, 40.0), "fixed_w={l1:?}");
+        let l2 = tree.node(fixed_h).layout;
+        assert_eq!((l2.w, l2.h), (20.0, 10.0), "fixed_h={l2:?}");
+        let l3 = tree.node(missing).layout;
+        assert_eq!((l3.w, l3.h), (0.0, 0.0), "missing={l3:?}");
+
+        // Intrinsic pixels are logical units, so they follow the display scale; explicit styles are already physical
+        tree.layout(root, [400.0, 300.0], &mut tp, &mut images, 2.0);
+        let scaled = tree.node(auto).layout;
+        assert_eq!((scaled.w, scaled.h), (80.0, 40.0), "scaled={scaled:?}");
+        let scaled_w = tree.node(fixed_w).layout;
+        assert_eq!((scaled_w.w, scaled_w.h), (80.0, 40.0), "scaled_w={scaled_w:?}");
+        tree.layout(root, [400.0, 300.0], &mut tp, &mut images, 1.0);
+
+        tree.prepare_images(&[root], &mut images);
+        let mut ops = Vec::new();
+        tree.paint_roots(&[root], &mut ops, &tp, &images, &mut |_, _, _, _| {});
+        let painted: Vec<_> = ops
+            .iter()
+            .filter_map(|op| match op {
+                PaintOp::Image {
+                    rect,
+                    image,
+                    fit,
+                } => Some((rect.w, rect.h, image.width, image.height, *fit)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            painted,
+            vec![
+                (40.0, 20.0, 40, 20, ImageFit::Contain),
+                (80.0, 40.0, 40, 20, ImageFit::Cover),
+                (20.0, 10.0, 40, 20, ImageFit::Fill),
+            ]
+        );
+        let _ = std::fs::remove_file(&path);
     }
 }

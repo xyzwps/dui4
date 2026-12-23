@@ -244,6 +244,15 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeDim(w, s.width);
       break;
     }
+    case "image": {
+      const s = node.spec;
+      w.varint(6);
+      w.str(s.src);
+      encodeDim(w, s.width);
+      encodeDim(w, s.height);
+      w.varint(s.fit);
+      break;
+    }
   }
 }
 

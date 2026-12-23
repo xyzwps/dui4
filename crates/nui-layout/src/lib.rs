@@ -233,12 +233,13 @@ impl FlexEngine {
         self.taffy.mark_dirty(id.0).expect("taffy mark_dirty");
     }
 
-    /// Compute layout. `measure` is only called for leaf nodes with unknown dimensions (used for text nodes).
+    /// Compute layout. `measure` is only called for leaf nodes with unknown dimensions (text and image nodes).
+    /// It receives (known width, known height, available width) and returns the leaf's intrinsic size.
     pub fn compute(
         &mut self,
         root: LayoutId,
         avail: [f32; 2],
-        mut measure: impl FnMut(LayoutId, Option<f32>, Option<f32>) -> [f32; 2],
+        mut measure: impl FnMut(LayoutId, Option<f32>, Option<f32>, Option<f32>) -> [f32; 2],
     ) {
         let available = taffy::Size {
             width: taffy::AvailableSpace::Definite(avail[0]),
@@ -254,7 +255,7 @@ impl FlexEngine {
                     taffy::AvailableSpace::MinContent => Some(0.0),
                     taffy::AvailableSpace::MaxContent => None,
                 };
-                let m = measure(LayoutId(node), known_w, avail_w);
+                let m = measure(LayoutId(node), known_w, known_h, avail_w);
                 let width = match (known_w, avail_w) {
                     (Some(k), Some(a)) if a < k && m[0] > 0.0 => m[0],
                     (Some(k), _) => k,

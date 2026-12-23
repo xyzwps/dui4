@@ -2,10 +2,10 @@ use nui_bridge::*;
 use nui_widgets::Key;
 
 // Byte-for-byte identical to the golden vectors in npm/nui/test/codec.test.ts (locks the wire format across languages)
-const PATCH_HEX: &str = "030100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f0101020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f0003020101000202";
-const BATCH_HEX: &str = "03000003000c010361626300040001";
-const LAYOUT_HEX: &str = "0301070000c03f000000400000f24100000041";
-const ALL_NODES_HEX: &str = "03010005000a00000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e0000004100002041000000410000204100000000000000000000000000000000000100001842000000000001150116000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f000000410000004100000041000000410000804000";
+const PATCH_HEX: &str = "040100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f0101020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f0003020101000202";
+const BATCH_HEX: &str = "04000003000c010361626300040001";
+const LAYOUT_HEX: &str = "0401070000c03f000000400000f24100000041";
+const ALL_NODES_HEX: &str = "04010006000a00000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e0000004100002041000000410000204100000000000000000000000000000000000100001842000000000001150116000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f000000410000004100000041000000410000804000000f010a040605612e706e6701000080420001";
 
 fn text_node(s: &str) -> NodeKind {
     NodeKind::Text(TextSpec {
@@ -222,8 +222,7 @@ fn bridge_click_input_patch() {
 }
 
 #[test]
-fn bridge_move_and_remove_reflow() {
-    let bridge = Bridge::new();
+fn bridge_move_and_remove_reflow() {    let bridge = Bridge::new();
     let mut runtime = bridge.runtime();
     runtime.set_scale(1.0);
     runtime.set_viewport([400.0, 200.0]);
@@ -292,6 +291,62 @@ fn bridge_move_and_remove_reflow() {
     );
     let r3 = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 3 }));
     assert_eq!(r3.x, 0.0);
+}
+
+#[test]
+fn bridge_image_layout() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(1.0);
+    runtime.set_viewport([400.0, 300.0]);
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![
+                TreeOp::Insert {
+                    id: 1,
+                    parent: None,
+                    index: 0,
+                    node: NodeKind::View(ViewSpec {
+                        direction: Axis::Column,
+                        ..Default::default()
+                    }),
+                },
+                TreeOp::Insert {
+                    id: 2,
+                    parent: Some(1),
+                    index: 0,
+                    node: NodeKind::Image(ImageSpec {
+                        src: "missing.png".into(),
+                        width: Dim::Px(40.0),
+                        height: Dim::Px(30.0),
+                        fit: ImageFit::Fill,
+                    }),
+                },
+            ],
+        }),
+    );
+    let rect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
+    assert_eq!((rect.w, rect.h), (40.0, 30.0));
+
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![TreeOp::Update {
+                id: 2,
+                node: NodeKind::Image(ImageSpec {
+                    src: "missing.png".into(),
+                    width: Dim::Px(50.0),
+                    height: Dim::Px(20.0),
+                    fit: ImageFit::Contain,
+                }),
+            }],
+        }),
+    );
+    let rect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
+    assert_eq!((rect.w, rect.h), (50.0, 20.0));
 }
 
 #[test]
@@ -387,6 +442,17 @@ fn protocol_golden_hex() {
                     placement: LayerSide::Above,
                     on_dismiss: Some(23),
                     ..Default::default()
+                }),
+            },
+            TreeOp::Insert {
+                id: 15,
+                parent: Some(10),
+                index: 4,
+                node: NodeKind::Image(ImageSpec {
+                    src: "a.png".into(),
+                    width: Dim::Px(64.0),
+                    height: Dim::Auto,
+                    fit: ImageFit::Cover,
                 }),
             },
         ],

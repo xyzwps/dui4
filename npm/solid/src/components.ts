@@ -6,6 +6,7 @@ import type {
   AxisInput,
   Color,
   DimInput,
+  ImageFitInput,
   InsetsInput,
   JustifyInput,
 } from "@nui/core/spec";
@@ -42,6 +43,13 @@ export interface TextProps extends BaseProps {
   sizePx?: number;
   color?: Color;
   wrap?: boolean;
+}
+
+export interface ImageProps extends BaseProps {
+  src: string;
+  width?: DimInput;
+  height?: DimInput;
+  fit?: ImageFitInput;
 }
 
 export interface ButtonProps extends BaseProps {

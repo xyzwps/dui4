@@ -1,6 +1,7 @@
 import type { Element as SolidElement } from "solid-js";
 import type {
   ButtonProps,
+  ImageProps,
   InputProps,
   OverlayProps,
   ScrollProps,
@@ -20,6 +21,7 @@ export namespace JSX {
   export interface IntrinsicElements {
     view: ViewProps;
     text: TextProps;
+    image: ImageProps;
     button: ButtonProps;
     input: InputProps;
     scroll: ScrollProps;

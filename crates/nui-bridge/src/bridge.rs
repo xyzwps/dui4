@@ -4,13 +4,15 @@ use std::rc::Rc;
 use nui_core::NodeId;
 use nui_layout::{Align, Direction, Edges, Justify, Length};
 use nui_widgets::{
-    button, input, overlay, scroll, text, view, ButtonProps, Callback, Element, InputProps,
-    OverlayProps, Placement, Runtime, ScrollProps, ViewProps,
+    button, image, input, overlay, scroll, text, view, ButtonProps, Callback, Element,
+    ImageFit as WidgetImageFit, ImageProps, InputProps, OverlayProps, Placement, Runtime,
+    ScrollProps, ViewProps,
 };
 
 use crate::protocol::{
-    Axis, ButtonSpec, Command, CrossAlign, Dim, Event, InputSpec, Insets, LayerSide, LayoutResult,
-    MainAlign, NodeKind, Outgoing, OverlaySpec, Rgba, ScrollSpec, ViewSpec,
+    Axis, ButtonSpec, Command, CrossAlign, Dim, Event, ImageFit as ProtoImageFit, ImageSpec,
+    InputSpec, Insets, LayerSide, LayoutResult, MainAlign, NodeKind, Outgoing, OverlaySpec, Rgba,
+    ScrollSpec, ViewSpec,
 };
 use crate::tree::RemoteTree;
 
@@ -172,6 +174,7 @@ impl Bridge {
                 }
                 overlay(props, children)
             }
+            NodeKind::Image(spec) => image(image_props(spec)),
         };
         el.key(id.to_string()).attach(&node.handle)
     }
@@ -310,4 +313,16 @@ fn overlay_props(s: &OverlaySpec, bridge: &Bridge) -> OverlayProps {
     props.background = s.background.map(rgba_f32);
     props.on_dismiss = s.on_dismiss.map(|id| bridge.unit_cb(id));
     props
+}
+
+fn image_props(s: &ImageSpec) -> ImageProps {
+    ImageProps::default()
+        .src(s.src.clone())
+        .width(length(s.width))
+        .height(length(s.height))
+        .fit(match s.fit {
+            ProtoImageFit::Contain => WidgetImageFit::Contain,
+            ProtoImageFit::Cover => WidgetImageFit::Cover,
+            ProtoImageFit::Fill => WidgetImageFit::Fill,
+        })
 }

@@ -3,6 +3,7 @@
 import type {
   ButtonSpec,
   Dim,
+  ImageSpec,
   InputSpec,
   Insets,
   LayerSide,
@@ -19,6 +20,7 @@ import { getTheme } from "./theme";
 import {
   ALIGN,
   AXIS,
+  FIT,
   JUSTIFY,
   toDim,
   toInsets,
@@ -27,11 +29,12 @@ import {
   type AxisInput,
   type Color,
   type DimInput,
+  type ImageFitInput,
   type InsetsInput,
   type JustifyInput,
 } from "./spec";
 
-export type { AlignInput, AxisInput, Color, DimInput, InsetsInput, JustifyInput };
+export type { AlignInput, AxisInput, Color, DimInput, ImageFitInput, InsetsInput, JustifyInput };
 
 export interface NodeRef {
   current: number | null;
@@ -41,7 +44,7 @@ export function createRef(): NodeRef {
   return { current: null };
 }
 
-export type VKind = "view" | "text" | "button" | "input" | "scroll" | "overlay";
+export type VKind = "view" | "text" | "image" | "button" | "input" | "scroll" | "overlay";
 
 export interface VNode {
   kind: VKind;
@@ -82,6 +85,13 @@ export interface TextOptions extends BaseOptions {
   sizePx?: number;
   color?: Color;
   wrap?: boolean;
+}
+
+export interface ImageOptions extends BaseOptions {
+  src: string;
+  width?: DimInput;
+  height?: DimInput;
+  fit?: ImageFitInput;
 }
 
 export interface ButtonOptions extends BaseOptions {
@@ -233,6 +243,16 @@ export function Text(content: string, props: TextOptions = {}): VNode {
   return makeNode("text", props.key ?? null, props.ref ?? null, spec, []);
 }
 
+export function Image(props: ImageOptions): VNode {
+  const spec: ImageSpec = {
+    src: props.src,
+    width: toDim(props.width),
+    height: toDim(props.height),
+    fit: FIT[props.fit ?? "contain"],
+  };
+  return makeNode("image", props.key ?? null, props.ref ?? null, spec, []);
+}
+
 export function Button(props: ButtonOptions, label: string | number | VNode): VNode {
   const theme = getTheme();
   const sizePx = props.sizePx ?? theme.font.button;
@@ -331,6 +351,8 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
       return { type: "view", spec: node.props as ViewSpec };
     case "text":
       return { type: "text", spec: node.props as TextSpec };
+    case "image":
+      return { type: "image", spec: node.props as ImageSpec };
     case "button": {
       const p = node.props as ButtonPropsN;
       const spec: ButtonSpec = {

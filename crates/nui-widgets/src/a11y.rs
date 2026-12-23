@@ -79,6 +79,17 @@ impl Runtime {
                 }
                 n
             }
+            Tag::Image => {
+                let mut n = A11yNode::new(Role::Image);
+                if let Some(img) = &tree_node.image {
+                    let label = std::path::Path::new(&img.src)
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or(&img.src);
+                    n.set_label(label.to_string());
+                }
+                n
+            }
             Tag::Button => {
                 let mut n = A11yNode::new(Role::Button);
                 if let Some(label) = first_text(m, &self.tree) {

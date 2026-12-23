@@ -10,9 +10,10 @@ mod theme;
 
 pub use app::{launch, run, HostHooks};
 pub use element::{
-    button, input, overlay, scroll, text, view, ButtonProps, Callback, Element, InputProps,
-    NodeRef, OverlayProps, Placement, ScrollProps, TextProps, ViewProps,
+    button, image, input, overlay, scroll, text, view, ButtonProps, Callback, Element, ImageProps,
+    InputProps, NodeRef, OverlayProps, Placement, ScrollProps, TextProps, ViewProps,
 };
+pub use nui_core::ImageFit;
 pub use focus::FocusManager;
 pub use input::TextEdit;
 pub use runtime::{FrameStats, Key, Modifiers, Runtime};

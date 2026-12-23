@@ -2,6 +2,7 @@ export { mount, signal } from "./runtime";
 export type { App, Component, MountOptions, Signal } from "./runtime";
 export {
   Button,
+  Image,
   Input,
   Overlay,
   Scroll,
@@ -16,6 +17,8 @@ export type {
   Child,
   Color,
   DimInput,
+  ImageFitInput,
+  ImageOptions,
   InputOptions,
   InsetsInput,
   JustifyInput,

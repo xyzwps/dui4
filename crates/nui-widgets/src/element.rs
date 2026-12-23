@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use nui_core::{NodeId, Outline, Style};
+use nui_core::{ImageFit, NodeId, Outline, Style};
 use nui_layout::{Align, Direction, Edges, FlexStyle, Justify, Length};
 use nui_text::TextStyle;
 
@@ -63,6 +63,7 @@ pub(crate) enum ElementKind {
         children: Vec<Element>,
     },
     Text(TextProps),
+    Image(ImageProps),
     Input(InputProps),
     Button {
         props: ButtonProps,
@@ -123,6 +124,14 @@ pub fn input(props: InputProps) -> Element {
         key: None,
         node_ref: None,
         kind: ElementKind::Input(props),
+    }
+}
+
+pub fn image(props: ImageProps) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Image(props),
     }
 }
 
@@ -300,6 +309,62 @@ impl TextProps {
             max_width: None,
             wrap: self.wrap.unwrap_or(inherited_wrap),
         }
+    }
+}
+
+// ---------- Image ----------
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImageProps {
+    pub src: String,
+    pub width: Length,
+    pub height: Length,
+    pub fit: ImageFit,
+}
+
+impl Default for ImageProps {
+    fn default() -> Self {
+        Self {
+            src: String::new(),
+            width: Length::Auto,
+            height: Length::Auto,
+            fit: ImageFit::Contain,
+        }
+    }
+}
+
+impl ImageProps {
+    pub fn src(mut self, v: impl Into<String>) -> Self {
+        self.src = v.into();
+        self
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn fit(mut self, v: ImageFit) -> Self {
+        self.fit = v;
+        self
+    }
+}
+
+pub(crate) fn image_style(props: &ImageProps, s: f32) -> Style {
+    Style {
+        layout: FlexStyle {
+            width: len(props.width, s),
+            height: len(props.height, s),
+            ..Default::default()
+        },
+        background: None,
+        clip: false,
+        outline: None,
     }
 }
 
