@@ -143,5 +143,5 @@ These are deliberate consequences of the current built-in primitive surface; eac
 2. Read tokens through `antdTheme()` inside reactive expressions so theme switches propagate.
 3. Export the component and its prop types from `npm/ui/src/index.ts`.
 4. Add rendering/behavior coverage in `npm/ui/test/ui.test.tsx`.
-5. Add a section to `examples/ts-gallery/index.tsx` and tick the entry in this checklist.
+5. Add a page to `examples/ts-gallery/index.tsx` and tick the entry in this checklist.
 6. Rebuild with `just build-ts-ui` and run `just test-ui`.

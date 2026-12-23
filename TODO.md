@@ -9,6 +9,9 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [ ] Devtools
 - [ ] CSS
 - [ ] Scrollbar styling
-- [ ] Image
+- [x] Image
 - [ ] Fonts
 - [ ] Components library
+- [ ] Radius
+- [ ] Native executables
+- [ ] npm/ui has a lot of details to deal with
