@@ -1,9 +1,7 @@
 // TS 面的虚拟节点与组件构造函数：把写起来顺手的 camelCase 属性规整成协议里的 spec。
 
 import type {
-  Axis,
   ButtonSpec,
-  CrossAlign,
   Dim,
   InputSpec,
   Insets,
@@ -17,20 +15,23 @@ import type {
   ViewSpec,
 } from "./protocol";
 
-import { getTheme, type Color } from "./theme";
+import { getTheme } from "./theme";
+import {
+  ALIGN,
+  AXIS,
+  JUSTIFY,
+  toDim,
+  toInsets,
+  toRgba,
+  type AlignInput,
+  type AxisInput,
+  type Color,
+  type DimInput,
+  type InsetsInput,
+  type JustifyInput,
+} from "./spec";
 
-export type { Color };
-
-export type DimInput = number | "auto" | `${number}%`;
-export interface InsetsInput {
-  top?: number;
-  right?: number;
-  bottom?: number;
-  left?: number;
-}
-export type AxisInput = "row" | "row-reverse" | "column" | "column-reverse";
-export type JustifyInput = "start" | "end" | "center" | "space-between" | "space-around" | "space-evenly";
-export type AlignInput = "start" | "end" | "center" | "stretch";
+export type { AlignInput, AxisInput, Color, DimInput, InsetsInput, JustifyInput };
 
 export interface NodeRef {
   current: number | null;
@@ -38,47 +39,6 @@ export interface NodeRef {
 
 export function createRef(): NodeRef {
   return { current: null };
-}
-
-const AXIS: Record<AxisInput, Axis> = {
-  row: 0,
-  "row-reverse": 1,
-  column: 2,
-  "column-reverse": 3,
-};
-
-const JUSTIFY: Record<JustifyInput, MainAlign> = {
-  start: 0,
-  end: 1,
-  center: 2,
-  "space-between": 3,
-  "space-around": 4,
-  "space-evenly": 5,
-};
-
-const ALIGN: Record<AlignInput, CrossAlign> = {
-  start: 0,
-  end: 1,
-  center: 2,
-  stretch: 3,
-};
-
-function toRgba(c: Color): Rgba {
-  return { r: c[0], g: c[1], b: c[2], a: c[3] };
-}
-
-function toInsets(v: InsetsInput | number | undefined): Insets {
-  if (v === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
-  if (typeof v === "number") return { top: v, right: v, bottom: v, left: v };
-  return { top: v.top ?? 0, right: v.right ?? 0, bottom: v.bottom ?? 0, left: v.left ?? 0 };
-}
-
-function toDim(v: DimInput | undefined): Dim {
-  if (v === undefined || v === "auto") return { t: 0 };
-  if (typeof v === "number") return { t: 1, v };
-  const s = v.trim();
-  if (s.endsWith("%")) return { t: 2, v: Number.parseFloat(s) / 100 };
-  throw new Error(`不支持的尺寸写法：${v}`);
 }
 
 export type VKind = "view" | "text" | "button" | "input" | "scroll" | "overlay";

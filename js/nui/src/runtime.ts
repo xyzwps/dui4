@@ -1,14 +1,8 @@
-// TS 运行时：hook 槽位里的 signal、虚拟树 diff、回调注册表，以及和原生窗口的生命周期对接。
+// TS 运行时：hook 槽位里的 signal、虚拟树 diff，以及和原生窗口的生命周期对接。
 
-import {
-  createNativeWindow,
-  drainNativeEvents,
-  sendCommand,
-  setNativeListener,
-  shutdownNative,
-} from "./native";
-import type { Outgoing, TreeOp } from "./protocol";
-import { onThemeChange, setTheme, type ThemeInput } from "./theme";
+import { Host } from "./host";
+import type { TreeOp } from "./protocol";
+import { onThemeChange, type ThemeInput } from "./theme";
 import { buildNodeKind, type VNode } from "./vdom";
 
 export type Component = () => VNode;
@@ -39,7 +33,6 @@ interface SignalSlot {
 let currentSlots: SignalSlot[] = [];
 let currentIndex = 0;
 let activeDirty: () => void = () => {};
-let activeApp: App | null = null;
 
 // 按调用顺序占槽位（类似 hooks）：同一槽位在后续渲染里拿到同一只 signal。
 export function signal<T>(initial: T): Signal<T> {
@@ -63,24 +56,30 @@ export function signal<T>(initial: T): Signal<T> {
 }
 
 export function mount(component: Component, options: MountOptions): App {
-  if (activeApp) throw new Error("当前进程已有一个 nui 窗口");
-
-  const registry = new Map<number, (text: string) => void>();
   const slots: SignalSlot[] = [];
   let prevRoot: VNode | null = null;
   let nextNodeId = 1;
-  let windowId = 0;
-  let closed = false;
   let scheduled = false;
-  let keepalive: ReturnType<typeof setInterval> | null = null;
   let stopTheme: (() => void) | null = null;
 
+  const host = Host.open({
+    title: options.title,
+    width: options.width,
+    height: options.height,
+    theme: options.theme,
+    onClose: () => {
+      stopTheme?.();
+      stopTheme = null;
+      options.onClose?.();
+    },
+  });
+
   const requestRender = (): void => {
-    if (closed || scheduled) return;
+    if (host.closed || scheduled) return;
     scheduled = true;
     queueMicrotask(() => {
       scheduled = false;
-      if (!closed) renderNow();
+      if (!host.closed) renderNow();
     });
   };
 
@@ -89,13 +88,7 @@ export function mount(component: Component, options: MountOptions): App {
     slot: number,
     handler: ((text: string) => void) | null,
   ): number | null {
-    const cid = (nodeId * 4 + slot) >>> 0;
-    if (handler) {
-      registry.set(cid, handler);
-      return cid;
-    }
-    registry.delete(cid);
-    return null;
+    return host.registerCallback(nodeId, slot, handler);
   }
 
   function insertNewNode(parent: number | null, child: VNode, index: number, ops: TreeOp[]): void {
@@ -111,7 +104,7 @@ export function mount(component: Component, options: MountOptions): App {
   function releaseSubtree(node: VNode): void {
     const id = node._id;
     if (id !== undefined) {
-      for (let slot = 0; slot < 4; slot++) registry.delete((id * 4 + slot) >>> 0);
+      host.releaseCallbacks(id);
       if (node.ref && node.ref.current === id) node.ref.current = null;
     }
     for (const c of node.children) releaseSubtree(c);
@@ -221,89 +214,19 @@ export function mount(component: Component, options: MountOptions): App {
     }
     const ops: TreeOp[] = [];
     prevRoot = reconcileRoot(prevRoot, root, ops);
-    if (ops.length > 0) {
-      try {
-        sendCommand({ type: "patch", window: windowId, ops });
-      } catch (err) {
-        console.error("[nui] 发送 Patch 失败：", err);
-      }
-    }
-  }
-
-  function handleClosed(): void {
-    if (closed) return;
-    closed = true;
-    if (keepalive !== null) {
-      clearInterval(keepalive);
-      keepalive = null;
-    }
-    stopTheme?.();
-    stopTheme = null;
-    try {
-      shutdownNative();
-    } catch (err) {
-      console.error("[nui] 关闭原生线程失败：", err);
-    }
-    activeApp = null;
-    setNativeListener(null);
-    try {
-      options.onClose?.();
-    } catch (err) {
-      console.error("[nui] onClose 回调失败：", err);
-    }
-  }
-
-  function handleOutgoing(msg: Outgoing): void {
-    if (msg.type !== "eventBatch") return;
-    for (const ev of msg.batch.events) {
-      if (ev.type === "callback") {
-        const handler = registry.get(ev.id);
-        if (handler) {
-          try {
-            handler(ev.text ?? "");
-          } catch (err) {
-            console.error("[nui] 回调执行失败：", err);
-          }
-        }
-      } else if (ev.type === "closed" && !closed) {
-        handleClosed();
-      }
-    }
+    if (ops.length > 0) host.patch(ops);
   }
 
   const app: App = {
     close(): void {
-      if (closed) return;
-      try {
-        shutdownNative();
-      } catch (err) {
-        console.error("[nui] 关闭原生线程失败：", err);
-      }
-      try {
-        drainNativeEvents();
-      } catch (err) {
-        console.error("[nui] 排空原生事件失败：", err);
-      }
-      handleClosed();
+      host.close();
     },
     get closed(): boolean {
-      return closed;
+      return host.closed;
     },
   };
 
-  activeApp = app;
-  setNativeListener(handleOutgoing);
-  try {
-    windowId = createNativeWindow(options.title, options.width, options.height);
-    if (windowId === 0xffffffff) throw new Error("创建窗口失败");
-  } catch (err) {
-    activeApp = null;
-    setNativeListener(null);
-    throw err;
-  }
-  if (options.theme !== undefined) setTheme(options.theme);
   stopTheme = onThemeChange(requestRender);
   renderNow();
-  keepalive = setInterval(() => {}, 1 << 30);
   return app;
 }

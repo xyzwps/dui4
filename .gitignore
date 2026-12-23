@@ -1,4 +1,5 @@
 /target
 **/node_modules
 /js/nui/dist
+/js/solid/dist
 /js/nui-win32-x64/nui_ffi.dll

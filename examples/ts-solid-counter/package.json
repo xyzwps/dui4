@@ -1,0 +1,10 @@
+{
+  "name": "nui-example-ts-solid-counter",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@nui/core": "0.0.1-alpha.1",
+    "@nui/solid": "0.0.1-alpha.1",
+    "solid-js": "2.0.6"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "@nui/core",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.1",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -8,6 +8,22 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "import": "./dist/host.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "import": "./dist/protocol.js"
+    },
+    "./spec": {
+      "types": "./dist/spec.d.ts",
+      "import": "./dist/spec.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "import": "./dist/theme.js"
     }
   },
   "files": [
@@ -15,6 +31,6 @@
     "src"
   ],
   "optionalDependencies": {
-    "@nui/core-win32-x64": "0.0.0"
+    "@nui/core-win32-x64": "0.0.1-alpha.1"
   }
 }

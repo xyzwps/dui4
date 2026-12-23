@@ -1,0 +1,39 @@
+{
+  "name": "@nui/solid",
+  "version": "0.0.1-alpha.1",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js"
+    },
+    "./jsx-runtime": {
+      "types": "./dist/jsx-runtime.d.ts",
+      "default": "./dist/jsx-runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./dist/jsx-dev-runtime.d.ts",
+      "default": "./dist/jsx-dev-runtime.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "dependencies": {
+    "@babel/core": "7.29.21",
+    "@babel/preset-typescript": "7.29.17",
+    "@nui/core": "0.0.1-alpha.1",
+    "@solidjs/babel-plugin": "2.0.5",
+    "@solidjs/universal": "2.0.6"
+  },
+  "peerDependencies": {
+    "solid-js": "^2.0.6"
+  }
+}

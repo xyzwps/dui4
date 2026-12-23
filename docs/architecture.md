@@ -223,6 +223,29 @@ mount(Counter, { title: "nui demo", width: 800, height: 600 });
 
 TS 侧做虚拟树 diff，产出 `TreeOp` 发过去。Rust 面直接调 L3，不走协议，适合纯 Rust 宿主和内部测试。
 
+另提供 Solid 绑定 `@nui/solid`（Solid 2.0 + `@solidjs/universal` 自定义渲染器）：
+
+```tsx
+import { createSignal } from "solid-js";
+import { mount, View, Text, Button } from "@nui/solid";
+
+function Counter() {
+  const [n, setN] = createSignal(0);
+  return (
+    <View direction="column" gap={8}>
+      <Text>clicked {n()} times</Text>
+      <Button onPress={() => setN((v) => v + 1)}>add</Button>
+    </View>
+  );
+}
+
+mount(Counter, { title: "nui demo", width: 800, height: 600 });
+```
+
+- 共用层：`@nui/core` 的子路径 `./protocol`、`./spec`、`./theme`、`./host` 抽出了协议类型、属性转换、主题和窗口会话（回调表、批量 Patch、关闭流程）；内置 mini 运行时与 Solid 绑定共用，原生 DLL 只被 `./host` 拉入。
+- 细粒度更新：Solid 信号只把变化的节点翻成 `update`，结构变化翻成 `insert`/`move`/`remove` 批；`<Text>` 的文本子节点在 JS 侧合并成单个 `text` 节点的 `content`，不产生子节点；主题切换标脏整棵已挂载树重算默认 token。
+- 编译：Bun 插件（`@nui/solid/plugin`）用 `@solidjs/babel-plugin`（`generate: "universal", moduleName: "@nui/solid"`）+ `@babel/preset-typescript` 编译 `.tsx`；应用 `tsconfig` 的 `jsxImportSource` 指向 `@nui/solid`，由包内 `./jsx-runtime` / `./jsx-dev-runtime` 提供 JSX 类型。`bun build --compile` 不读 bunfig 的 preload 插件，打包走编程式 `Bun.build({ plugins })`。Bun 默认按 `node` 条件解析 `solid-js` 会拿到无响应性的 server 构建，运行/测试/打包需 `--conditions=browser`（`just run-ts-solid` / `test-solid` / `pack-solid` 已带）。
+
 **宿主落地：npm 包 + Bun 可执行**
 
 - 语言面发 npm 包：`@nui/core`（TS 构建出的 JS + 类型声明）。原生库按平台分包，走 `optionalDependencies`（`@nui/core-win32-x64` / `darwin-arm64` / `linux-x64` …），装包时按平台拉对应二进制。esbuild / swc 都是这套路。
@@ -251,6 +274,7 @@ P5 已落地（Windows 实机验证；macOS / Linux 未实机验证）：
 - **devtools**：F12 切换内置检查器面板（叠在绘制指令末尾，不进节点树）；显示视口、缩放、节点数、浮层数、布局/帧耗时、绘制指令数、焦点、以及带逻辑坐标/焦点悬停标记/文本标签与字号的节点树。面板区域拦截指针，不会误点被盖住的控件；`Runtime::stats()` / `devtools_open()` / `set_devtools()` 可编程访问。
 - **主题切换与缓存**：文本节点只改 `TextStyle`（例如字号）时会显式标脏 taffy 节点，否则布局会复用旧测量结果；已补回归测试。
 - **平台现状**：本机只验证 Windows。Linux 代码路径没有平台专有分支（winit / wgpu / accesskit / arboard 均跨平台），但未实机跑过。macOS 仍受 Bun 主线程占用与 winit 主线程要求冲突限制：`nui-ffi` 在 macOS 上会直接拒绝建窗；TS 侧 `native.ts` 目前静态指向 `@nui/core-win32-x64` 的 DLL，macOS/Linux 平台包与入口切换尚未接入。
+- **Solid 绑定**：`@nui/solid` 落地了 Solid 通用渲染器适配（View/Text/Button/Input/Scroll/Overlay、ref、Overlay anchor、响应式主题）、Bun JSX 插件、示例 `examples/ts-solid-counter` 与 `just build-ts-solid` / `test-solid` / `run-ts-solid` / `pack-solid`；共享层抽到 `@nui/core` 的 `host.ts` / `spec.ts`，原有 `@nui/core` mini 运行时与主题例子不回退。现已升级到 Solid 2.0.6（`@solidjs/universal` 2.0.6 + `@solidjs/babel-plugin` 2.0.5）：ref 改为 Solid 2 标准的变量 ref / 回调 ref（移除 `createRef`），JSX 类型由 `@nui/solid/jsx-runtime` 提供，`inst.flush()` 会先同步 Solid 2 的事务队列再下发 `TreeOp`。
 
 ### L5 组件库与工具
 
@@ -298,7 +322,8 @@ nui/
     nui-ffi/         L4 C ABI 导出（bun:ffi 宿主）
     nui-napi/        L4 napi-rs 适配（备选，Node / Electron 用）
   js/
-    nui/             npm 包 @nui/core（TS 面 + 类型声明；平台二进制分包）
+    nui/             npm 包 @nui/core（TS 面 + 类型声明；平台二进制分包；内置 mini 运行时）
+    solid/           npm 包 @nui/solid（Solid 绑定 + Bun JSX 插件）
   examples/
   docs/
 ```

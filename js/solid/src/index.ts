@@ -1,0 +1,118 @@
+// @nui/solid 公共入口：组件、挂载运行时、主题与 Solid 编译器所需的宿主原语。
+
+import { createMemo, createRenderEffect, getOwner, untrack } from "solid-js";
+import type { RendererEffectOptions } from "@solidjs/universal";
+import type { SolidNode } from "./renderer";
+import { getActiveRenderer } from "./instance";
+
+export { mount } from "./runtime";
+export type { App, Component, MountOptions } from "./runtime";
+export {
+  Button,
+  Input,
+  Overlay,
+  Scroll,
+  Text,
+  View,
+} from "./components";
+export type {
+  AnchorInput,
+  ButtonProps,
+  InputProps,
+  OverlayProps,
+  RefInput,
+  ScrollProps,
+  TextProps,
+  ViewProps,
+} from "./components";
+export {
+  createTheme,
+  darkTheme,
+  lightTheme,
+  setTheme,
+  theme,
+} from "./theme";
+export type {
+  Theme,
+  ThemeColors,
+  ThemeFont,
+  ThemeInput,
+  ThemeName,
+  ThemeOverrides,
+  ThemeSpace,
+} from "./theme";
+export type { HostKind, SolidNode } from "./renderer";
+
+export { createComponent, For, Loading, Match, Repeat, Reveal, Show, Switch, Errored } from "solid-js";
+export { merge as mergeProps } from "solid-js";
+
+const effectOptions = { transparent: true, sync: true } as const;
+const syncMemoOptions = { sync: true } as const;
+
+export function effect<T>(
+  fn: (prev?: T) => T,
+  effectFn: (value: T, prev?: T) => void,
+  options?: RendererEffectOptions,
+): void {
+  createRenderEffect(
+    fn as (prev: undefined | T) => T,
+    effectFn as (value: T, prev?: T) => void,
+    options ? { sync: true, ...options, transparent: true } : effectOptions,
+  );
+}
+
+export function memo<T>(fn: () => T): () => T {
+  return getOwner() ? createMemo(() => fn(), syncMemoOptions) : fn;
+}
+
+type RefFn = (element: SolidNode) => void;
+
+export function applyRef(r: RefFn | RefFn[], element: SolidNode): void {
+  if (Array.isArray(r)) {
+    (r as unknown[]).flat(Infinity).forEach((f) => {
+      if (typeof f === "function") (f as RefFn)(element);
+    });
+  } else if (typeof r === "function") {
+    r(element);
+  }
+}
+
+export function ref(fn: () => RefFn | RefFn[], element: SolidNode): void {
+  const resolved = untrack(fn);
+  applyRef(resolved, element);
+}
+
+export function createElement(tag: string, staticProps?: Record<string, unknown>): SolidNode {
+  return getActiveRenderer().renderer.createElement(tag, staticProps);
+}
+
+export function createTextNode(value: string): SolidNode {
+  return getActiveRenderer().renderer.createTextNode(value);
+}
+
+export function insertNode(parent: SolidNode, node: SolidNode, anchor?: SolidNode): void {
+  getActiveRenderer().renderer.insertNode(parent, node, anchor);
+}
+
+export function insert<T>(
+  parent: SolidNode,
+  accessor: (() => T) | T,
+  marker?: SolidNode | null,
+  initial?: unknown,
+  options?: RendererEffectOptions,
+): SolidNode {
+  return getActiveRenderer().renderer.insert(parent, accessor, marker, initial, options);
+}
+
+export function spread<T extends object>(
+  node: SolidNode,
+  accessor: T | (() => T) | (T | (() => T) | null | undefined)[] | null | undefined,
+  skipChildren?: boolean,
+  options?: RendererEffectOptions,
+): void {
+  getActiveRenderer().renderer.spread(node, accessor, skipChildren, options);
+}
+
+export function setProp<T>(node: SolidNode, name: string, value: T, prev?: T): T {
+  return getActiveRenderer().renderer.setProp(node, name, value, prev);
+}

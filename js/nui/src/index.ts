@@ -32,6 +32,7 @@ export {
   darkTheme,
   getTheme,
   lightTheme,
+  onThemeChange,
   setTheme,
 } from "./theme";
 export type {
