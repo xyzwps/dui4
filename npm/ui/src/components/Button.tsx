@@ -142,7 +142,7 @@ export function Button(props: ButtonProps): SolidElement {
       hoverBackground={palette().hoverBackground}
       activeBackground={palette().activeBackground}
       color={palette().color}
-      sizePx={metrics().fontSize}
+      fontSize={metrics().fontSize}
       padding={props.padding ?? { top: 0, right: metrics().paddingX, bottom: 0, left: metrics().paddingX }}
       margin={props.margin}
       width={props.block ? "100%" : props.width}
@@ -159,9 +159,9 @@ export function Button(props: ButtonProps): SolidElement {
         <Show when={props.icon}>{props.icon}</Show>
         <Show when={isRaw()} fallback={props.children}>
           <text
-            sizePx={metrics().fontSize}
+            fontSize={metrics().fontSize}
             color={palette().color}
-            weight={400}
+            fontWeight={400}
             lineHeight={metrics().lineHeight}
             wrap={false}
           >

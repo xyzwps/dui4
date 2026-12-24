@@ -1,16 +1,20 @@
 use std::collections::HashMap;
 
-use dui4_text::{TextEngine, TextImage, TextStyle};
+use dui4_text::{FontStyle, TextDecoration, TextEngine, TextImage, TextStyle};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TextKey {
     text: String,
-    size_bits: u32,
-    line_bits: u32,
+    font_size_bits: u32,
+    line_height_bits: u32,
     color: [u8; 4],
     max_bits: Option<u32>,
     wrap: bool,
-    weight: u16,
+    font_weight: u16,
+    font_family: Option<String>,
+    font_style: FontStyle,
+    letter_spacing_bits: u32,
+    text_decoration: TextDecoration,
 }
 
 impl TextKey {
@@ -22,12 +26,16 @@ impl TextKey {
         };
         Self {
             text: text.to_string(),
-            size_bits: style.size_px.to_bits(),
-            line_bits: style.line_height_px.to_bits(),
+            font_size_bits: style.font_size.to_bits(),
+            line_height_bits: style.line_height.to_bits(),
             color: style.color,
             max_bits: resolved.map(f32::to_bits),
             wrap: style.wrap,
-            weight: style.weight,
+            font_weight: style.font_weight,
+            font_family: style.font_family.clone(),
+            font_style: style.font_style,
+            letter_spacing_bits: style.letter_spacing.to_bits(),
+            text_decoration: style.text_decoration,
         }
     }
 

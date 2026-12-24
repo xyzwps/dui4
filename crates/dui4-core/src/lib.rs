@@ -700,12 +700,16 @@ mod tests {
 
     fn text_style(size: f32, wrap: bool) -> TextStyle {
         TextStyle {
-            size_px: size,
-            line_height_px: (size * 1.4).ceil(),
+            font_size: size,
+            line_height: (size * 1.4).ceil(),
             color: [255, 255, 255, 255],
             max_width: None,
             wrap,
-            weight: 400,
+            font_weight: 400,
+            font_family: None,
+            font_style: dui4_text::FontStyle::Normal,
+            letter_spacing: 0.0,
+            text_decoration: dui4_text::TextDecoration::None,
         }
     }
 
@@ -724,6 +728,32 @@ mod tests {
         let large = tree.node(label).layout;
         assert!(large.w > small.w, "small={small:?} large={large:?}");
         assert!(large.h > small.h, "small={small:?} large={large:?}");
+    }
+
+    #[test]
+    fn text_key_tracks_font_fields() {
+        let base = text_style(16.0, true);
+        let key = TextKey::new("hello", &base, None);
+
+        let mut weight = base.clone();
+        weight.font_weight = 600;
+        assert_ne!(TextKey::new("hello", &weight, None), key);
+
+        let mut family = base.clone();
+        family.font_family = Some("serif".into());
+        assert_ne!(TextKey::new("hello", &family, None), key);
+
+        let mut style = base.clone();
+        style.font_style = dui4_text::FontStyle::Italic;
+        assert_ne!(TextKey::new("hello", &style, None), key);
+
+        let mut spacing = base.clone();
+        spacing.letter_spacing = 1.5;
+        assert_ne!(TextKey::new("hello", &spacing, None), key);
+
+        let mut decoration = base.clone();
+        decoration.text_decoration = dui4_text::TextDecoration::Underline;
+        assert_ne!(TextKey::new("hello", &decoration, None), key);
     }
 
     #[test]

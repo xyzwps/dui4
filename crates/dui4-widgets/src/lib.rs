@@ -14,6 +14,7 @@ pub use element::{
     InputProps, NodeRef, OverlayProps, Placement, ScrollProps, TextProps, ViewProps,
 };
 pub use dui4_core::ImageFit;
+pub use dui4_text::{FontStyle, TextDecoration};
 pub use focus::FocusManager;
 pub use input::TextEdit;
 pub use runtime::{FrameStats, Key, Modifiers, Runtime};

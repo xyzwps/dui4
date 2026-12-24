@@ -19,7 +19,7 @@ export function DividerPage() {
           <Divider type="vertical" height={14} margin={0} />
           <Typography.Text>Item C</Typography.Text>
         </Flex>
-        <text sizePx={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
+        <text fontSize={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
           horizontal, labelled, and vertical dividers
         </text>
       </Flex>

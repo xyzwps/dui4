@@ -23,6 +23,7 @@ export interface InputProps {
   margin?: InsetsInput | number;
   padding?: InsetsInput | number;
   background?: Color;
+  fontFamily?: string;
 }
 
 export interface TextAreaProps {
@@ -39,6 +40,7 @@ export interface TextAreaProps {
   margin?: InsetsInput | number;
   padding?: InsetsInput | number;
   background?: Color;
+  fontFamily?: string;
 }
 
 interface InputMetrics {
@@ -86,7 +88,8 @@ function InputField(props: InputProps): SolidElement {
     <input
       value={props.value}
       placeholder={props.placeholder ?? ""}
-      sizePx={metrics().fontSize}
+      fontSize={metrics().fontSize}
+      fontFamily={props.fontFamily}
       color={t().text}
       placeholderColor={t().textPlaceholder}
       background={props.background ?? t().bgContainer}
@@ -115,7 +118,8 @@ function TextArea(props: TextAreaProps): SolidElement {
     <input
       value={props.value}
       placeholder={props.placeholder ?? ""}
-      sizePx={metrics().fontSize}
+      fontSize={metrics().fontSize}
+      fontFamily={props.fontFamily}
       color={t().text}
       placeholderColor={t().textPlaceholder}
       background={props.background ?? t().bgContainer}

@@ -59,7 +59,7 @@ export function Alert(props: AlertProps): SolidElement {
       <Show when={props.showIcon}>
         <view height={t().lineHeight} justify="center" align="center">
           <view width={16} height={16} radius={8} background={palette().icon} justify="center" align="center">
-            <text sizePx={11} color={t().white} weight={700} lineHeight={16} wrap={false}>
+            <text fontSize={11} color={t().white} fontWeight={700} lineHeight={16} wrap={false}>
               {palette().glyph}
             </text>
           </view>
@@ -67,12 +67,12 @@ export function Alert(props: AlertProps): SolidElement {
       </Show>
       <view direction="column" grow={1} gap={4}>
         <Show when={props.message !== undefined && props.message !== null}>
-          <Label sizePx={t().fontSize} color={t().text} lineHeight={t().lineHeight} wrap={true}>
+          <Label fontSize={t().fontSize} color={t().text} lineHeight={t().lineHeight} wrap={true}>
             {props.message}
           </Label>
         </Show>
         <Show when={props.description !== undefined && props.description !== null}>
-          <Label sizePx={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight} wrap={true}>
+          <Label fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight} wrap={true}>
             {props.description}
           </Label>
         </Show>

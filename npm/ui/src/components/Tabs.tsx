@@ -67,9 +67,9 @@ export function Tabs(props: TabsProps): SolidElement {
                   padding={{ top: 12, right: 0, bottom: 0, left: 0 }}
                 >
                   <Label
-                    sizePx={t().fontSize}
+                    fontSize={t().fontSize}
                     color={labelColor()}
-                    weight={400}
+                    fontWeight={400}
                     lineHeight={t().lineHeight}
                     wrap={false}
                   >

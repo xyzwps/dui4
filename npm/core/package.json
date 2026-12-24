@@ -13,6 +13,10 @@
       "types": "./dist/host.d.ts",
       "import": "./dist/host.js"
     },
+    "./fonts": {
+      "types": "./dist/fonts.d.ts",
+      "import": "./dist/fonts.js"
+    },
     "./protocol": {
       "types": "./dist/protocol.d.ts",
       "import": "./dist/protocol.js"

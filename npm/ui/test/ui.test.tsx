@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import type { ButtonSpec, InputSpec, OverlaySpec, TreeOp } from "@dui4/core/protocol";
+import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec, TreeOp } from "@dui4/core/protocol";
 import { toRgba } from "@dui4/core/spec";
 import { createSolidRenderer, type RendererSink, type SolidNode, type SolidRenderer } from "@dui4/solid/renderer";
 import { createRoot, createSignal, flush, type Element as SolidElement } from "solid-js";
@@ -129,12 +129,14 @@ test("Input and TextArea expose onChange/onSubmit callbacks", () => {
       <Input
         value=""
         placeholder="name"
+        fontFamily="monospace"
         onChange={(text) => changes.push(`input:${text}`)}
         onPressEnter={(text) => submits.push(`input:${text}`)}
       />
       <Input.TextArea
         value=""
         placeholder="bio"
+        fontFamily="monospace"
         onChange={(text) => changes.push(`area:${text}`)}
         onSubmit={(text) => submits.push(`area:${text}`)}
       />
@@ -149,7 +151,9 @@ test("Input and TextArea expose onChange/onSubmit callbacks", () => {
   const [single, area] = inputs;
   expect(single!.spec.placeholder).toBe("name");
   expect(single!.spec.wrap).toBe(false);
+  expect(single!.spec.font_family).toBe("monospace");
   expect(area!.spec.wrap).toBe(true);
+  expect(area!.spec.font_family).toBe("monospace");
   expect(single!.spec.focus_border).toEqual(toRgba(antdTheme().primary));
 
   cap.callbacks.get(single!.spec.on_change!)!("Ada");
@@ -249,6 +253,63 @@ test("Select opens its overlay, picks an option, and closes", () => {
   expect(opened).toEqual([true, false]);
   const closeUpdate = updates(cap.ops.slice(base)).find((o) => o.id === overlayId)!;
   expect((specOf(closeUpdate) as OverlaySpec).open).toBe(false);
+
+  dispose();
+  inst.dispose();
+});
+
+test("Select renders trigger and option labels with their fontFamily", () => {
+  const { cap, inst, dispose } = mountTree(() => (
+    <Select
+      value="consolas"
+      options={[
+        { label: "Consolas", value: "consolas", fontFamily: "Consolas" },
+        { label: "Arial", value: "arial", fontFamily: "Arial" },
+        { label: "Plain", value: "plain" },
+      ]}
+    />
+  ));
+
+  const texts = inserts(cap.ops)
+    .filter((o) => o.node.type === "text")
+    .map((o) => (o.node as { spec: TextSpec }).spec);
+  const byContent = (content: string) => texts.filter((spec) => spec.content === content);
+
+  expect(byContent("Consolas")).toHaveLength(2);
+  expect(byContent("Consolas").every((spec) => spec.font_family === "Consolas")).toBe(true);
+  expect(byContent("Arial")[0]!.font_family).toBe("Arial");
+  expect(byContent("Plain")[0]!.font_family).toBeNull();
+
+  dispose();
+  inst.dispose();
+});
+
+test("Typography forwards font props to text nodes", () => {
+  const { cap, inst, dispose } = mountTree(() => (
+    <Typography.Text
+      fontSize={17}
+      fontWeight={600}
+      fontFamily="monospace"
+      fontStyle="italic"
+      letterSpacing={1.5}
+      textDecoration="underline"
+    >
+      Styled
+    </Typography.Text>
+  ));
+
+  const text = inserts(cap.ops)
+    .filter((o) => o.node.type === "text")
+    .map((o) => o.node as { type: "text"; spec: TextSpec })
+    .find((n) => n.spec.content === "Styled")!;
+  expect(text.spec).toMatchObject({
+    font_size: 17,
+    font_weight: 600,
+    font_family: "monospace",
+    font_style: 1,
+    letter_spacing: 1.5,
+    text_decoration: 1,
+  });
 
   dispose();
   inst.dispose();

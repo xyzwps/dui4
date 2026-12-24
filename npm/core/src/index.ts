@@ -1,3 +1,4 @@
+export { listFonts } from "./fonts";
 export { PROTOCOL_VERSION } from "./protocol";
 export type { App, Component, MountOptions, Signal } from "./runtime";
 export { mount, signal } from "./runtime";
@@ -25,6 +26,7 @@ export type {
   Child,
   Color,
   DimInput,
+  FontStyleInput,
   ImageFitInput,
   ImageOptions,
   InputOptions,
@@ -33,6 +35,7 @@ export type {
   NodeRef,
   OverlayOptions,
   ScrollOptions,
+  TextDecorationInput,
   TextOptions,
   ViewOptions,
   VNode,

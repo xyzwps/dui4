@@ -4,6 +4,7 @@ import type {
   BorderSpec,
   ButtonSpec,
   Dim,
+  FontStyle,
   ImageSpec,
   InputSpec,
   Insets,
@@ -13,6 +14,7 @@ import type {
   OverlaySpec,
   Rgba,
   ScrollSpec,
+  TextDecoration,
   TextSpec,
   ViewSpec,
 } from "./protocol";
@@ -25,18 +27,34 @@ import {
   type Color,
   type DimInput,
   FIT,
+  FONT_STYLE,
+  type FontStyleInput,
   type ImageFitInput,
   type InsetsInput,
   JUSTIFY,
   type JustifyInput,
+  TEXT_DECORATION,
+  type TextDecorationInput,
   toBorder,
   toDim,
+  toFontFamily,
   toInsets,
   toRgba,
 } from "./spec";
 import { getTheme } from "./theme";
 
-export type { AlignInput, AxisInput, BorderInput, Color, DimInput, ImageFitInput, InsetsInput, JustifyInput };
+export type {
+  AlignInput,
+  AxisInput,
+  BorderInput,
+  Color,
+  DimInput,
+  FontStyleInput,
+  ImageFitInput,
+  InsetsInput,
+  JustifyInput,
+  TextDecorationInput,
+};
 
 export interface NodeRef {
   current: number | null;
@@ -82,11 +100,15 @@ export interface ViewOptions extends BaseOptions {
 }
 
 export interface TextOptions extends BaseOptions {
-  sizePx?: number;
+  fontSize?: number;
   color?: Color;
   wrap?: boolean;
-  weight?: number;
+  fontWeight?: number;
   lineHeight?: number;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
 }
 
 export interface ImageOptions extends BaseOptions {
@@ -100,7 +122,7 @@ export interface ButtonOptions extends BaseOptions {
   onPress?: () => void;
   background?: Color;
   color?: Color;
-  sizePx?: number;
+  fontSize?: number;
   padding?: InsetsInput | number;
   margin?: InsetsInput | number;
   width?: DimInput;
@@ -118,7 +140,7 @@ export interface ButtonOptions extends BaseOptions {
 export interface InputOptions extends BaseOptions {
   value: string;
   placeholder?: string;
-  sizePx?: number;
+  fontSize?: number;
   color?: Color;
   placeholderColor?: Color;
   background?: Color;
@@ -133,6 +155,11 @@ export interface InputOptions extends BaseOptions {
   radius?: number;
   border?: BorderInput;
   focusBorder?: Color;
+  fontWeight?: number;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
 }
@@ -165,7 +192,7 @@ export interface OverlayOptions extends BaseOptions {
 interface ButtonPropsN {
   background: Rgba;
   color: Rgba;
-  size_px: number;
+  font_size: number;
   padding: Insets;
   margin: Insets;
   width: Dim;
@@ -184,7 +211,7 @@ interface ButtonPropsN {
 interface InputPropsN {
   value: string;
   placeholder: string;
-  size_px: number;
+  font_size: number;
   color: Rgba;
   placeholder_color: Rgba;
   background: Rgba;
@@ -199,6 +226,11 @@ interface InputPropsN {
   radius: number;
   border: BorderSpec | null;
   focusBorder: Rgba | null;
+  font_weight: number;
+  font_family: string | null;
+  font_style: FontStyle;
+  letter_spacing: number;
+  text_decoration: TextDecoration;
   onChange: ((text: string) => void) | null;
   onSubmit: ((text: string) => void) | null;
 }
@@ -268,11 +300,15 @@ export function Text(content: string, props: TextOptions = {}): VNode {
   const theme = getTheme();
   const spec: TextSpec = {
     content,
-    size_px: props.sizePx ?? theme.font.base,
+    font_size: props.fontSize ?? theme.font.base,
     color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
     wrap: props.wrap ?? true,
-    weight: props.weight ?? 400,
-    line_height_px: props.lineHeight ?? 0,
+    font_weight: props.fontWeight ?? 400,
+    line_height: props.lineHeight ?? 0,
+    font_family: toFontFamily(props.fontFamily),
+    font_style: FONT_STYLE[props.fontStyle ?? "normal"],
+    letter_spacing: props.letterSpacing ?? 0,
+    text_decoration: TEXT_DECORATION[props.textDecoration ?? "none"],
   };
   return makeNode("text", props.key ?? null, props.ref ?? null, spec, []);
 }
@@ -289,12 +325,12 @@ export function Image(props: ImageOptions): VNode {
 
 export function Button(props: ButtonOptions, label: string | number | VNode): VNode {
   const theme = getTheme();
-  const sizePx = props.sizePx ?? theme.font.button;
+  const fontSize = props.fontSize ?? theme.font.button;
   const color = props.color ? toRgba(props.color) : toRgba(theme.colors.primaryText);
   const norm: ButtonPropsN = {
     background: props.background ? toRgba(props.background) : toRgba(theme.colors.primary),
     color,
-    size_px: sizePx,
+    font_size: fontSize,
     padding: toInsets(
       props.padding ?? {
         top: theme.space.sm,
@@ -318,7 +354,7 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
   };
   const child = isVNode(label)
     ? label
-    : Text(String(label), { sizePx, color: [color.r, color.g, color.b, color.a], wrap: false });
+    : Text(String(label), { fontSize, color: [color.r, color.g, color.b, color.a], wrap: false });
   return makeNode("button", props.key ?? null, props.ref ?? null, norm, [child]);
 }
 
@@ -327,7 +363,7 @@ export function Input(props: InputOptions): VNode {
   const norm: InputPropsN = {
     value: props.value,
     placeholder: props.placeholder ?? "",
-    size_px: props.sizePx ?? theme.font.input,
+    font_size: props.fontSize ?? theme.font.input,
     color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
     placeholder_color: props.placeholderColor ? toRgba(props.placeholderColor) : toRgba(theme.colors.placeholder),
     background: props.background ? toRgba(props.background) : toRgba(theme.colors.inputBackground),
@@ -349,6 +385,11 @@ export function Input(props: InputOptions): VNode {
     radius: props.radius ?? 0,
     border: toBorder(props.border),
     focusBorder: props.focusBorder ? toRgba(props.focusBorder) : null,
+    font_weight: props.fontWeight ?? 400,
+    font_family: toFontFamily(props.fontFamily),
+    font_style: FONT_STYLE[props.fontStyle ?? "normal"],
+    letter_spacing: props.letterSpacing ?? 0,
+    text_decoration: TEXT_DECORATION[props.textDecoration ?? "none"],
     onChange: props.onChange ?? null,
     onSubmit: props.onSubmit ?? null,
   };
@@ -405,7 +446,7 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
       const spec: ButtonSpec = {
         background: p.background,
         color: p.color,
-        size_px: p.size_px,
+        font_size: p.font_size,
         padding: p.padding,
         margin: p.margin,
         width: p.width,
@@ -427,7 +468,7 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
       const spec: InputSpec = {
         value: p.value,
         placeholder: p.placeholder,
-        size_px: p.size_px,
+        font_size: p.font_size,
         color: p.color,
         placeholder_color: p.placeholder_color,
         background: p.background,
@@ -444,6 +485,11 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         radius: p.radius,
         border: p.border,
         focus_border: p.focusBorder,
+        font_weight: p.font_weight,
+        font_family: p.font_family,
+        font_style: p.font_style,
+        letter_spacing: p.letter_spacing,
+        text_decoration: p.text_decoration,
       };
       return { type: "input", spec };
     }

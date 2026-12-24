@@ -59,7 +59,13 @@ export function Progress(props: ProgressProps): SolidElement {
         </Show>
       </view>
       <Show when={props.showInfo ?? true}>
-        <text sizePx={t().fontSize} color={infoColor()} weight={infoWeight()} lineHeight={t().lineHeight} wrap={false}>
+        <text
+          fontSize={t().fontSize}
+          color={infoColor()}
+          fontWeight={infoWeight()}
+          lineHeight={t().lineHeight}
+          wrap={false}
+        >
           {infoText()}
         </text>
       </Show>

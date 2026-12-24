@@ -9,6 +9,7 @@ export interface Dui4Host {
   createWindow(title: string, width: number, height: number): number;
   sendCommand(bytes: Uint8Array): void;
   pollEvent(): Uint8Array | undefined;
+  listFonts(): string;
   shutdown(): void;
   log(level: number, message: string): void;
 }
@@ -56,6 +57,13 @@ export function sendCommand(cmd: Command): void {
 
 export function drainNativeEvents(): void {
   drainOutgoing();
+}
+
+export function listNativeFonts(): string[] {
+  const raw = requireHost().listFonts();
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((name): name is string => typeof name === "string" && name !== "");
 }
 
 export function shutdownNative(): void {

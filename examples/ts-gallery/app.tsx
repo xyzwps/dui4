@@ -38,12 +38,12 @@ export function App() {
             >
               <view direction="column" gap={6} width="100%">
                 <view direction="row" align="center" gap={10}>
-                  <text sizePx={24} weight={600} color={t().heading} lineHeight={32} wrap={false}>
+                  <text fontSize={24} fontWeight={600} color={t().heading} lineHeight={32} wrap={false}>
                     {page.title}
                   </text>
                   <Tag color="info">{page.group}</Tag>
                 </view>
-                <text sizePx={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
+                <text fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
                   {page.description}
                 </text>
               </view>

@@ -14,17 +14,21 @@ function Counter() {
       height="100%"
       background={theme().colors.background}
     >
-      <text sizePx={22} color={theme().colors.text}>
+      <text fontSize={22} color={theme().colors.text}>
         点击 {count()} 次
       </text>
-      <button padding={{ top: 12, right: 22, bottom: 12, left: 22 }} sizePx={18} onPress={() => setCount((n) => n + 1)}>
+      <button
+        padding={{ top: 12, right: 22, bottom: 12, left: 22 }}
+        fontSize={18}
+        onPress={() => setCount((n) => n + 1)}
+      >
         点我 +1
       </button>
       <button
         background={theme().colors.surface}
         color={theme().colors.text}
         padding={{ top: 8, right: 14, bottom: 8, left: 14 }}
-        sizePx={14}
+        fontSize={14}
         onPress={() => setCount(0)}
       >
         归零

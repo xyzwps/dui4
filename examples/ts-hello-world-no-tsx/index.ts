@@ -15,11 +15,11 @@ function Counter() {
       background: t.colors.background,
     },
     [
-      Text(`点击 ${count()} 次`, { sizePx: 22, color: t.colors.text }),
+      Text(`点击 ${count()} 次`, { fontSize: 22, color: t.colors.text }),
       Button(
         {
           padding: { top: 12, right: 22, bottom: 12, left: 22 },
-          sizePx: 18,
+          fontSize: 18,
           onPress: () => count((n) => n + 1),
         },
         "点我 +1",
@@ -29,7 +29,7 @@ function Counter() {
           background: t.colors.surface,
           color: t.colors.text,
           padding: { top: 8, right: 14, bottom: 8, left: 14 },
-          sizePx: 14,
+          fontSize: 14,
           onPress: () => count(0),
         },
         "归零",

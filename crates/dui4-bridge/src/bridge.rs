@@ -5,14 +5,16 @@ use dui4_core::{Border, NodeId};
 use dui4_layout::{Align, Direction, Edges, Justify, Length};
 use dui4_widgets::{
     button, image, input, overlay, scroll, text, view, ButtonProps, Callback, Element,
-    ImageFit as WidgetImageFit, ImageProps, InputProps, OverlayProps, Placement, Runtime,
-    ScrollProps, ViewProps,
+    FontStyle as WidgetFontStyle, ImageFit as WidgetImageFit, ImageProps, InputProps,
+    OverlayProps, Placement, Runtime, ScrollProps, TextDecoration as WidgetTextDecoration,
+    ViewProps,
 };
 
 use crate::protocol::{
-    Axis, BorderSpec, ButtonSpec, Command, CrossAlign, Dim, Event, ImageFit as ProtoImageFit,
-    ImageSpec, InputSpec, Insets, LayerSide, LayoutResult, MainAlign, NodeKind, Outgoing,
-    OverlaySpec, Rgba, ScrollSpec, ViewSpec,
+    Axis, BorderSpec, ButtonSpec, Command, CrossAlign, Dim, Event, FontStyle as ProtoFontStyle,
+    ImageFit as ProtoImageFit, ImageSpec, InputSpec, Insets, LayerSide, LayoutResult, MainAlign,
+    NodeKind, Outgoing, OverlaySpec, Rgba, ScrollSpec, TextDecoration as ProtoTextDecoration,
+    ViewSpec,
 };
 use crate::tree::RemoteTree;
 
@@ -156,14 +158,23 @@ impl Bridge {
             .collect();
         let el = match &node.spec {
             NodeKind::View(spec) => view(view_props(spec), children),
-            NodeKind::Text(spec) => text(spec.content.clone(), spec.size_px, rgba_u8(spec.color))
-                .wrap(spec.wrap)
-                .weight(spec.weight)
-                .line_height(spec.line_height_px),
+            NodeKind::Text(spec) => {
+                let mut el = text(spec.content.clone(), spec.font_size, rgba_u8(spec.color))
+                    .wrap(spec.wrap)
+                    .font_weight(spec.font_weight)
+                    .font_style(widget_font_style(spec.font_style))
+                    .letter_spacing(spec.letter_spacing)
+                    .text_decoration(widget_text_decoration(spec.text_decoration))
+                    .line_height(spec.line_height);
+                if let Some(family) = &spec.font_family {
+                    el = el.font_family(family.clone());
+                }
+                el
+            }
             NodeKind::Button(spec) => {
                 let child = match children.into_iter().next() {
                     Some(c) => c,
-                    None => text("", spec.size_px, rgba_u8(spec.color)).wrap(false),
+                    None => text("", spec.font_size, rgba_u8(spec.color)).wrap(false),
                 };
                 button(button_props(spec, self), child)
             }
@@ -272,7 +283,7 @@ fn button_props(s: &ButtonSpec, bridge: &Bridge) -> ButtonProps {
     let mut props = ButtonProps::default()
         .background(rgba_f32(s.background))
         .color(rgba_u8(s.color))
-        .size_px(s.size_px)
+        .font_size(s.font_size)
         .padding(insets(s.padding))
         .margin(insets(s.margin))
         .width(length(s.width))
@@ -303,7 +314,11 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
     let mut props = InputProps::default()
         .value(s.value.clone())
         .placeholder(s.placeholder.clone())
-        .size_px(s.size_px)
+        .font_size(s.font_size)
+        .font_weight(s.font_weight)
+        .font_style(widget_font_style(s.font_style))
+        .letter_spacing(s.letter_spacing)
+        .text_decoration(widget_text_decoration(s.text_decoration))
         .color(rgba_u8(s.color))
         .background(rgba_f32(s.background))
         .padding(insets(s.padding))
@@ -313,6 +328,9 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
         .grow(s.grow)
         .wrap(s.wrap)
         .radius(s.radius);
+    if let Some(family) = &s.font_family {
+        props = props.font_family(family.clone());
+    }
     if let Some(b) = border(s.border) {
         props = props.border(b.width, b.color);
     }
@@ -369,4 +387,21 @@ fn image_props(s: &ImageSpec) -> ImageProps {
             ProtoImageFit::Cover => WidgetImageFit::Cover,
             ProtoImageFit::Fill => WidgetImageFit::Fill,
         })
+}
+
+fn widget_font_style(s: ProtoFontStyle) -> WidgetFontStyle {
+    match s {
+        ProtoFontStyle::Normal => WidgetFontStyle::Normal,
+        ProtoFontStyle::Italic => WidgetFontStyle::Italic,
+        ProtoFontStyle::Oblique => WidgetFontStyle::Oblique,
+    }
+}
+
+fn widget_text_decoration(d: ProtoTextDecoration) -> WidgetTextDecoration {
+    match d {
+        ProtoTextDecoration::None => WidgetTextDecoration::None,
+        ProtoTextDecoration::Underline => WidgetTextDecoration::Underline,
+        ProtoTextDecoration::LineThrough => WidgetTextDecoration::LineThrough,
+        ProtoTextDecoration::Overline => WidgetTextDecoration::Overline,
+    }
 }

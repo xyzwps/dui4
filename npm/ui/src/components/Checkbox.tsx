@@ -57,14 +57,14 @@ export function Checkbox(props: CheckboxProps): SolidElement {
           align="center"
         >
           <Show when={checked()}>
-            <text sizePx={11} color={checkColor()} weight={700} lineHeight={16} wrap={false}>
+            <text fontSize={11} color={checkColor()} fontWeight={700} lineHeight={16} wrap={false}>
               ✓
             </text>
           </Show>
         </view>
         <Show when={props.children !== undefined && props.children !== null}>
           <Label
-            sizePx={t().fontSize}
+            fontSize={t().fontSize}
             color={props.disabled ? t().textDisabled : t().text}
             lineHeight={t().lineHeight}
             wrap={false}

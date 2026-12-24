@@ -55,7 +55,7 @@ export function Tag(props: TagProps): SolidElement {
       border={{ width: 1, color: palette().border }}
       margin={props.margin}
     >
-      <Label sizePx={t().fontSizeSM} color={palette().text} lineHeight={t().lineHeightSM} wrap={false}>
+      <Label fontSize={t().fontSizeSM} color={palette().text} lineHeight={t().lineHeightSM} wrap={false}>
         {props.children}
       </Label>
       <Show when={props.closable}>
@@ -71,7 +71,7 @@ export function Tag(props: TagProps): SolidElement {
           justify="center"
           onPress={props.onClose}
         >
-          <text sizePx={t().fontSizeSM} color={palette().text} lineHeight={16} wrap={false}>
+          <text fontSize={t().fontSizeSM} color={palette().text} lineHeight={16} wrap={false}>
             ×
           </text>
         </button>

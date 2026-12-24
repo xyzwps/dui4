@@ -27,7 +27,7 @@ export function SpacePage() {
           <Tag>Stacked 2</Tag>
           <Tag>Stacked 3</Tag>
         </Space>
-        <text sizePx={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
+        <text fontSize={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
           space sizes: small · middle · large, plus vertical direction
         </text>
       </Flex>

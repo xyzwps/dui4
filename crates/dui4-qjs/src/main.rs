@@ -45,6 +45,7 @@ static CONTROL: OnceLock<Mutex<Option<Control>>> = OnceLock::new();
 static QUEUE: OnceLock<Mutex<VecDeque<Vec<u8>>>> = OnceLock::new();
 static NOTIFY: OnceLock<Mutex<Option<Sender<()>>>> = OnceLock::new();
 static STOPPING: AtomicBool = AtomicBool::new(false);
+static SYSTEM_FONTS: OnceLock<Vec<String>> = OnceLock::new();
 
 fn queue() -> &'static Mutex<VecDeque<Vec<u8>>> {
     QUEUE.get_or_init(|| Mutex::new(VecDeque::new()))
@@ -261,6 +262,14 @@ fn install_host<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
                 Ok(parsed) => Some(parsed),
                 Err(_) => None,
             }
+        })?,
+    )?;
+
+    host.set(
+        "listFonts",
+        Function::new(ctx.clone(), || -> String {
+            let families = SYSTEM_FONTS.get_or_init(dui4_text::font_families);
+            serde_json::to_string(families).unwrap_or_else(|_| "[]".into())
         })?,
     )?;
 

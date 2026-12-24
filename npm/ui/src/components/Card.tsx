@@ -46,9 +46,9 @@ export function Card(props: CardProps): SolidElement {
           <view direction="row" align="center" grow={1}>
             <Show when={hasTitle()}>
               <Label
-                sizePx={small() ? t().fontSize : t().fontSizeLG}
+                fontSize={small() ? t().fontSize : t().fontSizeLG}
                 color={t().heading}
-                weight={t().fontWeightStrong}
+                fontWeight={t().fontWeightStrong}
                 lineHeight={small() ? t().lineHeight : t().lineHeightLG}
                 wrap={false}
               >
@@ -57,7 +57,7 @@ export function Card(props: CardProps): SolidElement {
             </Show>
           </view>
           <Show when={hasExtra()}>
-            <Label sizePx={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight} wrap={false}>
+            <Label fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight} wrap={false}>
               {props.extra}
             </Label>
           </Show>

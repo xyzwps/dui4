@@ -81,7 +81,7 @@ function RadioRoot(props: RadioProps): SolidElement {
         </view>
         <Show when={props.children !== undefined && props.children !== null}>
           <Label
-            sizePx={t().fontSize}
+            fontSize={t().fontSize}
             color={props.disabled ? t().textDisabled : t().text}
             lineHeight={t().lineHeight}
             wrap={false}

@@ -16,14 +16,14 @@ export function PrimitivesPage() {
     <Panel>
       <Flex gap={12} align="center">
         <view direction="row" align="center" gap={12}>
-          <text sizePx={t().fontSize} color={t().text} lineHeight={t().lineHeight}>
+          <text fontSize={t().fontSize} color={t().text} lineHeight={t().lineHeight}>
             Built-in button pressed {clicks()} times
           </text>
           <button
             onPress={() => setClicks((n) => n + 1)}
             background={t().primary}
             color={t().white}
-            sizePx={t().fontSize}
+            fontSize={t().fontSize}
             padding={{ top: 0, right: 15, bottom: 0, left: 15 }}
             height={32}
             radius={t().borderRadius}
@@ -36,7 +36,7 @@ export function PrimitivesPage() {
           placeholder="Type your name…"
           width={220}
           height={32}
-          sizePx={t().fontSize}
+          fontSize={t().fontSize}
           color={t().text}
           placeholderColor={t().textPlaceholder}
           background={t().bgContainer}
@@ -47,9 +47,45 @@ export function PrimitivesPage() {
           focusBorder={t().primary}
           onChange={(text) => setName(text)}
         />
-        <text sizePx={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
+        <text fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
           {name() ? `Hello, ${name()}!` : "Your name appears here"}
         </text>
+      </Flex>
+
+      <Flex gap={12} align="center">
+        <text fontSize={t().fontSize} color={t().text} fontWeight={600}>
+          Semi-bold sans
+        </text>
+        <text fontSize={t().fontSize} color={t().text} fontStyle="italic">
+          Italic
+        </text>
+        <text fontSize={t().fontSize} color={t().text} fontFamily="serif">
+          Serif family
+        </text>
+        <text fontSize={t().fontSize} color={t().text} fontFamily="monospace" letterSpacing={1}>
+          Monospace spaced
+        </text>
+        <text fontSize={t().fontSize} color={t().text} textDecoration="underline">
+          Underline
+        </text>
+        <text fontSize={t().fontSize} color={t().text} textDecoration="line-through">
+          Strike
+        </text>
+        <text fontSize={t().fontSize} color={t().text} textDecoration="overline">
+          Overline
+        </text>
+        <button
+          onPress={() => setClicks((n) => n + 1)}
+          background={t().primary}
+          fontSize={t().fontSize}
+          padding={{ top: 0, right: 15, bottom: 0, left: 15 }}
+          height={32}
+          radius={t().borderRadius}
+        >
+          <text fontSize={t().fontSize} color={t().white} fontFamily="monospace" fontStyle="italic" fontWeight={600}>
+            Styled child
+          </text>
+        </button>
       </Flex>
 
       <Flex gap={16} align="center">
@@ -74,10 +110,10 @@ export function PrimitivesPage() {
           <image src={imageSrc} width={170} height={96} fit="cover" />
         </view>
         <view direction="column" gap={6} justify="center" grow={1}>
-          <text sizePx={t().fontSize} color={t().text} lineHeight={t().lineHeight}>
+          <text fontSize={t().fontSize} color={t().text} lineHeight={t().lineHeight}>
             image supports contain / cover / fill and intrinsic sizing.
           </text>
-          <text sizePx={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
+          <text fontSize={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
             Source: {imageSrc}
           </text>
         </view>
@@ -95,7 +131,7 @@ export function PrimitivesPage() {
               hoverBackground={t().bgTextHover}
               activeBackground={t().bgTextActive}
               color={t().text}
-              sizePx={t().fontSize}
+              fontSize={t().fontSize}
               padding={{ top: 0, right: 15, bottom: 0, left: 15 }}
               height={32}
               radius={t().borderRadius}
@@ -104,7 +140,7 @@ export function PrimitivesPage() {
               Show overlay
             </button>
           </view>
-          <text sizePx={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
+          <text fontSize={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
             overlay is anchored to the button and dismissed by clicking outside.
           </text>
           <overlay
@@ -121,10 +157,10 @@ export function PrimitivesPage() {
             border={{ width: 1, color: t().borderSecondary }}
           >
             <view direction="column" gap={4}>
-              <text sizePx={t().fontSize} color={t().text} lineHeight={t().lineHeight}>
+              <text fontSize={t().fontSize} color={t().text} lineHeight={t().lineHeight}>
                 Anchored overlay
               </text>
-              <text sizePx={t().fontSizeSM} color={t().textSecondary} lineHeight={t().lineHeightSM}>
+              <text fontSize={t().fontSizeSM} color={t().textSecondary} lineHeight={t().lineHeightSM}>
                 Independent layer rendered above content.
               </text>
             </view>
@@ -132,13 +168,13 @@ export function PrimitivesPage() {
         </view>
 
         <view direction="column" gap={6} grow={1}>
-          <text sizePx={t().fontSizeSM} color={t().textSecondary} lineHeight={t().lineHeightSM}>
+          <text fontSize={t().fontSizeSM} color={t().textSecondary} lineHeight={t().lineHeightSM}>
             scroll (vertical)
           </text>
           <scroll height={96} padding={8} gap={4} background={t().fillQuaternary} radius={t().borderRadius}>
             <For each={[1, 2, 3, 4, 5, 6, 7]}>
               {(i) => (
-                <text sizePx={t().fontSizeSM} color={t().text} lineHeight={t().lineHeightSM}>
+                <text fontSize={t().fontSizeSM} color={t().text} lineHeight={t().lineHeightSM}>
                   Scrollable row {i}
                 </text>
               )}

@@ -1,6 +1,6 @@
 // Shared internal helpers for @dui4/ui components.
 
-import { type Color, toRgba } from "@dui4/core/spec";
+import { type Color, type FontStyleInput, type TextDecorationInput, toRgba } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
 import { antdTheme } from "./theme";
@@ -23,11 +23,15 @@ export function resolveGap(gap: number | GapSize | undefined, fallback: number):
 
 export interface LabelProps {
   children?: SolidElement;
-  sizePx: number;
+  fontSize: number;
   color: Color;
-  weight?: number;
+  fontWeight?: number;
   lineHeight?: number;
   wrap?: boolean;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
 }
 
 // Renders raw text with explicit typography, while passing JSX children through untouched.
@@ -36,11 +40,15 @@ export function Label(props: LabelProps): SolidElement {
   return (
     <Show when={isRaw()} fallback={props.children}>
       <text
-        sizePx={props.sizePx}
+        fontSize={props.fontSize}
         color={props.color}
-        weight={props.weight ?? 400}
+        fontWeight={props.fontWeight ?? 400}
         lineHeight={props.lineHeight ?? 0}
         wrap={props.wrap ?? false}
+        fontFamily={props.fontFamily}
+        fontStyle={props.fontStyle}
+        letterSpacing={props.letterSpacing}
+        textDecoration={props.textDecoration}
       >
         {props.children}
       </text>

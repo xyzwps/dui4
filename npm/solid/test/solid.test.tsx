@@ -71,7 +71,7 @@ test("首次挂载按先父后子输出 insert，按钮回调可触发", () => {
   expect(label.node).toMatchObject({ type: "text", spec: { content: "点我" } });
   expect(label.node).toMatchObject({
     type: "text",
-    spec: { size_px: spec.size_px, color: spec.color },
+    spec: { font_size: spec.font_size, color: spec.color },
   });
 
   expect(typeof spec.on_press).toBe("number");
@@ -289,6 +289,82 @@ test("主题切换让默认颜色节点发出 update", () => {
   expect(updatedIds.has(textOp.id)).toBe(true);
   expect(updatedIds.has(buttonOp.id)).toBe(true);
   expect(updatedIds.has(labelOp.id)).toBe(true);
+
+  dispose();
+  inst.dispose();
+});
+
+test("字体 props 映射到 spec，按钮裸文本只继承 fontSize 与 color", () => {
+  setTheme("dark");
+  const { cap, inst, dispose } = mountTree(() => (
+    <view>
+      <text
+        fontSize={18}
+        fontWeight={600}
+        fontFamily="  serif  "
+        fontStyle="italic"
+        letterSpacing={1.5}
+        textDecoration="underline"
+      >
+        styled
+      </text>
+      <button fontSize={20}>plain</button>
+      <input
+        value="v"
+        fontSize={17}
+        fontWeight={700}
+        fontFamily="monospace"
+        fontStyle="oblique"
+        letterSpacing={0.5}
+        textDecoration="overline"
+      />
+    </view>
+  ));
+
+  const textSpec = cap.ops.find(
+    (o): o is Extract<TreeOp, { type: "insert" }> =>
+      o.type === "insert" && o.node.type === "text" && o.node.spec.content === "styled",
+  )!.node.spec as TextSpec;
+  expect(textSpec).toEqual({
+    content: "styled",
+    font_size: 18,
+    color: { r: 235 / 255, g: 236 / 255, b: 244 / 255, a: 1 },
+    wrap: true,
+    font_weight: 600,
+    line_height: 0,
+    font_family: "serif",
+    font_style: 1,
+    letter_spacing: 1.5,
+    text_decoration: 1,
+  });
+
+  const buttonOp = cap.ops.find(
+    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "button",
+  )!;
+  const labelSpec = cap.ops.find(
+    (o): o is Extract<TreeOp, { type: "insert" }> =>
+      o.type === "insert" && o.node.type === "text" && o.parent === buttonOp.id,
+  )!.node.spec as TextSpec;
+  expect(labelSpec.font_size).toBe(20);
+  expect(labelSpec.color).toEqual((buttonOp.node.spec as ButtonSpec).color);
+  expect(labelSpec.font_weight).toBe(400);
+  expect(labelSpec.font_family).toBeNull();
+  expect(labelSpec.font_style).toBe(0);
+  expect(labelSpec.letter_spacing).toBe(0);
+  expect(labelSpec.text_decoration).toBe(0);
+
+  const inputOp = cap.ops.find(
+    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "input",
+  )!;
+  expect(inputOp.node.spec).toMatchObject({
+    value: "v",
+    font_size: 17,
+    font_weight: 700,
+    font_family: "monospace",
+    font_style: 2,
+    letter_spacing: 0.5,
+    text_decoration: 3,
+  });
 
   dispose();
   inst.dispose();

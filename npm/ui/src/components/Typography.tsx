@@ -1,6 +1,6 @@
 // Ant Design style Typography components: Typography.Text / Title / Paragraph / Link.
 
-import type { Color } from "@dui4/core/spec";
+import type { Color, FontStyleInput, TextDecorationInput } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { transparent } from "../internal";
 import { type AntdTheme, antdTheme } from "../theme";
@@ -17,11 +17,15 @@ export interface TypographyTextProps {
   strong?: boolean;
   disabled?: boolean;
   size?: TypographySize;
-  sizePx?: number;
+  fontSize?: number;
   color?: Color;
-  weight?: number;
+  fontWeight?: number;
   lineHeight?: number;
   wrap?: boolean;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
   children?: SolidElement;
 }
 
@@ -30,11 +34,15 @@ export interface TypographyParagraphProps extends TypographyTextProps {}
 export interface TypographyTitleProps {
   level?: 1 | 2 | 3 | 4 | 5;
   type?: TypographyType;
-  sizePx?: number;
+  fontSize?: number;
   color?: Color;
-  weight?: number;
+  fontWeight?: number;
   lineHeight?: number;
   wrap?: boolean;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
   children?: SolidElement;
 }
 
@@ -42,7 +50,15 @@ export interface TypographyLinkProps {
   type?: "default" | "success" | "warning" | "danger";
   disabled?: boolean;
   size?: TypographySize;
-  sizePx?: number;
+  fontSize?: number;
+  color?: Color;
+  fontWeight?: number;
+  lineHeight?: number;
+  wrap?: boolean;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
   onClick?: () => void;
   children?: SolidElement;
 }
@@ -95,11 +111,15 @@ function headingMetrics(t: AntdTheme, level: 1 | 2 | 3 | 4 | 5): { size: number;
 function Text(props: TypographyTextProps): SolidElement {
   return (
     <text
-      sizePx={props.sizePx ?? fontSizeFor(antdTheme(), props.size)}
+      fontSize={props.fontSize ?? fontSizeFor(antdTheme(), props.size)}
       color={props.color ?? (props.disabled ? antdTheme().textDisabled : semanticColor(antdTheme(), props.type))}
-      weight={props.weight ?? (props.strong ? antdTheme().fontWeightStrong : 400)}
+      fontWeight={props.fontWeight ?? (props.strong ? antdTheme().fontWeightStrong : 400)}
       lineHeight={props.lineHeight ?? lineHeightFor(antdTheme(), props.size)}
       wrap={props.wrap ?? true}
+      fontFamily={props.fontFamily}
+      fontStyle={props.fontStyle}
+      letterSpacing={props.letterSpacing}
+      textDecoration={props.textDecoration}
     >
       {props.children}
     </text>
@@ -109,11 +129,15 @@ function Text(props: TypographyTextProps): SolidElement {
 function Paragraph(props: TypographyParagraphProps): SolidElement {
   return (
     <text
-      sizePx={props.sizePx ?? fontSizeFor(antdTheme(), props.size)}
+      fontSize={props.fontSize ?? fontSizeFor(antdTheme(), props.size)}
       color={props.color ?? (props.disabled ? antdTheme().textDisabled : semanticColor(antdTheme(), props.type))}
-      weight={props.weight ?? (props.strong ? antdTheme().fontWeightStrong : 400)}
+      fontWeight={props.fontWeight ?? (props.strong ? antdTheme().fontWeightStrong : 400)}
       lineHeight={props.lineHeight ?? lineHeightFor(antdTheme(), props.size)}
       wrap={props.wrap ?? true}
+      fontFamily={props.fontFamily}
+      fontStyle={props.fontStyle}
+      letterSpacing={props.letterSpacing}
+      textDecoration={props.textDecoration}
     >
       {props.children}
     </text>
@@ -125,11 +149,15 @@ function Title(props: TypographyTitleProps): SolidElement {
   const metrics = () => headingMetrics(antdTheme(), level());
   return (
     <text
-      sizePx={props.sizePx ?? metrics().size}
+      fontSize={props.fontSize ?? metrics().size}
       color={props.color ?? semanticColor(antdTheme(), props.type)}
-      weight={props.weight ?? antdTheme().fontWeightStrong}
+      fontWeight={props.fontWeight ?? antdTheme().fontWeightStrong}
       lineHeight={props.lineHeight ?? metrics().lineHeight}
       wrap={props.wrap ?? true}
+      fontFamily={props.fontFamily}
+      fontStyle={props.fontStyle}
+      letterSpacing={props.letterSpacing}
+      textDecoration={props.textDecoration}
     >
       {props.children}
     </text>
@@ -161,7 +189,7 @@ function Link(props: TypographyLinkProps): SolidElement {
       hoverBackground={transparent}
       activeBackground={transparent}
       color={color()}
-      sizePx={props.sizePx ?? fontSizeFor(antdTheme(), props.size)}
+      fontSize={props.fontSize ?? fontSizeFor(antdTheme(), props.size)}
       padding={0}
       margin={0}
       width="auto"
@@ -171,11 +199,15 @@ function Link(props: TypographyLinkProps): SolidElement {
       onPress={props.disabled ? undefined : handlePress}
     >
       <text
-        sizePx={props.sizePx ?? fontSizeFor(antdTheme(), props.size)}
+        fontSize={props.fontSize ?? fontSizeFor(antdTheme(), props.size)}
         color={color()}
-        weight={400}
-        lineHeight={lineHeightFor(antdTheme(), props.size)}
-        wrap={false}
+        fontWeight={props.fontWeight ?? 400}
+        lineHeight={props.lineHeight ?? lineHeightFor(antdTheme(), props.size)}
+        wrap={props.wrap ?? false}
+        fontFamily={props.fontFamily}
+        fontStyle={props.fontStyle}
+        letterSpacing={props.letterSpacing}
+        textDecoration={props.textDecoration}
       >
         {props.children}
       </text>

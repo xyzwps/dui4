@@ -1,16 +1,40 @@
+use std::collections::BTreeSet;
+
 use cosmic_text::{
-    Attrs, Buffer, Color, Cursor, FontSystem, Metrics, Shaping, SwashCache, SwashContent as Content,
-    Weight,
+    Attrs, Buffer, Color, Cursor, Family, FontSystem, Metrics, Shaping, Style as CosmicStyle,
+    SwashCache, SwashContent as Content, UnderlineStyle, Weight,
 };
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum FontStyle {
+    #[default]
+    Normal,
+    Italic,
+    Oblique,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TextDecoration {
+    #[default]
+    None,
+    Underline,
+    LineThrough,
+    Overline,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextStyle {
-    pub size_px: f32,
-    pub line_height_px: f32,
+    pub font_size: f32,
+    pub line_height: f32,
     pub color: [u8; 4],
     pub max_width: Option<f32>,
     pub wrap: bool,
-    pub weight: u16,
+    pub font_weight: u16,
+    pub font_family: Option<String>,
+    pub font_style: FontStyle,
+    /// Letter spacing in pixels; converted to EM when shaping.
+    pub letter_spacing: f32,
+    pub text_decoration: TextDecoration,
 }
 
 #[derive(Clone, Debug)]
@@ -27,7 +51,50 @@ pub struct TextEngine {
 }
 
 fn attrs(style: &TextStyle) -> Attrs<'_> {
-    Attrs::new().weight(Weight(style.weight))
+    let family = match style.font_family.as_deref().map(str::trim) {
+        None | Some("") | Some("sans-serif") => Family::SansSerif,
+        Some("serif") => Family::Serif,
+        Some("monospace") => Family::Monospace,
+        Some("cursive") => Family::Cursive,
+        Some("fantasy") => Family::Fantasy,
+        Some(name) => Family::Name(name),
+    };
+    let mut attrs = Attrs::new()
+        .family(family)
+        .style(match style.font_style {
+            FontStyle::Normal => CosmicStyle::Normal,
+            FontStyle::Italic => CosmicStyle::Italic,
+            FontStyle::Oblique => CosmicStyle::Oblique,
+        })
+        .weight(Weight(style.font_weight))
+        .letter_spacing(if style.font_size > 0.0 {
+            style.letter_spacing / style.font_size
+        } else {
+            0.0
+        });
+    attrs = match style.text_decoration {
+        TextDecoration::None => attrs,
+        TextDecoration::Underline => attrs.underline(UnderlineStyle::Single),
+        TextDecoration::LineThrough => attrs.strikethrough(),
+        TextDecoration::Overline => attrs.overline(),
+    };
+    attrs
+}
+
+/// Sorted, unique family names discovered in the system font database.
+pub fn font_families() -> Vec<String> {
+    let font_system = FontSystem::new();
+    let mut families = BTreeSet::new();
+    for face in font_system.db().faces() {
+        let Some((name, _)) = face.families.first() else {
+            continue;
+        };
+        let name = name.trim();
+        if !name.is_empty() {
+            families.insert(name.to_string());
+        }
+    }
+    families.into_iter().collect()
 }
 
 impl TextEngine {
@@ -40,7 +107,7 @@ impl TextEngine {
 
     /// Measure only, no pixels: gives the layout engine intrinsic dimensions.
     pub fn measure(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> [f32; 2] {
-        let metrics = Metrics::new(style.size_px, style.line_height_px);
+        let metrics = Metrics::new(style.font_size, style.line_height);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         let width = if style.wrap {
             max_width.or(style.max_width)
@@ -88,7 +155,7 @@ impl TextEngine {
             .layout_runs()
             .find(|run| run.line_i == line)
             .map(|run| run.line_top)
-            .unwrap_or(line as f32 * style.line_height_px);
+            .unwrap_or(line as f32 * style.line_height);
         [0.0, y]
     }
 
@@ -197,7 +264,7 @@ impl TextEngine {
         style: &TextStyle,
         max_width: Option<f32>,
     ) -> Buffer {
-        let metrics = Metrics::new(style.size_px, style.line_height_px);
+        let metrics = Metrics::new(style.font_size, style.line_height);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         let width = if style.wrap {
             max_width.or(style.max_width)
@@ -213,7 +280,7 @@ impl TextEngine {
     /// Shape and rasterize a piece of text into an RGBA image.
     /// Rough P0 approach: reshape and upload the whole image every time; P1 will switch to a glyph atlas.
     pub fn render(&mut self, text: &str, style: &TextStyle) -> TextImage {
-        let metrics = Metrics::new(style.size_px, style.line_height_px);
+        let metrics = Metrics::new(style.font_size, style.line_height);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
         buffer.set_size(if style.wrap { style.max_width } else { None }, None);
         buffer.set_text(text, &attrs(style), Shaping::Advanced, None);
@@ -226,6 +293,26 @@ impl TextEngine {
         for run in buffer.layout_runs() {
             max_x = max_x.max(run.line_w);
             max_y = max_y.max(run.line_top + run.line_height);
+            for span in run.decorations {
+                let deco = &span.data;
+                let td = &deco.text_decoration;
+                let fs = span.font_size;
+                if !matches!(td.underline, UnderlineStyle::None) {
+                    let thickness = (deco.underline_metrics.thickness * fs).max(1.0).ceil();
+                    max_y = max_y
+                        .max(run.line_y - deco.underline_metrics.offset * fs + thickness * 3.0);
+                }
+                if td.strikethrough {
+                    let thickness = (deco.strikethrough_metrics.thickness * fs).max(1.0).ceil();
+                    max_y = max_y
+                        .max(run.line_y - deco.strikethrough_metrics.offset * fs + thickness);
+                }
+                if td.overline {
+                    let thickness = (deco.underline_metrics.thickness * fs).max(1.0).ceil();
+                    max_y = max_y
+                        .max((run.line_y - deco.ascent * fs).max(run.line_top) + thickness);
+                }
+            }
             for glyph in run.glyphs {
                 let pg = glyph.physical((0.0, run.line_y), 1.0);
                 if let Some(image) = self.swash.get_image(&mut self.font_system, pg.cache_key) {
@@ -283,6 +370,108 @@ impl TextEngine {
                         image.placement.height,
                         &image.data,
                         image.content,
+                    );
+                }
+            }
+        }
+
+        // Decorations are drawn after glyphs so strikethrough sits on top.
+        let deco_color = [style.color[0], style.color[1], style.color[2], style.color[3]];
+        for run in buffer.layout_runs() {
+            for span in run.decorations {
+                let glyphs = &run.glyphs[span.glyph_range.clone()];
+                if glyphs.is_empty() {
+                    continue;
+                }
+                let deco = &span.data;
+                let td = &deco.text_decoration;
+                let fs = span.font_size;
+                let mut x_min = f32::INFINITY;
+                let mut x_max = f32::NEG_INFINITY;
+                for g in glyphs {
+                    x_min = x_min.min(g.x);
+                    x_max = x_max.max(g.x + g.w);
+                }
+                let span_width = x_max - x_min;
+                if span_width <= 0.0 {
+                    continue;
+                }
+                let rect_w = span_width as u32;
+                if rect_w == 0 {
+                    continue;
+                }
+                let x_start = x_min as i32;
+                let underline_thickness =
+                    (deco.underline_metrics.thickness * fs).max(1.0).ceil() as u32;
+                match td.underline {
+                    UnderlineStyle::None => {}
+                    UnderlineStyle::Single => {
+                        let y =
+                            (run.line_y - deco.underline_metrics.offset * fs) as i32;
+                        fill_rect(
+                            &mut pixels,
+                            width,
+                            height,
+                            x_start,
+                            y,
+                            rect_w,
+                            underline_thickness,
+                            deco_color,
+                        );
+                    }
+                    UnderlineStyle::Double => {
+                        let y =
+                            (run.line_y - deco.underline_metrics.offset * fs) as i32;
+                        fill_rect(
+                            &mut pixels,
+                            width,
+                            height,
+                            x_start,
+                            y,
+                            rect_w,
+                            underline_thickness,
+                            deco_color,
+                        );
+                        let gap = underline_thickness as i32;
+                        fill_rect(
+                            &mut pixels,
+                            width,
+                            height,
+                            x_start,
+                            y + gap * 2,
+                            rect_w,
+                            underline_thickness,
+                            deco_color,
+                        );
+                    }
+                }
+                if td.strikethrough {
+                    let thickness =
+                        (deco.strikethrough_metrics.thickness * fs).max(1.0).ceil() as u32;
+                    let y =
+                        (run.line_y - deco.strikethrough_metrics.offset * fs) as i32;
+                    fill_rect(
+                        &mut pixels,
+                        width,
+                        height,
+                        x_start,
+                        y,
+                        rect_w,
+                        thickness,
+                        deco_color,
+                    );
+                }
+                if td.overline {
+                    let y = (run.line_y - deco.ascent * fs).max(run.line_top) as i32;
+                    fill_rect(
+                        &mut pixels,
+                        width,
+                        height,
+                        x_start,
+                        y,
+                        rect_w,
+                        underline_thickness,
+                        deco_color,
                     );
                 }
             }
@@ -370,18 +559,49 @@ fn blend_over(dst: &mut [u8], src: [u8; 4]) {
     dst[3] = out_a as u8;
 }
 
+#[allow(clippy::too_many_arguments)]
+fn fill_rect(
+    pixels: &mut [u8],
+    width: u32,
+    height: u32,
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+    color: [u8; 4],
+) {
+    if w == 0 || h == 0 {
+        return;
+    }
+    let x0 = x.max(0);
+    let y0 = y.max(0);
+    let x1 = (x + w as i32).min(width as i32);
+    let y1 = (y + h as i32).min(height as i32);
+    for dy in y0..y1 {
+        for dx in x0..x1 {
+            let di = ((dy as u32 * width + dx as u32) * 4) as usize;
+            blend_over(&mut pixels[di..di + 4], color);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cosmic_text::LetterSpacing;
 
     fn style(wrap: bool) -> TextStyle {
         TextStyle {
-            size_px: 16.0,
-            line_height_px: 22.0,
+            font_size: 16.0,
+            line_height: 22.0,
             color: [255, 255, 255, 255],
             max_width: Some(120.0),
             wrap,
-            weight: 400,
+            font_weight: 400,
+            font_family: None,
+            font_style: FontStyle::Normal,
+            letter_spacing: 0.0,
+            text_decoration: TextDecoration::None,
         }
     }
 
@@ -428,5 +648,115 @@ mod tests {
         let wrapped_image = engine.render(text, &style(true));
         let nowrap_image = engine.render(text, &style(false));
         assert!(wrapped_image.height > nowrap_image.height);
+    }
+
+    #[test]
+    fn attrs_maps_font_fields() {
+        let mut st = style(true);
+        let default_attrs = attrs(&st);
+        assert_eq!(default_attrs.family, Family::SansSerif);
+        assert_eq!(default_attrs.style, CosmicStyle::Normal);
+        assert_eq!(default_attrs.weight, Weight(400));
+        assert_eq!(default_attrs.letter_spacing_opt, Some(LetterSpacing(0.0)));
+        assert_eq!(default_attrs.text_decoration.underline, UnderlineStyle::None);
+        assert!(!default_attrs.text_decoration.strikethrough);
+        assert!(!default_attrs.text_decoration.overline);
+
+        st.font_weight = 600;
+        st.font_style = FontStyle::Italic;
+        st.font_family = Some("serif".into());
+        st.letter_spacing = 4.0;
+        st.text_decoration = TextDecoration::Underline;
+        let mapped = attrs(&st);
+        assert_eq!(mapped.family, Family::Serif);
+        assert_eq!(mapped.style, CosmicStyle::Italic);
+        assert_eq!(mapped.weight, Weight(600));
+        assert_eq!(mapped.letter_spacing_opt, Some(LetterSpacing(0.25)));
+        assert_eq!(mapped.text_decoration.underline, UnderlineStyle::Single);
+        assert!(!mapped.text_decoration.strikethrough);
+        assert!(!mapped.text_decoration.overline);
+
+        st.font_style = FontStyle::Oblique;
+        st.text_decoration = TextDecoration::LineThrough;
+        let mapped = attrs(&st);
+        assert_eq!(mapped.style, CosmicStyle::Oblique);
+        assert_eq!(mapped.text_decoration.underline, UnderlineStyle::None);
+        assert!(mapped.text_decoration.strikethrough);
+
+        st.text_decoration = TextDecoration::Overline;
+        assert!(attrs(&st).text_decoration.overline);
+
+        st.font_size = 0.0;
+        assert_eq!(attrs(&st).letter_spacing_opt, Some(LetterSpacing(0.0)));
+    }
+
+    #[test]
+    fn font_families_are_sorted_unique_and_non_empty() {
+        let families = font_families();
+        assert!(families.windows(2).all(|pair| pair[0] < pair[1]));
+        assert!(families.iter().all(|name| !name.trim().is_empty()));
+    }
+
+    #[test]
+    fn font_family_names_map_to_cosmic_families() {
+        let mut st = style(true);
+        for name in [None, Some(""), Some("  "), Some("sans-serif")] {
+            st.font_family = name.map(str::to_string);
+            assert_eq!(attrs(&st).family, Family::SansSerif, "name={name:?}");
+        }
+        for (name, expected) in [
+            ("serif", Family::Serif),
+            ("monospace", Family::Monospace),
+            ("cursive", Family::Cursive),
+            ("fantasy", Family::Fantasy),
+        ] {
+            st.font_family = Some(name.into());
+            assert_eq!(attrs(&st).family, expected, "name={name}");
+        }
+        st.font_family = Some("  Inter  ".into());
+        assert_eq!(attrs(&st).family, Family::Name("Inter"));
+    }
+
+    fn opaque_pixels(image: &TextImage) -> usize {
+        image.pixels.chunks_exact(4).filter(|p| p[3] > 0).count()
+    }
+
+    #[test]
+    fn letter_spacing_and_decorations_affect_rendering() {
+        let mut engine = TextEngine::new();
+        let mut base = style(false);
+        base.font_size = 24.0;
+        base.line_height = 32.0;
+        base.max_width = None;
+
+        let plain = opaque_pixels(&engine.render("MMMM", &base));
+        for decoration in [
+            TextDecoration::Underline,
+            TextDecoration::LineThrough,
+            TextDecoration::Overline,
+        ] {
+            let mut st = base.clone();
+            st.text_decoration = decoration;
+            let decorated = opaque_pixels(&engine.render("MMMM", &st));
+            assert!(
+                decorated > plain,
+                "{decoration:?}: plain={plain} decorated={decorated}"
+            );
+        }
+
+        let mut spaced = base.clone();
+        spaced.letter_spacing = 3.0;
+        let base_width = engine.measure("iiii", &base, None)[0];
+        let spaced_width = engine.measure("iiii", &spaced, None)[0];
+        assert!(
+            spaced_width > base_width + 6.0,
+            "base={base_width} spaced={spaced_width}"
+        );
+        let base_caret = engine.caret_x("iiii", &base, 4);
+        let spaced_caret = engine.caret_x("iiii", &spaced, 4);
+        assert!(
+            spaced_caret > base_caret + 6.0,
+            "base={base_caret} spaced={spaced_caret}"
+        );
     }
 }

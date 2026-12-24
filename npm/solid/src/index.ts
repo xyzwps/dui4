@@ -5,6 +5,7 @@ import { createMemo, createRenderEffect, getOwner, untrack } from "solid-js";
 import { getActiveRenderer } from "./instance";
 import type { SolidNode } from "./renderer";
 
+export { listFonts } from "@dui4/core/fonts";
 export {
   createComponent,
   Errored,

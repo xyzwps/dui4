@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use dui4_core::{Border, ImageFit, NodeId, Outline, Style};
 use dui4_layout::{Align, Direction, Edges, FlexStyle, Justify, Length};
-use dui4_text::TextStyle;
+use dui4_text::{FontStyle, TextDecoration, TextStyle};
 
 use crate::theme::{color_to_u8, Theme};
 
@@ -97,16 +97,44 @@ impl Element {
         self
     }
 
-    pub fn weight(mut self, weight: u16) -> Self {
+    pub fn font_weight(mut self, weight: u16) -> Self {
         if let ElementKind::Text(props) = &mut self.kind {
-            props.weight = weight;
+            props.font_weight = weight;
+        }
+        self
+    }
+
+    pub fn font_family(mut self, family: impl Into<String>) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.font_family = Some(family.into());
+        }
+        self
+    }
+
+    pub fn font_style(mut self, style: FontStyle) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.font_style = style;
+        }
+        self
+    }
+
+    pub fn letter_spacing(mut self, px: f32) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.letter_spacing = px;
+        }
+        self
+    }
+
+    pub fn text_decoration(mut self, decoration: TextDecoration) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.text_decoration = decoration;
         }
         self
     }
 
     pub fn line_height(mut self, px: f32) -> Self {
         if let ElementKind::Text(props) = &mut self.kind {
-            props.line_height_px = px;
+            props.line_height = px;
         }
         self
     }
@@ -120,17 +148,21 @@ pub fn view(props: ViewProps, children: Vec<Element>) -> Element {
     }
 }
 
-pub fn text(content: impl Into<String>, size_px: f32, color: [u8; 4]) -> Element {
+pub fn text(content: impl Into<String>, font_size: f32, color: [u8; 4]) -> Element {
     Element {
         key: None,
         node_ref: None,
         kind: ElementKind::Text(TextProps {
             content: content.into(),
-            size_px,
+            font_size,
             color,
             wrap: None,
-            weight: 400,
-            line_height_px: 0.0,
+            font_weight: 400,
+            font_family: None,
+            font_style: FontStyle::Normal,
+            letter_spacing: 0.0,
+            text_decoration: TextDecoration::None,
+            line_height: 0.0,
         }),
     }
 }
@@ -333,28 +365,36 @@ pub(crate) fn view_style(props: &ViewProps, s: f32) -> Style {
 #[derive(Clone, Debug)]
 pub struct TextProps {
     pub content: String,
-    pub size_px: f32,
+    pub font_size: f32,
     pub color: [u8; 4],
     pub wrap: Option<bool>,
-    pub weight: u16,
-    pub line_height_px: f32,
+    pub font_weight: u16,
+    pub font_family: Option<String>,
+    pub font_style: FontStyle,
+    pub letter_spacing: f32,
+    pub text_decoration: TextDecoration,
+    pub line_height: f32,
 }
 
 impl TextProps {
     pub(crate) fn text_style(&self, s: f32, inherited_wrap: bool) -> TextStyle {
-        let size = self.size_px * s;
-        let line_height = if self.line_height_px > 0.0 {
-            self.line_height_px * s
+        let size = self.font_size * s;
+        let line_height = if self.line_height > 0.0 {
+            self.line_height * s
         } else {
             (size * 1.4).ceil()
         };
         TextStyle {
-            size_px: size,
-            line_height_px: line_height,
+            font_size: size,
+            line_height,
             color: self.color,
             max_width: None,
             wrap: self.wrap.unwrap_or(inherited_wrap),
-            weight: self.weight,
+            font_weight: self.font_weight,
+            font_family: self.font_family.clone(),
+            font_style: self.font_style,
+            letter_spacing: self.letter_spacing * s,
+            text_decoration: self.text_decoration,
         }
     }
 }
@@ -424,7 +464,7 @@ pub struct ButtonProps {
     pub hover_background: [f32; 4],
     pub active_background: [f32; 4],
     pub color: [u8; 4],
-    pub size_px: f32,
+    pub font_size: f32,
     pub padding: Edges,
     pub margin: Edges,
     pub width: Length,
@@ -464,7 +504,7 @@ impl ButtonProps {
             hover_background: hover_of(theme.colors.primary),
             active_background: active_of(theme.colors.primary),
             color: color_to_u8(theme.colors.primary_text),
-            size_px: theme.font.button,
+            font_size: theme.font.button,
             padding: Edges::xy(theme.space.lg, theme.space.sm),
             margin: Edges::ZERO,
             width: Length::Auto,
@@ -531,8 +571,8 @@ impl ButtonProps {
         self
     }
 
-    pub fn size_px(mut self, v: f32) -> Self {
-        self.size_px = v;
+    pub fn font_size(mut self, v: f32) -> Self {
+        self.font_size = v;
         self
     }
 
@@ -616,7 +656,7 @@ pub(crate) fn button_style(
 pub struct InputProps {
     pub value: String,
     pub placeholder: String,
-    pub size_px: f32,
+    pub font_size: f32,
     pub color: [u8; 4],
     pub placeholder_color: [u8; 4],
     pub background: [f32; 4],
@@ -631,6 +671,11 @@ pub struct InputProps {
     pub radius: f32,
     pub border: Option<Border>,
     pub focus_border: Option<[f32; 4]>,
+    pub font_weight: u16,
+    pub font_family: Option<String>,
+    pub font_style: FontStyle,
+    pub letter_spacing: f32,
+    pub text_decoration: TextDecoration,
     pub on_change: Option<Callback<String>>,
     pub on_submit: Option<Callback<String>>,
 }
@@ -646,7 +691,7 @@ impl InputProps {
         Self {
             value: String::new(),
             placeholder: String::new(),
-            size_px: theme.font.input,
+            font_size: theme.font.input,
             color: color_to_u8(theme.colors.text),
             placeholder_color: color_to_u8(theme.colors.placeholder),
             background: theme.colors.input_background,
@@ -661,6 +706,11 @@ impl InputProps {
             radius: 0.0,
             border: None,
             focus_border: None,
+            font_weight: 400,
+            font_family: None,
+            font_style: FontStyle::Normal,
+            letter_spacing: 0.0,
+            text_decoration: TextDecoration::None,
             on_change: None,
             on_submit: None,
         }
@@ -675,8 +725,33 @@ impl InputProps {
         self
     }
 
-    pub fn size_px(mut self, v: f32) -> Self {
-        self.size_px = v;
+    pub fn font_size(mut self, v: f32) -> Self {
+        self.font_size = v;
+        self
+    }
+
+    pub fn font_weight(mut self, v: u16) -> Self {
+        self.font_weight = v;
+        self
+    }
+
+    pub fn font_family(mut self, v: impl Into<String>) -> Self {
+        self.font_family = Some(v.into());
+        self
+    }
+
+    pub fn font_style(mut self, v: FontStyle) -> Self {
+        self.font_style = v;
+        self
+    }
+
+    pub fn letter_spacing(mut self, v: f32) -> Self {
+        self.letter_spacing = v;
+        self
+    }
+
+    pub fn text_decoration(mut self, v: TextDecoration) -> Self {
+        self.text_decoration = v;
         self
     }
 
@@ -746,14 +821,18 @@ impl InputProps {
     }
 
     pub(crate) fn text_style(&self, s: f32) -> TextStyle {
-        let size = self.size_px * s;
+        let size = self.font_size * s;
         TextStyle {
-            size_px: size,
-            line_height_px: (size * 1.4).ceil(),
+            font_size: size,
+            line_height: (size * 1.4).ceil(),
             color: self.color,
             max_width: None,
             wrap: self.wrap,
-            weight: 400,
+            font_weight: self.font_weight,
+            font_family: self.font_family.clone(),
+            font_style: self.font_style,
+            letter_spacing: self.letter_spacing * s,
+            text_decoration: self.text_decoration,
         }
     }
 

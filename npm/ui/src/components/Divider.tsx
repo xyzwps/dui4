@@ -34,7 +34,7 @@ export function Divider(props: DividerProps): SolidElement {
               <view grow={1} height={1} background={lineColor()} />
             </Show>
             <Label
-              sizePx={antdTheme().fontSize}
+              fontSize={antdTheme().fontSize}
               color={antdTheme().text}
               lineHeight={antdTheme().lineHeight}
               wrap={false}

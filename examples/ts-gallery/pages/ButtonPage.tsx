@@ -36,7 +36,7 @@ export function ButtonPage() {
           <Button
             type="primary"
             icon={
-              <text sizePx={14} color={t().white}>
+              <text fontSize={14} color={t().white}>
                 +
               </text>
             }

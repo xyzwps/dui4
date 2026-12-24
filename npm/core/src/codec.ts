@@ -188,11 +188,15 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       const s = node.spec;
       w.varint(1);
       w.str(s.content);
-      w.f32(s.size_px);
+      w.f32(s.font_size);
       encodeRgba(w, s.color);
       w.bool(s.wrap);
-      w.varint(s.weight);
-      w.f32(s.line_height_px);
+      w.varint(s.font_weight);
+      w.f32(s.line_height);
+      w.opt(s.font_family, (v) => w.str(v));
+      w.varint(s.font_style);
+      w.f32(s.letter_spacing);
+      w.varint(s.text_decoration);
       break;
     }
     case "button": {
@@ -200,7 +204,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.varint(2);
       encodeRgba(w, s.background);
       encodeRgba(w, s.color);
-      w.f32(s.size_px);
+      w.f32(s.font_size);
       encodeInsets(w, s.padding);
       encodeInsets(w, s.margin);
       encodeDim(w, s.width);
@@ -221,7 +225,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.varint(3);
       w.str(s.value);
       w.str(s.placeholder);
-      w.f32(s.size_px);
+      w.f32(s.font_size);
       encodeRgba(w, s.color);
       encodeRgba(w, s.placeholder_color);
       encodeRgba(w, s.background);
@@ -238,6 +242,11 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.radius);
       w.opt(s.border, (b) => encodeBorder(w, b));
       w.opt(s.focus_border, (c) => encodeRgba(w, c));
+      w.varint(s.font_weight);
+      w.opt(s.font_family, (v) => w.str(v));
+      w.varint(s.font_style);
+      w.f32(s.letter_spacing);
+      w.varint(s.text_decoration);
       break;
     }
     case "scroll": {

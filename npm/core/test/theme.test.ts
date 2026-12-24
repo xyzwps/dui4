@@ -11,14 +11,20 @@ afterEach(() => {
 test("dark 主题默认值与原硬编码一致", () => {
   const text = Text("hi");
   const ts = text.props as TextSpec;
-  expect(ts.size_px).toBe(15);
+  expect(ts.font_size).toBe(15);
   expect(ts.color).toEqual({ r: 235 / 255, g: 236 / 255, b: 244 / 255, a: 1 });
   expect(ts.wrap).toBe(true);
+  expect(ts.font_weight).toBe(400);
+  expect(ts.line_height).toBe(0);
+  expect(ts.font_family).toBeNull();
+  expect(ts.font_style).toBe(0);
+  expect(ts.letter_spacing).toBe(0);
+  expect(ts.text_decoration).toBe(0);
 
   const btn = Button({}, "ok");
-  const bs = btn.props as { background: unknown; color: unknown; size_px: number; padding: unknown };
+  const bs = btn.props as { background: unknown; color: unknown; font_size: number; padding: unknown };
   expect(bs.background).toEqual({ r: 0.25, g: 0.45, b: 0.9, a: 1 });
-  expect(bs.size_px).toBe(16);
+  expect(bs.font_size).toBe(16);
   expect(bs.padding).toEqual({ top: 8, right: 16, bottom: 8, left: 16 });
   expect((btn.children[0]!.props as TextSpec).color).toEqual({ r: 245 / 255, g: 245 / 255, b: 250 / 255, a: 1 });
   expect((btn.children[0]!.props as TextSpec).wrap).toBe(false);
@@ -89,6 +95,42 @@ test("Text 的 wrap 默认开启，显式传入时覆盖默认值", () => {
   expect((Text("hi", { wrap: true }).props as TextSpec).wrap).toBe(true);
 });
 
+test("Text 与 Input 字体属性归一化为协议字段", () => {
+  const ts = Text("hi", {
+    fontSize: 18,
+    fontWeight: 600,
+    fontFamily: "  serif  ",
+    fontStyle: "italic",
+    letterSpacing: 1.25,
+    textDecoration: "line-through",
+  }).props as TextSpec;
+  expect(ts.font_size).toBe(18);
+  expect(ts.font_weight).toBe(600);
+  expect(ts.font_family).toBe("serif");
+  expect(ts.font_style).toBe(1);
+  expect(ts.letter_spacing).toBe(1.25);
+  expect(ts.text_decoration).toBe(2);
+
+  const blankFamily = Text("hi", { fontFamily: "   " }).props as TextSpec;
+  expect(blankFamily.font_family).toBeNull();
+
+  const ins = Input({
+    value: "",
+    fontSize: 17,
+    fontWeight: 700,
+    fontFamily: "monospace",
+    fontStyle: "oblique",
+    letterSpacing: 0.5,
+    textDecoration: "overline",
+  }).props as InputSpec;
+  expect(ins.font_size).toBe(17);
+  expect(ins.font_weight).toBe(700);
+  expect(ins.font_family).toBe("monospace");
+  expect(ins.font_style).toBe(2);
+  expect(ins.letter_spacing).toBe(0.5);
+  expect(ins.text_decoration).toBe(3);
+});
+
 test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {
   const custom = createTheme({
     colors: { primary: [1, 0, 0, 1] },
@@ -96,7 +138,7 @@ test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {
   });
   expect(custom.colors.text).toEqual(darkTheme.colors.text);
   expect(custom.space).toEqual(darkTheme.space);
-  expect((Button({}, "x").props as { size_px: number }).size_px).toBe(16);
+  expect((Button({}, "x").props as { font_size: number }).font_size).toBe(16);
 
   let hits = 0;
   const stop = onThemeChange(() => {
@@ -105,7 +147,7 @@ test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {
   setTheme(custom);
   expect(hits).toBe(1);
   expect((Button({}, "x").props as { background: unknown }).background).toEqual({ r: 1, g: 0, b: 0, a: 1 });
-  expect((Button({}, "x").props as { size_px: number }).size_px).toBe(20);
+  expect((Button({}, "x").props as { font_size: number }).font_size).toBe(20);
 
   setTheme(custom);
   expect(hits).toBe(1);

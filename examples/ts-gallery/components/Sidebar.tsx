@@ -14,12 +14,12 @@ export function Sidebar(props: {
     <view direction="column" width={224} height="100%" background={t().bgContainer}>
       <view direction="column" gap={4} padding={{ top: 18, right: 16, bottom: 14, left: 16 }}>
         <view direction="row" align="center" gap={8}>
-          <text sizePx={16} weight={600} color={t().heading} lineHeight={24} wrap={false}>
+          <text fontSize={16} fontWeight={600} color={t().heading} lineHeight={24} wrap={false}>
             dui4 · UI
           </text>
           <Tag color="primary">alpha.8</Tag>
         </view>
-        <text sizePx={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
+        <text fontSize={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
           Ant Design Gallery
         </text>
       </view>
@@ -30,7 +30,7 @@ export function Sidebar(props: {
           {(group) => (
             <view direction="column" gap={4} margin={{ top: 6, bottom: 6 }}>
               <view padding={{ top: 4, right: 8, bottom: 4, left: 8 }}>
-                <text sizePx={12} weight={600} color={t().textTertiary} lineHeight={18} wrap={false}>
+                <text fontSize={12} fontWeight={600} color={t().textTertiary} lineHeight={18} wrap={false}>
                   {group.label}
                 </text>
               </view>
@@ -50,8 +50,8 @@ export function Sidebar(props: {
                       radius={t().borderRadius}
                     >
                       <text
-                        sizePx={t().fontSize}
-                        weight={active() ? 600 : 400}
+                        fontSize={t().fontSize}
+                        fontWeight={active() ? 600 : 400}
                         color={active() ? t().primary : t().text}
                         lineHeight={t().lineHeight}
                         wrap={false}

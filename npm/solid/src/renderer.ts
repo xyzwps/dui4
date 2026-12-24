@@ -20,12 +20,17 @@ import {
   type Color,
   type DimInput,
   FIT,
+  FONT_STYLE,
+  type FontStyleInput,
   type ImageFitInput,
   type InsetsInput,
   JUSTIFY,
   type JustifyInput,
+  TEXT_DECORATION,
+  type TextDecorationInput,
   toBorder,
   toDim,
+  toFontFamily,
   toInsets,
   toRgba,
 } from "@dui4/core/spec";
@@ -383,15 +388,19 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
         const parent = node.parent;
         const underButton = parent !== null && parent.kind === "button" && !parent.container;
         const wrap = (p.wrap as boolean | undefined) ?? !underButton;
-        const weight = (p.weight as number | undefined) ?? 400;
+        const fontWeight = (p.fontWeight as number | undefined) ?? 400;
         const lineHeight = (p.lineHeight as number | undefined) ?? 0;
+        const fontFamily = toFontFamily(p.fontFamily as string | undefined);
+        const fontStyle = FONT_STYLE[(p.fontStyle as FontStyleInput | undefined) ?? "normal"];
+        const letterSpacing = (p.letterSpacing as number | undefined) ?? 0;
+        const textDecoration = TEXT_DECORATION[(p.textDecoration as TextDecorationInput | undefined) ?? "none"];
         if (node.raw) {
           const bp = underButton ? parent!.props : {};
           const spec: TextSpec = {
             content: String(p.content ?? ""),
-            size_px:
-              (p.sizePx as number | undefined) ??
-              (bp.sizePx as number | undefined) ??
+            font_size:
+              (p.fontSize as number | undefined) ??
+              (bp.fontSize as number | undefined) ??
               (underButton ? t.font.button : t.font.base),
             color: toRgba(
               (p.color as Color | undefined) ??
@@ -399,18 +408,26 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
                 (underButton ? t.colors.primaryText : t.colors.text),
             ),
             wrap,
-            weight,
-            line_height_px: lineHeight,
+            font_weight: fontWeight,
+            line_height: lineHeight,
+            font_family: fontFamily,
+            font_style: fontStyle,
+            letter_spacing: letterSpacing,
+            text_decoration: textDecoration,
           };
           return { type: "text", spec };
         }
         const spec: TextSpec = {
           content: getTextContent(node),
-          size_px: (p.sizePx as number | undefined) ?? t.font.base,
+          font_size: (p.fontSize as number | undefined) ?? t.font.base,
           color: toRgba((p.color as Color | undefined) ?? t.colors.text),
           wrap,
-          weight,
-          line_height_px: lineHeight,
+          font_weight: fontWeight,
+          line_height: lineHeight,
+          font_family: fontFamily,
+          font_style: fontStyle,
+          letter_spacing: letterSpacing,
+          text_decoration: textDecoration,
         };
         return { type: "text", spec };
       }
@@ -428,7 +445,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
         const spec: ButtonSpec = {
           background: toRgba((p.background as Color | undefined) ?? t.colors.primary),
           color: toRgba((p.color as Color | undefined) ?? t.colors.primaryText),
-          size_px: (p.sizePx as number | undefined) ?? t.font.button,
+          font_size: (p.fontSize as number | undefined) ?? t.font.button,
           padding: toInsets(
             (p.padding as InsetsInput | number | undefined) ?? {
               top: t.space.sm,
@@ -458,7 +475,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
         const spec: InputSpec = {
           value: String((p.value as string | undefined) ?? ""),
           placeholder: String((p.placeholder as string | undefined) ?? ""),
-          size_px: (p.sizePx as number | undefined) ?? t.font.input,
+          font_size: (p.fontSize as number | undefined) ?? t.font.input,
           color: toRgba((p.color as Color | undefined) ?? t.colors.text),
           placeholder_color: toRgba((p.placeholderColor as Color | undefined) ?? t.colors.placeholder),
           background: toRgba((p.background as Color | undefined) ?? t.colors.inputBackground),
@@ -482,6 +499,11 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           radius: (p.radius as number | undefined) ?? 0,
           border: toBorder(p.border as BorderInput | undefined),
           focus_border: p.focusBorder == null ? null : toRgba(p.focusBorder as Color),
+          font_weight: (p.fontWeight as number | undefined) ?? 400,
+          font_family: toFontFamily(p.fontFamily as string | undefined),
+          font_style: FONT_STYLE[(p.fontStyle as FontStyleInput | undefined) ?? "normal"],
+          letter_spacing: (p.letterSpacing as number | undefined) ?? 0,
+          text_decoration: TEXT_DECORATION[(p.textDecoration as TextDecorationInput | undefined) ?? "none"],
         };
         return { type: "input", spec };
       }

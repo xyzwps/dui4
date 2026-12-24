@@ -8,12 +8,15 @@ import { transparent } from "../internal";
 import { type AntdTheme, antdTheme } from "../theme";
 import type { InputSize, InputStatus } from "./Input";
 
+const MAX_VISIBLE_OPTIONS = 8;
+
 export type SelectValue = string | number;
 
 export interface SelectOption {
   label: string;
   value: SelectValue;
   disabled?: boolean;
+  fontFamily?: string;
 }
 
 export interface SelectProps {
@@ -80,6 +83,10 @@ export function Select(props: SelectProps): SolidElement {
     return selected() ? theme.text : theme.textPlaceholder;
   };
   const controlWidth = () => props.width ?? 180;
+  const listHeight = () => {
+    const rows = Math.min(Math.max(props.options.length, 1), MAX_VISIBLE_OPTIONS);
+    return rows * metrics().height + (rows - 1) * 4;
+  };
 
   const baseBorder = () => {
     const theme = t();
@@ -114,7 +121,7 @@ export function Select(props: SelectProps): SolidElement {
         hoverBackground={props.disabled ? t().bgContainerDisabled : t().bgContainer}
         activeBackground={props.disabled ? t().bgContainerDisabled : t().bgContainer}
         color={textColor()}
-        sizePx={metrics().fontSize}
+        fontSize={metrics().fontSize}
         padding={{ top: 0, right: metrics().paddingX, bottom: 0, left: metrics().paddingX }}
         margin={0}
         width="100%"
@@ -128,18 +135,19 @@ export function Select(props: SelectProps): SolidElement {
       >
         <view direction="row" width="100%" align="center" justify="space-between" gap={8}>
           <text
-            sizePx={metrics().fontSize}
+            fontSize={metrics().fontSize}
+            fontFamily={selected()?.fontFamily}
             color={textColor()}
-            weight={400}
+            fontWeight={400}
             lineHeight={metrics().lineHeight}
             wrap={false}
           >
             {displayText()}
           </text>
           <text
-            sizePx={12}
+            fontSize={12}
             color={props.disabled ? t().textDisabled : t().textQuaternary}
-            weight={400}
+            fontWeight={400}
             lineHeight={metrics().lineHeight}
             wrap={false}
           >
@@ -160,72 +168,75 @@ export function Select(props: SelectProps): SolidElement {
         radius={t().borderRadiusLG}
         border={{ width: 1, color: t().borderSecondary }}
       >
-        <For each={props.options}>
-          {(option) => {
-            const isSelected = () => option.value === props.value;
-            const isDisabled = () => Boolean(props.disabled) || Boolean(option.disabled);
-            const optionText = () => {
-              const theme = t();
-              if (isDisabled()) return theme.textDisabled;
-              return isSelected() ? theme.primary : theme.text;
-            };
-            return (
-              <button
-                background={isSelected() ? t().primaryBg : transparent}
-                hoverBackground={
-                  isDisabled()
-                    ? isSelected()
-                      ? t().primaryBg
-                      : transparent
-                    : isSelected()
-                      ? t().primaryBgHover
-                      : t().fillTertiary
-                }
-                activeBackground={
-                  isDisabled()
-                    ? isSelected()
-                      ? t().primaryBg
-                      : transparent
-                    : isSelected()
-                      ? t().primaryBgHover
-                      : t().fillSecondary
-                }
-                color={optionText()}
-                sizePx={metrics().fontSize}
-                padding={{ top: 0, right: 12, bottom: 0, left: 12 }}
-                margin={0}
-                width="100%"
-                height={metrics().height}
-                radius={t().borderRadiusSM}
-                justify="start"
-                onPress={isDisabled() ? undefined : () => choose(option)}
-              >
-                <view direction="row" width="100%" align="center" justify="space-between" gap={8}>
-                  <text
-                    sizePx={metrics().fontSize}
-                    color={optionText()}
-                    weight={400}
-                    lineHeight={metrics().lineHeight}
-                    wrap={false}
-                  >
-                    {option.label}
-                  </text>
-                  <Show when={isSelected()}>
+        <scroll width="100%" height={listHeight()} gap={4}>
+          <For each={props.options}>
+            {(option) => {
+              const isSelected = () => option.value === props.value;
+              const isDisabled = () => Boolean(props.disabled) || Boolean(option.disabled);
+              const optionText = () => {
+                const theme = t();
+                if (isDisabled()) return theme.textDisabled;
+                return isSelected() ? theme.primary : theme.text;
+              };
+              return (
+                <button
+                  background={isSelected() ? t().primaryBg : transparent}
+                  hoverBackground={
+                    isDisabled()
+                      ? isSelected()
+                        ? t().primaryBg
+                        : transparent
+                      : isSelected()
+                        ? t().primaryBgHover
+                        : t().fillTertiary
+                  }
+                  activeBackground={
+                    isDisabled()
+                      ? isSelected()
+                        ? t().primaryBg
+                        : transparent
+                      : isSelected()
+                        ? t().primaryBgHover
+                        : t().fillSecondary
+                  }
+                  color={optionText()}
+                  fontSize={metrics().fontSize}
+                  padding={{ top: 0, right: 12, bottom: 0, left: 12 }}
+                  margin={0}
+                  width="100%"
+                  height={metrics().height}
+                  radius={t().borderRadiusSM}
+                  justify="start"
+                  onPress={isDisabled() ? undefined : () => choose(option)}
+                >
+                  <view direction="row" width="100%" align="center" justify="space-between" gap={8}>
                     <text
-                      sizePx={12}
-                      color={isDisabled() ? t().textDisabled : t().primary}
-                      weight={400}
+                      fontSize={metrics().fontSize}
+                      fontFamily={option.fontFamily}
+                      color={optionText()}
+                      fontWeight={400}
                       lineHeight={metrics().lineHeight}
                       wrap={false}
                     >
-                      ✓
+                      {option.label}
                     </text>
-                  </Show>
-                </view>
-              </button>
-            );
-          }}
-        </For>
+                    <Show when={isSelected()}>
+                      <text
+                        fontSize={12}
+                        color={isDisabled() ? t().textDisabled : t().primary}
+                        fontWeight={400}
+                        lineHeight={metrics().lineHeight}
+                        wrap={false}
+                      >
+                        ✓
+                      </text>
+                    </Show>
+                  </view>
+                </button>
+              );
+            }}
+          </For>
+        </scroll>
       </overlay>
     </view>
   );

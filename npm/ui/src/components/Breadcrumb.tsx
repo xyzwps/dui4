@@ -29,14 +29,14 @@ export function Breadcrumb(props: BreadcrumbProps): SolidElement {
           return (
             <view direction="row" align="center" gap={8}>
               <Show when={index() > 0}>
-                <text sizePx={t().fontSize} color={t().textTertiary} lineHeight={t().lineHeight} wrap={false}>
+                <text fontSize={t().fontSize} color={t().textTertiary} lineHeight={t().lineHeight} wrap={false}>
                   {props.separator ?? "/"}
                 </text>
               </Show>
               <Show
                 when={item.onClick}
                 fallback={
-                  <text sizePx={t().fontSize} color={color()} lineHeight={t().lineHeight} wrap={false}>
+                  <text fontSize={t().fontSize} color={color()} lineHeight={t().lineHeight} wrap={false}>
                     {item.title}
                   </text>
                 }
@@ -46,7 +46,7 @@ export function Breadcrumb(props: BreadcrumbProps): SolidElement {
                   hoverBackground={t().bgTextHover}
                   activeBackground={t().bgTextActive}
                   color={color()}
-                  sizePx={t().fontSize}
+                  fontSize={t().fontSize}
                   padding={0}
                   margin={0}
                   width="auto"
@@ -55,7 +55,13 @@ export function Breadcrumb(props: BreadcrumbProps): SolidElement {
                   justify="start"
                   onPress={item.onClick}
                 >
-                  <text sizePx={t().fontSize} color={color()} weight={400} lineHeight={t().lineHeight} wrap={false}>
+                  <text
+                    fontSize={t().fontSize}
+                    color={color()}
+                    fontWeight={400}
+                    lineHeight={t().lineHeight}
+                    wrap={false}
+                  >
                     {item.title}
                   </text>
                 </button>

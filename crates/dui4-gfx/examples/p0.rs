@@ -31,12 +31,16 @@ impl ApplicationHandler for App {
         let image = self.text_engine.render(
             "dui4 P0 · 你好，世界\nwinit 窗口 + wgpu 矩形 + cosmic-text 文字",
             &TextStyle {
-                size_px: 20.0 * self.scale,
-                line_height_px: 32.0 * self.scale,
+                font_size: 20.0 * self.scale,
+                line_height: 32.0 * self.scale,
                 color: [240, 240, 245, 255],
                 max_width: Some(800.0 * self.scale),
                 wrap: true,
-                weight: 400,
+                font_weight: 400,
+                font_family: None,
+                font_style: dui4_text::FontStyle::Normal,
+                letter_spacing: 0.0,
+                text_decoration: dui4_text::TextDecoration::None,
             },
         );
 

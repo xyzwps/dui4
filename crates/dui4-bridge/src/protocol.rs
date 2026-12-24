@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 5;
+pub const PROTOCOL_VERSION: u32 = 6;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -184,6 +184,23 @@ pub enum ImageFit {
     Fill,
 }
 
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum FontStyle {
+    #[default]
+    Normal,
+    Italic,
+    Oblique,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub enum TextDecoration {
+    #[default]
+    None,
+    Underline,
+    LineThrough,
+    Overline,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ViewSpec {
     pub direction: Axis,
@@ -222,22 +239,30 @@ impl Default for ViewSpec {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct TextSpec {
     pub content: String,
-    pub size_px: f32,
+    pub font_size: f32,
     pub color: Rgba,
     pub wrap: bool,
-    pub weight: u16,
-    pub line_height_px: f32,
+    pub font_weight: u16,
+    pub line_height: f32,
+    pub font_family: Option<String>,
+    pub font_style: FontStyle,
+    pub letter_spacing: f32,
+    pub text_decoration: TextDecoration,
 }
 
 impl Default for TextSpec {
     fn default() -> Self {
         Self {
             content: String::new(),
-            size_px: 15.0,
+            font_size: 15.0,
             color: Rgba::new(235.0 / 255.0, 236.0 / 255.0, 244.0 / 255.0, 1.0),
             wrap: true,
-            weight: 400,
-            line_height_px: 0.0,
+            font_weight: 400,
+            line_height: 0.0,
+            font_family: None,
+            font_style: FontStyle::Normal,
+            letter_spacing: 0.0,
+            text_decoration: TextDecoration::None,
         }
     }
 }
@@ -246,7 +271,7 @@ impl Default for TextSpec {
 pub struct ButtonSpec {
     pub background: Rgba,
     pub color: Rgba,
-    pub size_px: f32,
+    pub font_size: f32,
     pub padding: Insets,
     pub margin: Insets,
     pub width: Dim,
@@ -267,7 +292,7 @@ impl Default for ButtonSpec {
         Self {
             background: Rgba::new(0.25, 0.45, 0.9, 1.0),
             color: Rgba::new(245.0 / 255.0, 245.0 / 255.0, 250.0 / 255.0, 1.0),
-            size_px: 16.0,
+            font_size: 16.0,
             padding: Insets { top: 8.0, right: 16.0, bottom: 8.0, left: 16.0 },
             margin: Insets::default(),
             width: Dim::Auto,
@@ -289,7 +314,7 @@ impl Default for ButtonSpec {
 pub struct InputSpec {
     pub value: String,
     pub placeholder: String,
-    pub size_px: f32,
+    pub font_size: f32,
     pub color: Rgba,
     pub placeholder_color: Rgba,
     pub background: Rgba,
@@ -306,6 +331,11 @@ pub struct InputSpec {
     pub radius: f32,
     pub border: Option<BorderSpec>,
     pub focus_border: Option<Rgba>,
+    pub font_weight: u16,
+    pub font_family: Option<String>,
+    pub font_style: FontStyle,
+    pub letter_spacing: f32,
+    pub text_decoration: TextDecoration,
 }
 
 impl Default for InputSpec {
@@ -313,7 +343,7 @@ impl Default for InputSpec {
         Self {
             value: String::new(),
             placeholder: String::new(),
-            size_px: 15.0,
+            font_size: 15.0,
             color: Rgba::new(235.0 / 255.0, 236.0 / 255.0, 244.0 / 255.0, 1.0),
             placeholder_color: Rgba::new(120.0 / 255.0, 126.0 / 255.0, 142.0 / 255.0, 1.0),
             background: Rgba::new(0.11, 0.115, 0.14, 1.0),
@@ -330,6 +360,11 @@ impl Default for InputSpec {
             radius: 0.0,
             border: None,
             focus_border: None,
+            font_weight: 400,
+            font_family: None,
+            font_style: FontStyle::Normal,
+            letter_spacing: 0.0,
+            text_decoration: TextDecoration::None,
         }
     }
 }

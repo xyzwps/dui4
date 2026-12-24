@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use dui4_core::{ImageCache, NodeId, TextKey, TextPainter, Tree};
 use dui4_gfx::{PaintOp, Rect, Renderer};
-use dui4_text::TextStyle;
+use dui4_text::{FontStyle, TextDecoration, TextStyle};
 
 use crate::element::{ButtonProps, Callback, Element, InputProps, NodeRef, Placement};
 use crate::focus::FocusManager;
@@ -337,7 +337,7 @@ impl Runtime {
                 let max_w = (inner_w > 0.0).then_some(inner_w);
                 let caret = self.painter.caret_pos(&display, &ts, max_w, caret_index);
                 let total_h = if display.is_empty() {
-                    ts.line_height_px
+                    ts.line_height
                 } else {
                     self.painter.measure(&display, &ts, max_w)[1]
                 };
@@ -345,8 +345,8 @@ impl Runtime {
                 if total_h <= inner_h {
                     scroll_y = 0.0;
                 } else {
-                    if caret[1] + ts.line_height_px > scroll_y + inner_h - margin {
-                        scroll_y = caret[1] + ts.line_height_px - inner_h + margin;
+                    if caret[1] + ts.line_height > scroll_y + inner_h - margin {
+                        scroll_y = caret[1] + ts.line_height - inner_h + margin;
                     }
                     if caret[1] < scroll_y + margin {
                         scroll_y = (caret[1] - margin).max(0.0);
@@ -364,13 +364,13 @@ impl Runtime {
                         text_x + caret[0],
                         l.y + pad_t - scroll_y + caret[1],
                         (2.0 * scale).max(1.0),
-                        ts.line_height_px,
+                        ts.line_height,
                     ]);
                 }
                 continue;
             }
 
-            let text_y = l.y + ((l.h - ts.line_height_px) * 0.5).max(0.0);
+            let text_y = l.y + ((l.h - ts.line_height) * 0.5).max(0.0);
             let text_w = if text.is_empty() {
                 0.0
             } else {
@@ -411,7 +411,7 @@ impl Runtime {
                     text_x - scroll + caret_x,
                     text_y,
                     (2.0 * scale).max(1.0),
-                    ts.line_height_px,
+                    ts.line_height,
                 ]);
             }
         }
@@ -775,11 +775,11 @@ impl Runtime {
         let pos = self.painter.caret_pos(&text, &ts, max_w, cursor);
         let idx = match key {
             Key::Up => {
-                let y = (pos[1] - ts.line_height_px * 0.5).max(0.0);
+                let y = (pos[1] - ts.line_height * 0.5).max(0.0);
                 self.painter.hit_index_xy(&text, &ts, max_w, pos[0], y)
             }
             Key::Down => {
-                let y = pos[1] + ts.line_height_px + 0.5;
+                let y = pos[1] + ts.line_height + 0.5;
                 self.painter.hit_index_xy(&text, &ts, max_w, pos[0], y)
             }
             Key::Home => self
@@ -1013,7 +1013,7 @@ impl Runtime {
         }
         if m.tag == Tag::Text {
             if let Some(t) = &node.text {
-                line.push_str(&format!(" @{:.0}px", t.style.size_px / s));
+                line.push_str(&format!(" @{:.0}px", t.style.font_size / s));
             }
         }
         let label = match m.tag {
@@ -1083,12 +1083,16 @@ impl Runtime {
         let mut dev_text: Vec<(TextKey, [f32; 2])> = Vec::new();
         if let Some(p) = &panel {
             let make_style = |color: [u8; 4]| TextStyle {
-                size_px: p.font_size,
-                line_height_px: p.line_h,
+                font_size: p.font_size,
+                line_height: p.line_h,
                 color,
                 max_width: None,
                 wrap: false,
-                weight: 400,
+                font_weight: 400,
+                font_family: None,
+                font_style: FontStyle::Normal,
+                letter_spacing: 0.0,
+                text_decoration: TextDecoration::None,
             };
             for (i, line) in p.header.iter().enumerate() {
                 let key = painter.ensure(&line.text, &make_style(line.color), None);
@@ -1298,7 +1302,7 @@ fn build_input_draws(
             InputDraw {
                 text_x: pad_l,
                 pad_top,
-                line_h: ts.line_height_px,
+                line_h: ts.line_height,
                 scale,
                 focused: is_focused,
                 wrap: props.wrap,

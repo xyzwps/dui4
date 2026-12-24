@@ -39,16 +39,16 @@ export function Statistic(props: StatisticProps): SolidElement {
   return (
     <view direction="column" gap={4} width={props.width} grow={props.grow ?? 0} margin={props.margin}>
       <Show when={props.title !== undefined && props.title !== null}>
-        <Label sizePx={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight} wrap={false}>
+        <Label fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight} wrap={false}>
           {props.title}
         </Label>
       </Show>
       <view direction="row" align="center" gap={4}>
         <Show when={props.prefix !== undefined && props.prefix !== null}>
           <Label
-            sizePx={t().fontSizeHeading3}
+            fontSize={t().fontSizeHeading3}
             color={valueColor()}
-            weight={t().fontWeightStrong}
+            fontWeight={t().fontWeightStrong}
             lineHeight={t().lineHeightHeading3}
             wrap={false}
           >
@@ -56,16 +56,16 @@ export function Statistic(props: StatisticProps): SolidElement {
           </Label>
         </Show>
         <Label
-          sizePx={t().fontSizeHeading3}
+          fontSize={t().fontSizeHeading3}
           color={valueColor()}
-          weight={t().fontWeightStrong}
+          fontWeight={t().fontWeightStrong}
           lineHeight={t().lineHeightHeading3}
           wrap={false}
         >
           {formatted()}
         </Label>
         <Show when={props.suffix !== undefined && props.suffix !== null}>
-          <Label sizePx={t().fontSize} color={t().text} lineHeight={t().lineHeight} wrap={false}>
+          <Label fontSize={t().fontSize} color={t().text} lineHeight={t().lineHeight} wrap={false}>
             {props.suffix}
           </Label>
         </Show>

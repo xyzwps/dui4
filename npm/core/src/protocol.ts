@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/dui4-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export interface Insets {
   top: number;
@@ -26,6 +26,8 @@ export type MainAlign = 0 | 1 | 2 | 3 | 4 | 5;
 export type CrossAlign = 0 | 1 | 2 | 3;
 export type LayerSide = 0 | 1;
 export type ImageFit = 0 | 1 | 2;
+export type FontStyle = 0 | 1 | 2;
+export type TextDecoration = 0 | 1 | 2 | 3;
 
 export type Dim = { t: 0 } | { t: 1; v: number } | { t: 2; v: number };
 
@@ -46,17 +48,21 @@ export interface ViewSpec {
 
 export interface TextSpec {
   content: string;
-  size_px: number;
+  font_size: number;
   color: Rgba;
   wrap: boolean;
-  weight: number;
-  line_height_px: number;
+  font_weight: number;
+  line_height: number;
+  font_family: string | null;
+  font_style: FontStyle;
+  letter_spacing: number;
+  text_decoration: TextDecoration;
 }
 
 export interface ButtonSpec {
   background: Rgba;
   color: Rgba;
-  size_px: number;
+  font_size: number;
   padding: Insets;
   margin: Insets;
   width: Dim;
@@ -75,7 +81,7 @@ export interface ButtonSpec {
 export interface InputSpec {
   value: string;
   placeholder: string;
-  size_px: number;
+  font_size: number;
   color: Rgba;
   placeholder_color: Rgba;
   background: Rgba;
@@ -92,6 +98,11 @@ export interface InputSpec {
   radius: number;
   border: BorderSpec | null;
   focus_border: Rgba | null;
+  font_weight: number;
+  font_family: string | null;
+  font_style: FontStyle;
+  letter_spacing: number;
+  text_decoration: TextDecoration;
 }
 
 export interface ScrollSpec {

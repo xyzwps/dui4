@@ -1,7 +1,18 @@
 // Protocol spec conversion helpers: normalize ergonomic camelCase input into the protocol's enums/structs.
 
 import { namedColorHex } from "./colors";
-import type { Axis, BorderSpec, CrossAlign, Dim, ImageFit, Insets, MainAlign, Rgba } from "./protocol";
+import type {
+  Axis,
+  BorderSpec,
+  CrossAlign,
+  Dim,
+  FontStyle,
+  ImageFit,
+  Insets,
+  MainAlign,
+  Rgba,
+  TextDecoration,
+} from "./protocol";
 import type { Color } from "./theme";
 
 export type { Color };
@@ -17,6 +28,8 @@ export type AxisInput = "row" | "row-reverse" | "column" | "column-reverse";
 export type JustifyInput = "start" | "end" | "center" | "space-between" | "space-around" | "space-evenly";
 export type AlignInput = "start" | "end" | "center" | "stretch";
 export type ImageFitInput = "contain" | "cover" | "fill";
+export type FontStyleInput = "normal" | "italic" | "oblique";
+export type TextDecorationInput = "none" | "underline" | "line-through" | "overline";
 export interface BorderInput {
   width?: number;
   color: Color;
@@ -49,6 +62,19 @@ export const FIT: Record<ImageFitInput, ImageFit> = {
   contain: 0,
   cover: 1,
   fill: 2,
+};
+
+export const FONT_STYLE: Record<FontStyleInput, FontStyle> = {
+  normal: 0,
+  italic: 1,
+  oblique: 2,
+};
+
+export const TEXT_DECORATION: Record<TextDecorationInput, TextDecoration> = {
+  none: 0,
+  underline: 1,
+  "line-through": 2,
+  overline: 3,
 };
 
 export function toRgba(c: Color): Rgba {
@@ -85,4 +111,10 @@ export function toDim(v: DimInput | undefined): Dim {
 export function toBorder(v: BorderInput | undefined): BorderSpec | null {
   if (v === undefined) return null;
   return { width: v.width ?? 1, color: toRgba(v.color) };
+}
+
+export function toFontFamily(v: string | null | undefined): string | null {
+  if (v === null || v === undefined) return null;
+  const trimmed = v.trim();
+  return trimmed.length === 0 ? null : trimmed;
 }

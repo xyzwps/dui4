@@ -114,12 +114,12 @@ mod tests {
         let b = ButtonProps::default();
         assert_eq!(b.background, [0.25, 0.45, 0.9, 1.0]);
         assert_eq!(b.color, [245, 245, 250, 255]);
-        assert_eq!(b.size_px, 16.0);
+        assert_eq!(b.font_size, 16.0);
         assert_eq!(b.padding, Edges::xy(16.0, 8.0));
         assert_eq!(b.justify, dui4_layout::Justify::Center);
 
         let i = InputProps::default();
-        assert_eq!(i.size_px, 15.0);
+        assert_eq!(i.font_size, 15.0);
         assert_eq!(i.color, [235, 236, 244, 255]);
         assert_eq!(i.placeholder_color, [120, 126, 142, 255]);
         assert_eq!(i.background, [0.11, 0.115, 0.14, 1.0]);

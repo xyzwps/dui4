@@ -14,7 +14,7 @@ export function FlexPage() {
           background={t().fillQuaternary}
           radius={t().borderRadius}
         >
-          <text sizePx={t().fontSize} color={t().text}>
+          <text fontSize={t().fontSize} color={t().text}>
             Flex space-between
           </text>
           <Space size="small">
@@ -33,7 +33,7 @@ export function FlexPage() {
             background={t().primaryBg}
             radius={t().borderRadius}
           >
-            <text sizePx={t().fontSize} color={t().primary}>
+            <text fontSize={t().fontSize} color={t().primary}>
               1
             </text>
           </view>
@@ -46,7 +46,7 @@ export function FlexPage() {
             background={t().primaryBg}
             radius={t().borderRadius}
           >
-            <text sizePx={t().fontSize} color={t().primary}>
+            <text fontSize={t().fontSize} color={t().primary}>
               2
             </text>
           </view>
@@ -59,19 +59,19 @@ export function FlexPage() {
             background={t().primaryBg}
             radius={t().borderRadius}
           >
-            <text sizePx={t().fontSize} color={t().primary}>
+            <text fontSize={t().fontSize} color={t().primary}>
               3
             </text>
           </view>
-          <text sizePx={t().fontSize} color={t().textSecondary}>
+          <text fontSize={t().fontSize} color={t().textSecondary}>
             gap = 12
           </text>
         </Flex>
         <Flex vertical gap={6} padding={12} background={t().fillQuaternary} radius={t().borderRadius}>
-          <text sizePx={t().fontSize} color={t().text}>
+          <text fontSize={t().fontSize} color={t().text}>
             Vertical flex item 1
           </text>
-          <text sizePx={t().fontSize} color={t().text}>
+          <text fontSize={t().fontSize} color={t().text}>
             Vertical flex item 2
           </text>
         </Flex>

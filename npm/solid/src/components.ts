@@ -6,9 +6,11 @@ import type {
   BorderInput,
   Color,
   DimInput,
+  FontStyleInput,
   ImageFitInput,
   InsetsInput,
   JustifyInput,
+  TextDecorationInput,
 } from "@dui4/core/spec";
 import type { Element as SolidElement, Ref as SolidRef } from "solid-js";
 import type { SolidNode } from "./renderer";
@@ -38,11 +40,15 @@ export interface ViewProps extends BaseProps {
 }
 
 export interface TextProps extends BaseProps {
-  sizePx?: number;
+  fontSize?: number;
   color?: Color;
   wrap?: boolean;
-  weight?: number;
+  fontWeight?: number;
   lineHeight?: number;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
 }
 
 export interface ImageProps extends BaseProps {
@@ -56,7 +62,7 @@ export interface ButtonProps extends BaseProps {
   onPress?: () => void;
   background?: Color;
   color?: Color;
-  sizePx?: number;
+  fontSize?: number;
   padding?: InsetsInput | number;
   margin?: InsetsInput | number;
   width?: DimInput;
@@ -74,7 +80,7 @@ export interface ButtonProps extends BaseProps {
 export interface InputProps extends BaseProps {
   value: string;
   placeholder?: string;
-  sizePx?: number;
+  fontSize?: number;
   color?: Color;
   placeholderColor?: Color;
   background?: Color;
@@ -89,6 +95,11 @@ export interface InputProps extends BaseProps {
   radius?: number;
   border?: BorderInput;
   focusBorder?: Color;
+  fontWeight?: number;
+  fontFamily?: string;
+  fontStyle?: FontStyleInput;
+  letterSpacing?: number;
+  textDecoration?: TextDecorationInput;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
 }

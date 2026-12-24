@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 dui4-bridge = { path = "../dui4-bridge" }
+dui4-text = { path = "../dui4-text" }
 dui4-widgets = { path = "../dui4-widgets" }
 rquickjs = "0.15"
 serde_json = "1"
