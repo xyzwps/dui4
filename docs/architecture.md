@@ -254,11 +254,12 @@ mount(Counter, { title: "dui4 demo", width: 800, height: 600 });
 
 **Host implementation: npm packages + embedded QuickJS runtime**
 
-- Language surfaces ship as npm packages: `@dui4/core` (JS + type declarations built from TS), `@dui4/solid`, and `@dui4/ui`. There are no per-platform binary packages.
+- Language surfaces ship as npm packages: `@dui4/core` (JS + type declarations built from TS), `@dui4/solid`, `@dui4/ui`, and `@dui4/fetch`. There are no per-platform binary packages.
 - The host is `dui4-qjs` (`crates/dui4-qjs`): a Rust executable embedding QuickJS (`rquickjs`) that evaluates the JS bundle and owns the window. Bun remains the build and test toolchain only.
 - QuickJS runs on the main thread; a separate `dui4-ui` thread runs the winit event loop and the Rust `Runtime`. Commands go JS → UI over an mpsc channel plus a wake callback; outgoing events are queued and pulled by the JS side each tick. On Windows / Linux this works; see §5 for macOS.
 - Host contract: the runtime installs `globalThis.__dui4Host = { protocolVersion, createWindow, sendCommand, pollEvent, shutdown, log }` before evaluating `bootstrap.js` and the app bundle. `sendCommand` takes a `Uint8Array`, and `pollEvent` returns a `Uint8Array` or `undefined`, so binary postcard messages cross directly without base64. The bundle assigns `globalThis.__dui4Pump`, which the runtime calls every 25 ms tick to drain outgoing events. `@dui4/core`'s `native.ts` resolves the host lazily on first use, keeping the JS layer host-agnostic and importable under Bun tests.
 - `bootstrap.js` provides `console` / `print` (routed to the host log), `TextEncoder` / `TextDecoder`, `queueMicrotask`, timers (`setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` driven by `__dui4RunTimers`), and `performance.now`.
+- **Networking (`@dui4/fetch`)**: the host contract adds `httpStart(bytes) -> id`, `httpAbort(id)`, `pollHttp() -> bytes | undefined`, and `parseUrl(input, base) -> JSON | null`. `dui4-qjs` (`crates/dui4-qjs/src/http.rs`) executes requests on a 4-thread `ureq` pool (rustls TLS, gzip/brotli) with a manual redirect loop supporting `follow` / `manual` / `error`, 301/302/303 POST→GET rewrite, cross-origin auth/cookie stripping, a 30 s default timeout, and a 64 MiB response cap; completions are queued and drained each tick by `globalThis.__dui4PumpHttp`. Request and response bytes use a versioned binary codec mirrored in `npm/fetch/src/codec.ts` and `crates/dui4-qjs/src/http.rs`. `npm/fetch` implements buffered `fetch` with `Headers`, `Request`, `Response`, `AbortController` / `AbortSignal`, `DOMException`, `URL` / `URLSearchParams`, `Blob` / `File`, and `FormData`; there is no `ReadableStream` or request/response streaming in this phase. `installFetch()` installs the globals, `examples/ts-getman` (a minimal Postman-style request sender without history) demonstrates it, and `just build-ts-fetch` / `test-fetch` cover it.
 - The `Bridge` in `dui4-qjs` maintains a mirror of the TS tree, rebuilds the Element tree after applying a Patch, and batches events back on each host tick.
 - Packaging: `dui4-qjs pack <bundle.js> <output>` copies the runtime executable and appends `[bundle][u64 LE bundle_len][magic "DUI4APP1"]` (16-byte trailer). On startup, the runtime checks its own executable for that trailer first and falls back to a bundle path given on the command line. Release profile uses `opt-level = "z"`, LTO, `codegen-units = 1`, `strip`, and `panic = "abort"`. `just pack <name>` produces `target/<name>.exe` at roughly 6 MiB (vs ~85 MiB with Bun `--compile --aot`; see [why-quick-js.md](why-quick-js.md)).
 
@@ -293,6 +294,7 @@ P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardw
 | JS bridge encoding | serde + postcard | msgpack | Small, fast, native to Rust |
 | Binding | Embedded QuickJS host `dui4-qjs` (`rquickjs`) with the `globalThis.__dui4Host` contract | napi-rs (future Node / Electron host) | No per-platform binary packages, no FFI callback threading issues, and a single executable ~6 MiB instead of Bun's ~85 MiB; QuickJS is slower than JSC but only interaction callbacks cross into JS |
 | Packaging | `dui4-qjs pack` appends the JS bundle to the runtime executable | — | Single-file native executable |
+| Networking | `ureq` (blocking HTTP/1.1) on a host worker pool + manual redirect loop | HTTP/2 or streaming client later | TLS via rustls, gzip/brotli, no OpenSSL; keeps sockets out of QuickJS and needs no runtime dependencies in the JS package |
 | Font enumeration | fontdb | — | Same ecosystem as cosmic-text |
 
 ## 5. Threads and Frame Loop
@@ -320,6 +322,7 @@ dui4/
     core/            npm package @dui4/core (TS surface + type declarations; built-in mini runtime)
     solid/           npm package @dui4/solid (Solid binding + Bun JSX plugin)
     ui/              npm package @dui4/ui (Ant Design style component library on top of the primitives)
+    fetch/           npm package @dui4/fetch (buffered fetch and Web API types over the host HTTP capability)
   examples/
   docs/
 ```

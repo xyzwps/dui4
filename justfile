@@ -11,7 +11,7 @@ install:
 # Remove all build artifacts so the next build starts from scratch
 clean:
     cargo clean
-    rm -rf npm/core/dist npm/solid/dist npm/ui/dist
+    rm -rf npm/core/dist npm/solid/dist npm/ui/dist npm/fetch/dist
 
 # Build the TS surface to npm/core/dist
 build-ts:
@@ -26,9 +26,17 @@ build-ts-ui: build-ts-solid
     bun node_modules/typescript/bin/tsc -p npm/ui/tsconfig.json
     bun npm/ui/scripts/build.ts
 
+# Build @dui4/fetch to npm/fetch/dist
+build-ts-fetch:
+    bun node_modules/typescript/bin/tsc -p npm/fetch/tsconfig.json
+
 # Protocol codec tests for the TS side
 test-ts:
     bun test npm/core/test
+
+# Fetch package tests
+test-fetch: build-ts-fetch
+    bun test npm/fetch/test
 
 # Solid binding tests
 test-solid: build-ts-solid
@@ -39,7 +47,7 @@ test-ui: build-ts-ui
     cd npm/ui && bun test --conditions=browser test
 
 # Bundle an example's JS into target/bundles/<name>.js
-bundle name: build-ts-ui
+bundle name: build-ts-ui build-ts-fetch
     if [ -f "examples/{{name}}/index.tsx" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.tsx target/bundles/{{name}}.js; elif [ -f "examples/{{name}}/index.ts" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.ts target/bundles/{{name}}.js; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
 
 # Run an example from examples/ in development mode

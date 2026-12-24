@@ -15,6 +15,8 @@ use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+mod http;
+
 use dui4_bridge::{
     decode_command, encode_outgoing, Bridge, Command, CreateWindow, Event, EventBatch, Outgoing,
     PROTOCOL_VERSION,
@@ -216,6 +218,53 @@ fn install_host<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
     )?;
 
     host.set(
+        "httpStart",
+        Function::new(ctx.clone(), |bytes: TypedArray<'js, u8>| -> u32 {
+            let bytes = unsafe { bytes.as_bytes() }.map(<[u8]>::to_vec);
+            let Some(bytes) = bytes else {
+                return 0;
+            };
+            match http::start(&bytes) {
+                Ok(id) => id,
+                Err(err) => {
+                    eprintln!("[dui4-qjs] httpStart failed: {err}");
+                    0
+                }
+            }
+        })?,
+    )?;
+
+    host.set(
+        "httpAbort",
+        Function::new(ctx.clone(), |id: u32| {
+            http::abort(id);
+        })?,
+    )?;
+
+    host.set(
+        "pollHttp",
+        Function::new(
+            ctx.clone(),
+            |js_ctx: Ctx<'js>| -> rquickjs::Result<Option<TypedArray<'js, u8>>> {
+                match http::poll() {
+                    Some(bytes) => TypedArray::new_copy(js_ctx, bytes).map(Some),
+                    None => Ok(None),
+                }
+            },
+        )?,
+    )?;
+
+    host.set(
+        "parseUrl",
+        Function::new(ctx.clone(), |input: String, base: String| -> Option<String> {
+            match http::parse_url(&input, &base) {
+                Ok(parsed) => Some(parsed),
+                Err(_) => None,
+            }
+        })?,
+    )?;
+
+    host.set(
         "pollEvent",
         Function::new(ctx.clone(), |js_ctx: Ctx<'js>| -> rquickjs::Result<Option<TypedArray<'js, u8>>> {
             let Some(bytes) = queue().lock().unwrap().pop_front() else {
@@ -364,6 +413,10 @@ fn run_bundle(bundle: &str) -> Result<(), String> {
             if let Ok(timers) = ctx.globals().get::<_, Function>("__dui4RunTimers") {
                 timers
                     .call::<_, ()>(())
+                    .map_err(|err| describe(&ctx, err))?;
+            }
+            if let Ok(pump) = ctx.globals().get::<_, Function>("__dui4PumpHttp") {
+                pump.call::<_, ()>(())
                     .map_err(|err| describe(&ctx, err))?;
             }
             drain_jobs(&ctx)

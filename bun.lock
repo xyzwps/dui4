@@ -22,6 +22,16 @@
         "@dui4/core": "0.0.1-alpha.7",
       },
     },
+    "examples/ts-getman": {
+      "name": "dui4-example-ts-getman",
+      "dependencies": {
+        "@dui4/core": "0.0.1-alpha.7",
+        "@dui4/fetch": "0.0.1-alpha.7",
+        "@dui4/solid": "0.0.1-alpha.7",
+        "@dui4/ui": "0.0.1-alpha.7",
+        "solid-js": "2.0.6",
+      },
+    },
     "examples/ts-gallery": {
       "name": "dui4-example-ts-gallery",
       "dependencies": {
@@ -40,6 +50,10 @@
     },
     "npm/core": {
       "name": "@dui4/core",
+      "version": "0.0.1-alpha.7",
+    },
+    "npm/fetch": {
+      "name": "@dui4/fetch",
       "version": "0.0.1-alpha.7",
     },
     "npm/solid": {
@@ -136,6 +150,8 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "https://registry.npmmirror.com/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@dui4/core": ["@dui4/core@workspace:npm/core"],
+
+    "@dui4/fetch": ["@dui4/fetch@workspace:npm/fetch"],
 
     "@dui4/solid": ["@dui4/solid@workspace:npm/solid"],
 
