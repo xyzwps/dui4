@@ -21,8 +21,9 @@
 <body>
 
 <h1>Built-in Components — Props &amp; Events Matrix</h1>
-<p class="note">The 7 built-in components mirror the 7 protocol node kinds (protocol v12). Every built-in also accepts <code>ref</code> and <code>children</code>. Green = supported, gray = not supported. Details in <code>built-in-components.md</code>.</p>
+<p class="note">The 7 built-in components mirror the 7 protocol node kinds (protocol v13). Every built-in also accepts <code>ref</code> and <code>children</code>. Green = supported, gray = not supported. Details in <code>built-in-components.md</code>.</p>
 <p class="note">Since v12, <code>background</code> and <code>borderColor</code> on <code>button</code> and <code>input</code> accept two forms: a plain value (<code>background="…"</code>) or a state map (<code>background={{normal, hover, active, focus}}</code>). <code>borderWidth</code> is single-valued (layout is stateless); it defaults to <code>1</code> when <code>borderColor</code> is present and <code>0</code> otherwise. Missing state slots fall back to theme-derived shades (<code>button</code>) or the plain value; <code>input</code> resolves <code>hover</code>/<code>focus</code> and ignores <code>active</code>. The old <code>hoverBackground</code> / <code>activeBackground</code> / <code>hoverBorder</code> / <code>activeBorder</code> / <code>focusBorder</code> props are removed.</p>
+<p class="note">Since v13, <code>button</code> and <code>input</code> expose the focus ring like the border: <code>ringColor</code> accepts a plain value or a state map (<code>active</code> is ignored on <code>input</code>), while <code>ringWidth</code> (default <code>2</code>, <code>0</code> disables the ring) and <code>ringOffset</code> (default <code>2</code>) are single-valued. The default ring color is the built-in light-blue <code>[0.5, 0.7, 1.0, 1]</code>. Visibility is keyboard semantics, not props: a <code>button</code> ring only shows on keyboard focus (focus-visible), and an <code>input</code> ring shows whenever it is focused unless it has a non-zero <code>borderWidth</code>.</p>
 
 <h2>Props</h2>
 <table>
@@ -53,6 +54,9 @@
     <tr><th class="row">radius</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
     <tr><th class="row">borderWidth</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
     <tr><th class="row">borderColor</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">ringWidth</th><td class="no"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">ringOffset</th><td class="no"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">ringColor</th><td class="no"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
     <tr><th class="row">windowRole</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
 
     <tr class="group"><td colspan="8">Typography</td></tr>

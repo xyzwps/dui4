@@ -74,6 +74,9 @@ export interface ButtonProps extends BaseProps {
   justify?: JustifyInput;
   borderWidth?: number;
   borderColor?: StatefulColorInput;
+  ringWidth?: number;
+  ringOffset?: number;
+  ringColor?: StatefulColorInput;
   radius?: number;
   height?: DimInput;
   grow?: number;
@@ -98,6 +101,9 @@ export interface InputProps extends BaseProps {
   radius?: number;
   borderWidth?: number;
   borderColor?: StatefulColorInput;
+  ringWidth?: number;
+  ringOffset?: number;
+  ringColor?: StatefulColorInput;
   fontWeight?: number;
   fontFamily?: string;
   fontStyle?: FontStyleInput;

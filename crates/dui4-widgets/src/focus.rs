@@ -1,10 +1,12 @@
 use dui4_core::NodeId;
 
 /// Focus ring: collects focusable nodes in component tree order; Tab / Shift+Tab cycle through them.
+/// The visible ring follows focus-visible semantics: only keyboard-driven focus shows it.
 #[derive(Default)]
 pub struct FocusManager {
     focused: Option<NodeId>,
     order: Vec<NodeId>,
+    keyboard: bool,
 }
 
 impl FocusManager {
@@ -12,7 +14,13 @@ impl FocusManager {
         self.focused
     }
 
+    /// Whether the focused node should render the focus ring (keyboard-acquired focus).
+    pub fn ring(&self) -> bool {
+        self.focused.is_some() && self.keyboard
+    }
+
     pub fn focus(&mut self, node: NodeId) -> bool {
+        self.keyboard = false;
         if self.focused == Some(node) {
             false
         } else {
@@ -22,6 +30,7 @@ impl FocusManager {
     }
 
     pub fn blur(&mut self) -> bool {
+        self.keyboard = false;
         self.focused.take().is_some()
     }
 
@@ -41,6 +50,7 @@ impl FocusManager {
         if let Some(f) = self.focused {
             if !order.contains(&f) {
                 self.focused = None;
+                self.keyboard = false;
             }
         }
         self.order = order;
@@ -48,7 +58,7 @@ impl FocusManager {
 
     pub(crate) fn step(&mut self, forward: bool) -> bool {
         if self.order.is_empty() {
-            return self.focused.take().is_some();
+            return self.blur();
         }
         let next = match self
             .focused
@@ -71,11 +81,9 @@ impl FocusManager {
                 }
             }
         };
-        if self.focused == Some(next) {
-            false
-        } else {
-            self.focused = Some(next);
-            true
-        }
+        let already_focused = self.focused == Some(next) && self.keyboard;
+        self.focused = Some(next);
+        self.keyboard = true;
+        !already_focused
     }
 }

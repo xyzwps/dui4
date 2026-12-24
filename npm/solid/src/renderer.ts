@@ -19,6 +19,7 @@ import {
   type Color,
   type DimInput,
   FIT,
+  FOCUS_RING,
   FONT_STYLE,
   type FontStyleInput,
   type ImageFitInput,
@@ -487,6 +488,9 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           border_width: toBorderWidth(p.borderWidth as number | undefined, p.borderColor !== undefined),
           border_color:
             p.borderColor === undefined ? null : toColorStates(p.borderColor as StatefulColorInput, [0, 0, 0, 0]),
+          ring_width: (p.ringWidth as number | undefined) ?? 2,
+          ring_offset: (p.ringOffset as number | undefined) ?? 2,
+          ring_color: p.ringColor === undefined ? null : toColorStates(p.ringColor as StatefulColorInput, FOCUS_RING),
           radius: (p.radius as number | undefined) ?? 0,
           height: toDim(p.height as DimInput | undefined),
           grow: (p.grow as number | undefined) ?? 0,
@@ -529,6 +533,9 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           border_width: toBorderWidth(p.borderWidth as number | undefined, p.borderColor !== undefined),
           border_color:
             p.borderColor === undefined ? null : toColorStates(p.borderColor as StatefulColorInput, [0, 0, 0, 0]),
+          ring_width: (p.ringWidth as number | undefined) ?? 2,
+          ring_offset: (p.ringOffset as number | undefined) ?? 2,
+          ring_color: p.ringColor === undefined ? null : toColorStates(p.ringColor as StatefulColorInput, FOCUS_RING),
           font_weight: (p.fontWeight as number | undefined) ?? 400,
           font_family: toFontFamily(p.fontFamily as string | undefined),
           font_style: FONT_STYLE[(p.fontStyle as FontStyleInput | undefined) ?? "normal"],

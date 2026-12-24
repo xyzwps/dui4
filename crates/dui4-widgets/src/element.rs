@@ -491,6 +491,12 @@ pub struct ButtonProps {
     pub hover_border: Option<[f32; 4]>,
     pub active_border: Option<[f32; 4]>,
     pub focus_border: Option<[f32; 4]>,
+    pub ring_width: f32,
+    pub ring_offset: f32,
+    pub ring_color: Option<[f32; 4]>,
+    pub ring_hover: Option<[f32; 4]>,
+    pub ring_active: Option<[f32; 4]>,
+    pub ring_focus: Option<[f32; 4]>,
     pub on_press: Option<Callback>,
     pub on_hover: Option<Callback<bool>>,
     pub on_focus: Option<Callback<bool>>,
@@ -536,6 +542,12 @@ impl ButtonProps {
             hover_border: None,
             active_border: None,
             focus_border: None,
+            ring_width: 2.0,
+            ring_offset: 2.0,
+            ring_color: None,
+            ring_hover: None,
+            ring_active: None,
+            ring_focus: None,
             on_press: None,
             on_hover: None,
             on_focus: None,
@@ -587,6 +599,32 @@ impl ButtonProps {
 
     pub fn focus_border(mut self, color: [f32; 4]) -> Self {
         self.focus_border = Some(color);
+        self
+    }
+
+    pub fn ring(mut self, width: f32, offset: f32) -> Self {
+        self.ring_width = width;
+        self.ring_offset = offset;
+        self
+    }
+
+    pub fn ring_color(mut self, c: [f32; 4]) -> Self {
+        self.ring_color = Some(c);
+        self
+    }
+
+    pub fn hover_ring(mut self, c: [f32; 4]) -> Self {
+        self.ring_hover = Some(c);
+        self
+    }
+
+    pub fn active_ring(mut self, c: [f32; 4]) -> Self {
+        self.ring_active = Some(c);
+        self
+    }
+
+    pub fn focus_ring(mut self, c: [f32; 4]) -> Self {
+        self.ring_focus = Some(c);
         self
     }
 
@@ -651,11 +689,41 @@ impl ButtonProps {
     }
 }
 
+/// Resolve the focus-ring outline: state colors win in active > hover > focus order,
+/// then the normal ring color, then the built-in FOCUS_RING fallback; zero width means no ring.
+fn ring_outline(
+    width: f32,
+    offset: f32,
+    color: Option<[f32; 4]>,
+    hover: Option<[f32; 4]>,
+    active: Option<[f32; 4]>,
+    focus: Option<[f32; 4]>,
+    hovered: bool,
+    pressed: bool,
+    focused: bool,
+    s: f32,
+) -> Option<Outline> {
+    (width > 0.0).then(|| {
+        let color = active
+            .filter(|_| pressed && hovered)
+            .or_else(|| hover.filter(|_| hovered))
+            .or_else(|| focus.filter(|_| focused))
+            .or(color)
+            .unwrap_or(FOCUS_RING);
+        Outline {
+            width: width * s,
+            offset: offset * s,
+            color,
+        }
+    })
+}
+
 pub(crate) fn button_style(
     props: &ButtonProps,
     hovered: bool,
     pressed: bool,
     focused: bool,
+    ring: bool,
     s: f32,
 ) -> Style {
     let bg = if pressed && hovered {
@@ -693,11 +761,22 @@ pub(crate) fn button_style(
         },
         background: Some(bg),
         clip: true,
-        outline: focused.then_some(Outline {
-            width: 2.0 * s,
-            offset: 2.0 * s,
-            color: FOCUS_RING,
-        }),
+        outline: ring
+            .then(|| {
+                ring_outline(
+                    props.ring_width,
+                    props.ring_offset,
+                    props.ring_color,
+                    props.ring_hover,
+                    props.ring_active,
+                    props.ring_focus,
+                    hovered,
+                    pressed,
+                    focused,
+                    s,
+                )
+            })
+            .flatten(),
         radius: props.radius * s,
         border,
     }
@@ -727,6 +806,11 @@ pub struct InputProps {
     pub border: Option<Border>,
     pub hover_border: Option<[f32; 4]>,
     pub focus_border: Option<[f32; 4]>,
+    pub ring_width: f32,
+    pub ring_offset: f32,
+    pub ring_color: Option<[f32; 4]>,
+    pub ring_hover: Option<[f32; 4]>,
+    pub ring_focus: Option<[f32; 4]>,
     pub font_weight: u16,
     pub font_family: Option<String>,
     pub font_style: FontStyle,
@@ -767,6 +851,11 @@ impl InputProps {
             border: None,
             hover_border: None,
             focus_border: None,
+            ring_width: 2.0,
+            ring_offset: 2.0,
+            ring_color: None,
+            ring_hover: None,
+            ring_focus: None,
             font_weight: 400,
             font_family: None,
             font_style: FontStyle::Normal,
@@ -888,6 +977,27 @@ impl InputProps {
         self
     }
 
+    pub fn ring(mut self, width: f32, offset: f32) -> Self {
+        self.ring_width = width;
+        self.ring_offset = offset;
+        self
+    }
+
+    pub fn ring_color(mut self, c: [f32; 4]) -> Self {
+        self.ring_color = Some(c);
+        self
+    }
+
+    pub fn hover_ring(mut self, c: [f32; 4]) -> Self {
+        self.ring_hover = Some(c);
+        self
+    }
+
+    pub fn focus_ring(mut self, c: [f32; 4]) -> Self {
+        self.ring_focus = Some(c);
+        self
+    }
+
     pub fn on_hover(mut self, f: impl Fn(bool) + 'static) -> Self {
         self.on_hover = Some(Callback::new(f));
         self
@@ -965,11 +1075,22 @@ pub(crate) fn input_style(props: &InputProps, hovered: bool, focused: bool, s: f
         },
         background: Some(bg),
         clip: true,
-        outline: (focused && !has_border).then_some(Outline {
-            width: 2.0 * s,
-            offset: 2.0 * s,
-            color: FOCUS_RING,
-        }),
+        outline: (focused && !has_border)
+            .then(|| {
+                ring_outline(
+                    props.ring_width,
+                    props.ring_offset,
+                    props.ring_color,
+                    props.ring_hover,
+                    None,
+                    props.ring_focus,
+                    hovered,
+                    false,
+                    focused,
+                    s,
+                )
+            })
+            .flatten(),
         radius: props.radius * s,
         border,
     }

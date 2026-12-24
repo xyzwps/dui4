@@ -362,6 +362,19 @@ fn button_props(s: &ButtonSpec, bridge: &Bridge) -> ButtonProps {
             props = props.focus_border(rgba_f32(c));
         }
     }
+    props = props.ring(s.ring_width, s.ring_offset);
+    if let Some(rc) = s.ring_color {
+        props = props.ring_color(rgba_f32(rc.normal));
+        if let Some(c) = rc.hover {
+            props = props.hover_ring(rgba_f32(c));
+        }
+        if let Some(c) = rc.active {
+            props = props.active_ring(rgba_f32(c));
+        }
+        if let Some(c) = rc.focus {
+            props = props.focus_ring(rgba_f32(c));
+        }
+    }
     if let Some(role) = s.window_role {
         props = props.window_role(window_role(role));
     }
@@ -405,6 +418,16 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
         }
         if let Some(c) = bc.focus {
             props = props.focus_border(rgba_f32(c));
+        }
+    }
+    props = props.ring(s.ring_width, s.ring_offset);
+    if let Some(rc) = s.ring_color {
+        props = props.ring_color(rgba_f32(rc.normal));
+        if let Some(c) = rc.hover {
+            props = props.hover_ring(rgba_f32(c));
+        }
+        if let Some(c) = rc.focus {
+            props = props.focus_ring(rgba_f32(c));
         }
     }
     props.placeholder_color = rgba_u8(s.placeholder_color);

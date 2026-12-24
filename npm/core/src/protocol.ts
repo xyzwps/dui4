@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/dui4-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 export interface Insets {
   top: number;
@@ -80,6 +80,9 @@ export interface ButtonSpec {
   on_focus: number | null;
   border_width: number;
   border_color: ColorStates | null;
+  ring_width: number;
+  ring_offset: number;
+  ring_color: ColorStates | null;
   radius: number;
   height: Dim;
   grow: number;
@@ -108,6 +111,9 @@ export interface InputSpec {
   radius: number;
   border_width: number;
   border_color: ColorStates | null;
+  ring_width: number;
+  ring_offset: number;
+  ring_color: ColorStates | null;
   font_weight: number;
   font_family: string | null;
   font_style: FontStyle;

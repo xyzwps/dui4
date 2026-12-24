@@ -311,7 +311,8 @@ impl Runtime {
         let hovered = self.hovered == Some(node);
         let pressed = self.pressed == Some(node);
         let focused = self.focus.focused() == Some(node);
-        let style = button_style(props, hovered, pressed, focused, self.scale);
+        let ring = focused && self.focus.ring();
+        let style = button_style(props, hovered, pressed, focused, ring, self.scale);
         if self.tree.node(node).style != style {
             self.tree.update_style(node, style);
         }

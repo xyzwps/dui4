@@ -94,6 +94,9 @@ export const WINDOW_ROLE: Record<WindowRoleInput, WindowRole> = {
   close: 3,
 };
 
+/** Default focus ring color; mirrors FOCUS_RING in crates/dui4-widgets/src/element.rs. */
+export const FOCUS_RING: [number, number, number, number] = [0.5, 0.7, 1.0, 1];
+
 export function toRgba(c: Color): Rgba {
   if (typeof c === "string") {
     const s = c.trim();

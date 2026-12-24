@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 12;
+pub const PROTOCOL_VERSION: u32 = 13;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -304,6 +304,9 @@ pub struct ButtonSpec {
     pub on_focus: Option<u32>,
     pub border_width: f32,
     pub border_color: Option<ColorStates>,
+    pub ring_width: f32,
+    pub ring_offset: f32,
+    pub ring_color: Option<ColorStates>,
     pub radius: f32,
     pub height: Dim,
     pub grow: f32,
@@ -330,6 +333,9 @@ impl Default for ButtonSpec {
             on_focus: None,
             border_width: 0.0,
             border_color: None,
+            ring_width: 2.0,
+            ring_offset: 2.0,
+            ring_color: None,
             radius: 0.0,
             height: Dim::Auto,
             grow: 0.0,
@@ -361,6 +367,9 @@ pub struct InputSpec {
     pub radius: f32,
     pub border_width: f32,
     pub border_color: Option<ColorStates>,
+    pub ring_width: f32,
+    pub ring_offset: f32,
+    pub ring_color: Option<ColorStates>,
     pub font_weight: u16,
     pub font_family: Option<String>,
     pub font_style: FontStyle,
@@ -397,6 +406,9 @@ impl Default for InputSpec {
             radius: 0.0,
             border_width: 0.0,
             border_color: None,
+            ring_width: 2.0,
+            ring_offset: 2.0,
+            ring_color: None,
             font_weight: 400,
             font_family: None,
             font_style: FontStyle::Normal,

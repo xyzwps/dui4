@@ -28,6 +28,7 @@ import {
   type ColorStatesInput,
   type DimInput,
   FIT,
+  FOCUS_RING,
   FONT_STYLE,
   type FontStyleInput,
   type ImageFitInput,
@@ -148,6 +149,9 @@ export interface ButtonOptions extends BaseOptions {
   justify?: JustifyInput;
   borderWidth?: number;
   borderColor?: StatefulColorInput;
+  ringWidth?: number;
+  ringOffset?: number;
+  ringColor?: StatefulColorInput;
   radius?: number;
   height?: DimInput;
   grow?: number;
@@ -172,6 +176,9 @@ export interface InputOptions extends BaseOptions {
   radius?: number;
   borderWidth?: number;
   borderColor?: StatefulColorInput;
+  ringWidth?: number;
+  ringOffset?: number;
+  ringColor?: StatefulColorInput;
   fontWeight?: number;
   fontFamily?: string;
   fontStyle?: FontStyleInput;
@@ -221,6 +228,9 @@ interface ButtonPropsN {
   justify: MainAlign;
   border_width: number;
   border_color: ColorStates | null;
+  ring_width: number;
+  ring_offset: number;
+  ring_color: ColorStates | null;
   radius: number;
   height: Dim;
   grow: number;
@@ -248,6 +258,9 @@ interface InputPropsN {
   radius: number;
   border_width: number;
   border_color: ColorStates | null;
+  ring_width: number;
+  ring_offset: number;
+  ring_color: ColorStates | null;
   font_weight: number;
   font_family: string | null;
   font_style: FontStyle;
@@ -384,6 +397,9 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
     justify: JUSTIFY[props.justify ?? "center"],
     border_width: toBorderWidth(props.borderWidth, props.borderColor !== undefined),
     border_color: props.borderColor === undefined ? null : toColorStates(props.borderColor, [0, 0, 0, 0]),
+    ring_width: props.ringWidth ?? 2,
+    ring_offset: props.ringOffset ?? 2,
+    ring_color: props.ringColor === undefined ? null : toColorStates(props.ringColor, FOCUS_RING),
     radius: props.radius ?? 0,
     height: toDim(props.height),
     grow: props.grow ?? 0,
@@ -425,6 +441,9 @@ export function Input(props: InputOptions): VNode {
     radius: props.radius ?? 0,
     border_width: toBorderWidth(props.borderWidth, props.borderColor !== undefined),
     border_color: props.borderColor === undefined ? null : toColorStates(props.borderColor, [0, 0, 0, 0]),
+    ring_width: props.ringWidth ?? 2,
+    ring_offset: props.ringOffset ?? 2,
+    ring_color: props.ringColor === undefined ? null : toColorStates(props.ringColor, FOCUS_RING),
     font_weight: props.fontWeight ?? 400,
     font_family: toFontFamily(props.fontFamily),
     font_style: FONT_STYLE[props.fontStyle ?? "normal"],
@@ -501,6 +520,9 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         on_focus: register(id, 2, p.onFocus ? (text) => p.onFocus!(text === "1") : null),
         border_width: p.border_width,
         border_color: p.border_color,
+        ring_width: p.ring_width,
+        ring_offset: p.ring_offset,
+        ring_color: p.ring_color,
         radius: p.radius,
         height: p.height,
         grow: p.grow,
@@ -532,6 +554,9 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         radius: p.radius,
         border_width: p.border_width,
         border_color: p.border_color,
+        ring_width: p.ring_width,
+        ring_offset: p.ring_offset,
+        ring_color: p.ring_color,
         font_weight: p.font_weight,
         font_family: p.font_family,
         font_style: p.font_style,

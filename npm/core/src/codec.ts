@@ -218,6 +218,9 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.opt(s.on_focus, (id) => w.varint(id));
       w.f32(s.border_width);
       w.opt(s.border_color, (c) => encodeColorStates(w, c));
+      w.f32(s.ring_width);
+      w.f32(s.ring_offset);
+      w.opt(s.ring_color, (c) => encodeColorStates(w, c));
       w.f32(s.radius);
       encodeDim(w, s.height);
       w.f32(s.grow);
@@ -248,6 +251,9 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.radius);
       w.f32(s.border_width);
       w.opt(s.border_color, (c) => encodeColorStates(w, c));
+      w.f32(s.ring_width);
+      w.f32(s.ring_offset);
+      w.opt(s.ring_color, (c) => encodeColorStates(w, c));
       w.varint(s.font_weight);
       w.opt(s.font_family, (v) => w.str(v));
       w.varint(s.font_style);
