@@ -91,6 +91,7 @@ struct Runner {
     a11y: Option<Adapter>,
     system_dark: Option<bool>,
     maximized: Option<bool>,
+    shown: bool,
 }
 
 impl Runner {
@@ -150,7 +151,18 @@ impl Runner {
         if let Some(h) = &mut self.hooks {
             h.after_event(runtime);
         }
-        if runtime.needs_redraw() {
+        // Hidden windows get no reliable WM_PAINT on Windows, so paint here until the first
+        // frame with content is on the surface, then reveal the window. Empty frames are
+        // skipped entirely: presenting them just burns swapchain time nobody can see.
+        if !self.shown {
+            if runtime.has_content() {
+                if let (Some(r), Some(w)) = (&mut self.renderer, &self.window) {
+                    runtime.render(r);
+                    w.set_visible(true);
+                    self.shown = true;
+                }
+            }
+        } else if runtime.needs_redraw() {
             if let Some(w) = &self.window {
                 w.request_redraw();
             }
@@ -197,26 +209,27 @@ impl ApplicationHandler<HostSignal> for Runner {
             crate::platform_windows::install(&window, self.proxy.clone());
         }
         let adapter = Adapter::with_event_loop_proxy(event_loop, &window, self.proxy.clone());
-        window.set_visible(true);
+        // The window stays hidden until the first frame with content is rendered (see `after`).
         window.set_ime_allowed(true);
         self.a11y = Some(adapter);
         let inner = window.inner_size();
-        let renderer = Renderer::new(window.clone());
         if let Some(runtime) = &mut self.runtime {
             runtime.set_scale(window.scale_factor() as f32);
             runtime.set_viewport([inner.width.max(1) as f32, inner.height.max(1) as f32]);
         }
-        window.request_redraw();
-        let system_theme = window.theme();
-        self.window = Some(window);
-        self.renderer = Some(renderer);
-        if let Some(theme) = system_theme {
-            self.sync_system_theme(theme);
-        }
-        self.after();
+        // Unblock the JS thread before GPU setup: surface configuration and pipeline
+        // creation overlap with the JS-side render instead of delaying it. The window
+        // is still invisible, so nothing looks half-initialized.
+        self.window = Some(window.clone());
         if let Some(h) = &mut self.hooks {
             h.window_created();
         }
+        let renderer = Renderer::new(window.clone());
+        self.renderer = Some(renderer);
+        if let Some(theme) = window.theme() {
+            self.sync_system_theme(theme);
+        }
+        self.after();
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: HostSignal) {
@@ -364,11 +377,13 @@ impl ApplicationHandler<HostSignal> for Runner {
                 }
             }
             WindowEvent::RedrawRequested => {
-                if let Some(r) = &mut self.renderer {
-                    runtime.render(r);
-                }
-                if let Some(adapter) = &mut self.a11y {
-                    adapter.update_if_active(|| runtime.a11y_tree());
+                if self.shown {
+                    if let Some(r) = &mut self.renderer {
+                        runtime.render(r);
+                    }
+                    if let Some(adapter) = &mut self.a11y {
+                        adapter.update_if_active(|| runtime.a11y_tree());
+                    }
                 }
             }
             _ => {}
@@ -436,6 +451,7 @@ pub fn run(
         a11y: None,
         system_dark: None,
         maximized: None,
+        shown: false,
     };
     event_loop.run_app(&mut runner).map_err(|e| e.to_string())
 }

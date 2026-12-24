@@ -574,6 +574,7 @@ fn real_main() -> Result<(), String> {
     if args.len() > 2 {
         return Err(usage());
     }
+    dui4_gfx::start_prewarm();
     let (bundle, asset_dir) = load_bundle(args.get(1).map(String::as_str))?;
     if let Some(dir) = asset_dir {
         let _ = ASSET_DIR.set(dir);

@@ -176,6 +176,11 @@ impl Runtime {
         self.dirty.get() || self.needs_paint.get()
     }
 
+    /// True once the mounted tree has anything to paint; the host keeps the window hidden until the first content frame.
+    pub fn has_content(&self) -> bool {
+        self.mounted.as_ref().is_some_and(|m| !m.children.is_empty()) || !self.overlays.is_empty()
+    }
+
     pub fn devtools_open(&self) -> bool {
         self.devtools_open
     }

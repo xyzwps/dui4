@@ -839,6 +839,7 @@ name = "dui4-qjs"
 version = "0.0.1-alpha.12"
 dependencies = [
  "dui4-bridge",
+ "dui4-gfx",
  "dui4-text",
  "dui4-widgets",
  "rquickjs",

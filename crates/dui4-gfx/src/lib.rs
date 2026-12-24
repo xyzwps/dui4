@@ -257,27 +257,93 @@ pub struct Renderer {
     sampler: wgpu::Sampler,
     image_sampler: wgpu::Sampler,
     size: [f32; 2],
+    /// DX12 `configure` costs ~70–90 ms and winit fires duplicate `Resized` events at
+    /// startup; defer it to the first render so one configure covers all size changes.
+    needs_config: bool,
+}
+
+/// GPU handles that do not need a window: instance, adapter, device and queue.
+/// Building these takes hundreds of ms on Windows; a host can warm them on a
+/// background thread (`start_prewarm`) so `Renderer::new` only pays for the
+/// surface, configuration and pipelines.
+pub struct GfxCore {
+    instance: wgpu::Instance,
+    adapter: wgpu::Adapter,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+}
+
+fn build_core() -> GfxCore {
+    // Windows presents through D3D12 only; skipping the Vulkan/GL backend probing
+    // removes most of the instance-creation cost at startup.
+    #[cfg(windows)]
+    let instance = {
+        let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+        desc.backends = wgpu::Backends::DX12;
+        wgpu::Instance::new(desc)
+    };
+    #[cfg(not(windows))]
+    let instance = wgpu::Instance::default();
+    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        compatible_surface: None,
+        force_fallback_adapter: false,
+        ..Default::default()
+    }))
+    .expect("no suitable GPU adapter");
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        label: Some("dui4 device"),
+        ..Default::default()
+    }))
+    .expect("request device");
+    GfxCore {
+        instance,
+        adapter,
+        device,
+        queue,
+    }
+}
+
+static PREWARM: std::sync::OnceLock<
+    std::sync::Mutex<Option<std::sync::mpsc::Receiver<GfxCore>>>,
+> = std::sync::OnceLock::new();
+
+/// Kick off GPU init (instance + adapter + device) on a background thread; call once at process start.
+pub fn start_prewarm() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    *PREWARM
+        .get_or_init(|| std::sync::Mutex::new(None))
+        .lock()
+        .unwrap() = Some(rx);
+    let _ = std::thread::Builder::new()
+        .name("dui4-gfx-prewarm".into())
+        .spawn(move || {
+            let core = build_core();
+            let _ = tx.send(core);
+        });
+}
+
+fn take_core() -> GfxCore {
+    if let Some(rx) = PREWARM.get().and_then(|m| m.lock().unwrap().take()) {
+        if let Ok(core) = rx.recv_timeout(std::time::Duration::from_secs(5)) {
+            return core;
+        }
+    }
+    build_core()
 }
 
 impl Renderer {
     pub fn new(window: Arc<Window>) -> Self {
-        let instance = wgpu::Instance::default();
         let size = window.inner_size();
+        let GfxCore {
+            instance,
+            adapter,
+            device,
+            queue,
+        } = take_core();
         let surface = instance
             .create_surface(window)
             .expect("create surface");
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: Some(&surface),
-            force_fallback_adapter: false,
-            ..Default::default()
-        }))
-        .expect("no suitable GPU adapter");
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("dui4 device"),
-            ..Default::default()
-        }))
-        .expect("request device");
 
         let w = size.width.max(1);
         let h = size.height.max(1);
@@ -287,7 +353,6 @@ impl Renderer {
         // Shader and texture colors are already sRGB-encoded; writing them to an sRGB
         // target would gamma-encode them a second time and wash every color out.
         config.format = config.format.remove_srgb_suffix();
-        surface.configure(&device, &config);
 
         let quad_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("dui4 quad shader"),
@@ -452,6 +517,7 @@ impl Renderer {
             sampler,
             image_sampler,
             size: [w as f32, h as f32],
+            needs_config: true,
         }
     }
 
@@ -459,10 +525,15 @@ impl Renderer {
         if width == 0 || height == 0 {
             return;
         }
+        // Reconfiguring the swapchain costs ~100 ms on DX12; winit fires duplicate
+        // `Resized` events at startup, so skip when the size is unchanged.
+        if self.size == [width as f32, height as f32] && !self.needs_config {
+            return;
+        }
         self.config.width = width;
         self.config.height = height;
-        self.surface.configure(&self.device, &self.config);
         self.size = [width as f32, height as f32];
+        self.needs_config = true;
     }
 
     fn clip(&self, x: f32, y: f32) -> [f32; 2] {
@@ -564,6 +635,10 @@ impl Renderer {
     }
 
     pub fn render(&mut self, ops: &[PaintOp]) {
+        if self.needs_config {
+            self.surface.configure(&self.device, &self.config);
+            self.needs_config = false;
+        }
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
