@@ -30,6 +30,8 @@ export type { SwitchProps } from "./components/Switch";
 export { Switch } from "./components/Switch";
 export type { TabItem, TabsProps } from "./components/Tabs";
 export { Tabs } from "./components/Tabs";
+export type { TitleBarProps } from "./components/TitleBar";
+export { TitleBar } from "./components/TitleBar";
 export type { TagColor, TagProps } from "./components/Tag";
 export { Tag } from "./components/Tag";
 export type {

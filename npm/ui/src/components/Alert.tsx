@@ -58,7 +58,16 @@ export function Alert(props: AlertProps): SolidElement {
     >
       <Show when={props.showIcon}>
         <view height={t().lineHeight} justify="center" align="center">
-          <Icon name={type()} size={16} color={palette().icon} />
+          <view
+            width={16}
+            height={16}
+            radius={t().borderRadiusFull}
+            background={palette().icon}
+            justify="center"
+            align="center"
+          >
+            <Icon name={type()} size={16} tone="white" />
+          </view>
         </view>
       </Show>
       <view direction="column" grow={1} gap={4}>

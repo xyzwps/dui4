@@ -71,7 +71,7 @@ export function Tag(props: TagProps): SolidElement {
           justify="center"
           onPress={props.onClose}
         >
-          <Icon name="close" size={10} color={palette().text} />
+          <Icon name="close" size={10} />
         </button>
       </Show>
     </view>

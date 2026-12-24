@@ -1,6 +1,6 @@
 import { MemoryRouter, Navigate, Route, type RouteSectionProps } from "@dui4/router";
 import { setTheme } from "@dui4/solid";
-import { antdTheme, setAntdTheme, Tag } from "@dui4/ui";
+import { antdTheme, setAntdTheme, Tag, TitleBar } from "@dui4/ui";
 import { createSignal } from "solid-js";
 import { Sidebar } from "./components/Sidebar";
 import { allPages, type Page } from "./pages";
@@ -44,11 +44,14 @@ function GalleryLayout(props: RouteSectionProps) {
 
   // A tiny explicit basis keeps wide page content from shrinking the sidebar.
   return (
-    <view direction="row" width="100%" height="100%" background={t().bgLayout}>
-      <Sidebar dark={dark()} onToggleMode={toggleMode} />
-      <view width={1} height="100%" background={t().borderSecondary} />
-      <view direction="column" grow={1} width={1} height="100%">
-        {props.children}
+    <view direction="column" width="100%" height="100%" background={t().bgLayout}>
+      <TitleBar title="dui4 · Ant Design Gallery" />
+      <view direction="row" grow={1} width="100%" height={1} background={t().bgLayout}>
+        <Sidebar dark={dark()} onToggleMode={toggleMode} />
+        <view width={1} height="100%" background={t().borderSecondary} />
+        <view direction="column" grow={1} width={1} height="100%">
+          {props.children}
+        </view>
       </view>
     </view>
   );

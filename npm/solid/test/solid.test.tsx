@@ -186,11 +186,11 @@ test("image 节点支持 src/width/fit 并随属性更新", () => {
   expect(imageOps).toHaveLength(2);
   expect(imageOps[0]!.node).toEqual({
     type: "image",
-    spec: { src: "a.png", width: { t: 1, v: 64 }, height: { t: 0 }, fit: 1, tint: null },
+    spec: { src: "a.png", width: { t: 1, v: 64 }, height: { t: 0 }, fit: 1 },
   });
   expect(imageOps[1]!.node).toEqual({
     type: "image",
-    spec: { src: "b.png", width: { t: 0 }, height: { t: 1, v: 32 }, fit: 0, tint: null },
+    spec: { src: "b.png", width: { t: 0 }, height: { t: 1, v: 32 }, fit: 0 },
   });
 
   const base = cap.ops.length;
@@ -204,7 +204,7 @@ test("image 节点支持 src/width/fit 并随属性更新", () => {
     id: imageOps[0]!.id,
     node: {
       type: "image",
-      spec: { src: "c.png", width: { t: 1, v: 64 }, height: { t: 0 }, fit: 2, tint: null },
+      spec: { src: "c.png", width: { t: 1, v: 64 }, height: { t: 0 }, fit: 2 },
     },
   });
 

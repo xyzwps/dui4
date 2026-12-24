@@ -11,6 +11,7 @@ import type {
   InsetsInput,
   JustifyInput,
   TextDecorationInput,
+  WindowRoleInput,
 } from "@dui4/core/spec";
 import type { Element as SolidElement, Ref as SolidRef } from "solid-js";
 import type { SolidNode } from "./renderer";
@@ -37,6 +38,7 @@ export interface ViewProps extends BaseProps {
   height?: DimInput;
   radius?: number;
   border?: BorderInput;
+  windowRole?: WindowRoleInput;
 }
 
 export interface TextProps extends BaseProps {
@@ -56,7 +58,6 @@ export interface ImageProps extends BaseProps {
   width?: DimInput;
   height?: DimInput;
   fit?: ImageFitInput;
-  tint?: Color;
 }
 
 export interface ButtonProps extends BaseProps {
@@ -76,6 +77,7 @@ export interface ButtonProps extends BaseProps {
   radius?: number;
   height?: DimInput;
   grow?: number;
+  windowRole?: WindowRoleInput;
 }
 
 export interface InputProps extends BaseProps {

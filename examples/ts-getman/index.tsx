@@ -12,6 +12,7 @@ import {
   type SelectOption,
   setAntdTheme,
   Tag,
+  TitleBar,
 } from "@dui4/ui";
 import { createSignal, For, Show } from "solid-js";
 
@@ -178,31 +179,34 @@ function GetmanShell(props: RouteSectionProps) {
   const isSettings = () => location.pathname === "/settings";
 
   return (
-    <view
-      direction="column"
-      width="100%"
-      height="100%"
-      background={t().bgLayout}
-      padding={{ top: 20, right: 24, bottom: 20, left: 24 }}
-      gap={14}
-    >
-      <view direction="row" align="center" justify="space-between" width="100%">
-        <view direction="column" gap={2}>
-          <text fontSize={22} fontWeight={700} color={t().heading} lineHeight={30} wrap={false}>
-            {isSettings() ? "设置" : "dui4 Getman"}
-          </text>
-          <text fontSize={13} color={t().textSecondary} lineHeight={20} wrap={false}>
-            {isSettings() ? "主题与输入输出字体" : "简易 Postman 替代 · 专注发送 HTTP 请求，不保存历史记录"}
-          </text>
+    <view direction="column" width="100%" height="100%" background={t().bgLayout}>
+      <TitleBar title="dui4 Getman" />
+      <view
+        direction="column"
+        grow={1}
+        width="100%"
+        height={1}
+        padding={{ top: 20, right: 24, bottom: 20, left: 24 }}
+        gap={14}
+      >
+        <view direction="row" align="center" justify="space-between" width="100%">
+          <view direction="column" gap={2}>
+            <text fontSize={22} fontWeight={700} color={t().heading} lineHeight={30} wrap={false}>
+              {isSettings() ? "设置" : "dui4 Getman"}
+            </text>
+            <text fontSize={13} color={t().textSecondary} lineHeight={20} wrap={false}>
+              {isSettings() ? "主题与输入输出字体" : "简易 Postman 替代 · 专注发送 HTTP 请求，不保存历史记录"}
+            </text>
+          </view>
+          <view direction="row" align="center" gap={8}>
+            <Tag color="primary">@dui4/fetch</Tag>
+            <Button size="small" onClick={() => navigate(isSettings() ? "/" : "/settings")}>
+              {isSettings() ? "返回主页面" : "设置"}
+            </Button>
+          </view>
         </view>
-        <view direction="row" align="center" gap={8}>
-          <Tag color="primary">@dui4/fetch</Tag>
-          <Button size="small" onClick={() => navigate(isSettings() ? "/" : "/settings")}>
-            {isSettings() ? "返回主页面" : "设置"}
-          </Button>
-        </view>
+        {props.children}
       </view>
-      {props.children}
     </view>
   );
 }
@@ -518,4 +522,4 @@ function App() {
 
 setAntdTheme("system");
 
-mount(App, { title: "dui4 Getman", width: 1100, height: 760, theme: "system" });
+mount(App, { title: "dui4 Getman", width: 1100, height: 760, theme: "system", decorations: false });

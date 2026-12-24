@@ -33,6 +33,8 @@ import {
   toFontFamily,
   toInsets,
   toRgba,
+  WINDOW_ROLE,
+  type WindowRoleInput,
 } from "@dui4/core/spec";
 import type { Theme } from "@dui4/core/theme";
 import type { Renderer } from "@solidjs/universal";
@@ -398,6 +400,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           height: toDim(p.height as DimInput | undefined),
           radius: (p.radius as number | undefined) ?? 0,
           border: toBorder(p.border as BorderInput | undefined),
+          window_role: p.windowRole ? WINDOW_ROLE[p.windowRole as WindowRoleInput] : null,
         };
         return { type: "view", spec };
       }
@@ -454,7 +457,6 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           width: toDim(p.width as DimInput | undefined),
           height: toDim(p.height as DimInput | undefined),
           fit: FIT[(p.fit as ImageFitInput | undefined) ?? "contain"],
-          tint: p.tint ? toRgba(p.tint as Color) : null,
         };
         return { type: "image", spec };
       }
@@ -484,6 +486,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           radius: (p.radius as number | undefined) ?? 0,
           height: toDim(p.height as DimInput | undefined),
           grow: (p.grow as number | undefined) ?? 0,
+          window_role: p.windowRole ? WINDOW_ROLE[p.windowRole as WindowRoleInput] : null,
         };
         return { type: "button", spec };
       }

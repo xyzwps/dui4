@@ -2,12 +2,12 @@ use dui4_bridge::*;
 use dui4_widgets::Key;
 
 // Byte-for-byte identical to the golden vectors in npm/core/test/codec.test.ts (locks the wire format across languages)
-const PATCH_HEX: &str = "090100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f00020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
-const BATCH_HEX: &str = "09000003000c010361626300040001";
-const LAYOUT_HEX: &str = "0901070000c03f000000400000f24100000041";
-const THEME_BATCH_HEX: &str = "090000010201";
-const SCROLL_BATCH_HEX: &str = "09000001030c0000000000004042";
-const ALL_NODES_HEX: &str = "09010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f0000c04001000000420000803f000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000000011501160000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f01cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f0118000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e670100008042000100";
+const PATCH_HEX: &str = "0b0100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f0000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
+const BATCH_HEX: &str = "0b000003000c010361626300040001";
+const LAYOUT_HEX: &str = "0b01070000c03f000000400000f24100000041";
+const THEME_BATCH_HEX: &str = "0b0000010201";
+const SCROLL_BATCH_HEX: &str = "0b000001030c0000000000004042";
+const ALL_NODES_HEX: &str = "0b010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f0100000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f0000c04001000000420000803f0103000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000000011501160000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f01cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f0118000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
 
 fn text_node(s: &str) -> NodeKind {
     NodeKind::Text(TextSpec {
@@ -49,6 +49,14 @@ fn protocol_version_prefix_and_roundtrip() {
     bad[0] = PROTOCOL_VERSION as u8 + 1;
     assert!(decode_command(&bad).is_err());
 
+    for cmd in [
+        Command::WindowAction(WindowAction::Minimize),
+        Command::WindowAction(WindowAction::ToggleMaximize),
+        Command::WindowAction(WindowAction::Close),
+    ] {
+        assert_eq!(decode_command(&encode_command(&cmd)).unwrap(), cmd);
+    }
+
     let msg = Outgoing::EventBatch(EventBatch {
         window: 0,
         events: vec![
@@ -62,6 +70,7 @@ fn protocol_version_prefix_and_roundtrip() {
                 x: 0.0,
                 y: 48.0,
             },
+            Event::WindowStateChanged { maximized: true },
         ],
     });
     let bytes = encode_outgoing(&msg);
@@ -298,6 +307,78 @@ fn bridge_emits_theme_changed_event() {
             Event::ThemeChanged { dark: true },
             Event::ThemeChanged { dark: false },
         ]
+    );
+}
+
+#[test]
+fn bridge_emits_window_state_changed_event() {
+    let bridge = Bridge::new();
+    bridge.window_state_changed(true);
+    bridge.window_state_changed(false);
+    assert_eq!(
+        bridge.take_events(),
+        vec![
+            Event::WindowStateChanged { maximized: true },
+            Event::WindowStateChanged { maximized: false },
+        ]
+    );
+}
+
+#[test]
+fn bridge_window_roles_and_actions() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(1.0);
+    runtime.set_viewport([400.0, 200.0]);
+    bridge.handle_command(
+        &mut runtime,
+        Command::Patch(Patch {
+            window: 0,
+            ops: vec![
+                TreeOp::Insert {
+                    id: 1,
+                    parent: None,
+                    index: 0,
+                    node: NodeKind::View(ViewSpec {
+                        width: Dim::Px(400.0),
+                        height: Dim::Px(100.0),
+                        window_role: Some(WindowRole::Drag),
+                        ..Default::default()
+                    }),
+                },
+                TreeOp::Insert {
+                    id: 2,
+                    parent: Some(1),
+                    index: 0,
+                    node: NodeKind::Button(ButtonSpec {
+                        width: Dim::Px(46.0),
+                        height: Dim::Px(32.0),
+                        window_role: Some(WindowRole::Close),
+                        ..Default::default()
+                    }),
+                },
+            ],
+        }),
+    );
+
+    let regions = runtime.window_hit_regions().to_vec();
+    assert_eq!(regions.len(), 2);
+    assert_eq!(regions[0].role, dui4_widgets::WindowRole::Drag);
+    assert_eq!(regions[1].role, dui4_widgets::WindowRole::Close);
+
+    runtime.pointer_down([200.0, 50.0]);
+    assert_eq!(
+        runtime.take_window_actions(),
+        vec![dui4_widgets::WindowAction::Drag]
+    );
+
+    bridge.handle_command(
+        &mut runtime,
+        Command::WindowAction(WindowAction::ToggleMaximize),
+    );
+    assert_eq!(
+        runtime.take_window_actions(),
+        vec![dui4_widgets::WindowAction::ToggleMaximize]
     );
 }
 
@@ -565,7 +646,6 @@ fn bridge_image_layout() {
                         width: Dim::Px(40.0),
                         height: Dim::Px(30.0),
                         fit: ImageFit::Fill,
-                        tint: None,
                     }),
                 },
             ],
@@ -585,7 +665,6 @@ fn bridge_image_layout() {
                     width: Dim::Px(50.0),
                     height: Dim::Px(20.0),
                     fit: ImageFit::Contain,
-                    tint: None,
                 }),
             }],
         }),
@@ -659,6 +738,7 @@ fn protocol_golden_hex() {
                         width: 1.0,
                         color: Rgba::new(0.5, 0.5, 0.5, 1.0),
                     }),
+                    window_role: Some(WindowRole::Drag),
                     ..Default::default()
                 }),
             },
@@ -681,6 +761,7 @@ fn protocol_golden_hex() {
                     radius: 6.0,
                     height: Dim::Px(32.0),
                     grow: 1.0,
+                    window_role: Some(WindowRole::Close),
                     ..Default::default()
                 }),
             },
@@ -749,7 +830,6 @@ fn protocol_golden_hex() {
                     width: Dim::Px(64.0),
                     height: Dim::Auto,
                     fit: ImageFit::Cover,
-                    tint: None,
                 }),
             },
         ],

@@ -9,9 +9,16 @@ use crate::theme::{color_to_u8, Theme};
 
 const FOCUS_RING: [f32; 4] = [0.50, 0.70, 1.0, 1.0];
 
-pub struct Callback<T = ()>(Rc<dyn Fn(T)>);
+/// Roles tagged on nodes so the platform layer can resolve native window hit testing (drag area, caption buttons).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowRole {
+    Drag,
+    Minimize,
+    Maximize,
+    Close,
+}
 
-impl<T> Clone for Callback<T> {
+pub struct Callback<T = ()>(Rc<dyn Fn(T)>);impl<T> Clone for Callback<T> {
     fn clone(&self) -> Self {
         Self(Rc::clone(&self.0))
     }
@@ -226,6 +233,7 @@ pub struct ViewProps {
     pub height: Length,
     pub radius: f32,
     pub border: Option<Border>,
+    pub window_role: Option<WindowRole>,
 }
 
 impl Default for ViewProps {
@@ -243,6 +251,7 @@ impl Default for ViewProps {
             height: Length::Auto,
             radius: 0.0,
             border: None,
+            window_role: None,
         }
     }
 }
@@ -311,6 +320,11 @@ impl ViewProps {
 
     pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
         self.border = Some(Border { width, color });
+        self
+    }
+
+    pub fn window_role(mut self, role: WindowRole) -> Self {
+        self.window_role = Some(role);
         self
     }
 }
@@ -407,7 +421,6 @@ pub struct ImageProps {
     pub width: Length,
     pub height: Length,
     pub fit: ImageFit,
-    pub tint: Option<[f32; 4]>,
 }
 
 impl Default for ImageProps {
@@ -417,7 +430,6 @@ impl Default for ImageProps {
             width: Length::Auto,
             height: Length::Auto,
             fit: ImageFit::Contain,
-            tint: None,
         }
     }
 }
@@ -440,11 +452,6 @@ impl ImageProps {
 
     pub fn fit(mut self, v: ImageFit) -> Self {
         self.fit = v;
-        self
-    }
-
-    pub fn tint(mut self, v: Option<[f32; 4]>) -> Self {
-        self.tint = v;
         self
     }
 }
@@ -483,6 +490,7 @@ pub struct ButtonProps {
     pub hover_border: Option<[f32; 4]>,
     pub active_border: Option<[f32; 4]>,
     pub on_press: Option<Callback>,
+    pub window_role: Option<WindowRole>,
 }
 
 fn hover_of(c: [f32; 4]) -> [f32; 4] {
@@ -523,6 +531,7 @@ impl ButtonProps {
             hover_border: None,
             active_border: None,
             on_press: None,
+            window_role: None,
         }
     }
 
@@ -605,6 +614,11 @@ impl ButtonProps {
 
     pub fn on_press(mut self, f: impl Fn() + 'static) -> Self {
         self.on_press = Some(Callback::new(move |_: ()| f()));
+        self
+    }
+
+    pub fn window_role(mut self, role: WindowRole) -> Self {
+        self.window_role = Some(role);
         self
     }
 }

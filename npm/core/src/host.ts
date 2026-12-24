@@ -3,6 +3,7 @@
 import { createNativeWindow, drainNativeEvents, sendCommand, setNativeListener, shutdownNative } from "./native";
 import type { Command, Outgoing, TreeOp } from "./protocol";
 import { setSystemTheme, setTheme, type ThemeInput } from "./theme";
+import { setWindowMaximized } from "./window";
 
 export type CallbackHandler = (text: string, x?: number, y?: number) => void;
 
@@ -10,6 +11,7 @@ export interface HostOptions {
   title: string;
   width: number;
   height: number;
+  decorations?: boolean;
   theme?: ThemeInput;
   onClose?: () => void;
 }
@@ -26,7 +28,12 @@ export class Host {
     this.options = options;
     setNativeListener((msg) => this.handleOutgoing(msg));
     try {
-      this.windowId = createNativeWindow(options.title, options.width, options.height);
+      this.windowId = createNativeWindow(
+        options.title,
+        options.width,
+        options.height,
+        options.decorations ?? true,
+      );
       if (this.windowId === 0xffffffff) throw new Error("创建窗口失败");
     } catch (err) {
       setNativeListener(null);
@@ -119,6 +126,8 @@ export class Host {
         }
       } else if (ev.type === "themeChanged") {
         setSystemTheme(ev.dark ? "dark" : "light");
+      } else if (ev.type === "windowState") {
+        setWindowMaximized(ev.maximized);
       } else if (ev.type === "closed" && !this._closed) {
         this.handleClosed();
       }

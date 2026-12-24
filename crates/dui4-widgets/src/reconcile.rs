@@ -55,6 +55,7 @@ impl Runtime {
     pub(crate) fn rebuild_tree(&mut self) {
         let el = (self.build)();
         let mut pending: VecDeque<PendingOverlay<'_>> = VecDeque::new();
+        self.window_roles.clear();
 
         let old_root = self.mounted.take();
         let root = self.reconcile_node(old_root, &el, &mut pending, true);
@@ -154,6 +155,9 @@ impl Runtime {
             None => (self.tree.create(style), Vec::new(), None),
         };
         let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
+        if let Some(role) = props.window_role {
+            self.window_roles.insert(node, role);
+        }
         let new_children = self.reconcile_children(old_children, children, pending, default_wrap);
         let ids: Vec<NodeId> = new_children.iter().map(|c| c.node).collect();
         self.tree.set_children(node, &ids);
@@ -224,28 +228,19 @@ impl Runtime {
                     self.tree.update_style(m.node, style);
                 }
                 let changed = match &self.tree.node(m.node).image {
-                    Some(img) => img.src != props.src || img.fit != props.fit || img.tint != props.tint,
+                    Some(img) => img.src != props.src || img.fit != props.fit,
                     None => true,
                 };
                 if changed {
-                    self.tree
-                        .set_image_node(m.node, &props.src, props.fit, props.tint);
+                    self.tree.set_image_node(m.node, &props.src, props.fit);
                 }
                 (m.node, m.node_ref)
             }
             Some(m) => {
                 self.unmount(m);
-                (
-                    self.tree
-                        .create_image(style, &props.src, props.fit, props.tint),
-                    None,
-                )
+                (self.tree.create_image(style, &props.src, props.fit), None)
             }
-            None => (
-                self.tree
-                    .create_image(style, &props.src, props.fit, props.tint),
-                None,
-            ),
+            None => (self.tree.create_image(style, &props.src, props.fit), None),
         };
         let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
         MountedNode {
@@ -320,6 +315,9 @@ impl Runtime {
             self.tree.update_style(node, style);
         }
         self.buttons.insert(node, props.clone());
+        if let Some(role) = props.window_role {
+            self.window_roles.insert(node, role);
+        }
         let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
         let new_children =
             self.reconcile_children(old_children, std::slice::from_ref(child), pending, false);
@@ -513,6 +511,7 @@ impl Runtime {
             r.set(None);
         }
         self.buttons.remove(&node);
+        self.window_roles.remove(&node);
         self.inputs.remove(&node);
         if self.drag_input == Some(node) {
             self.drag_input = None;

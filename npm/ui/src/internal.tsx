@@ -3,13 +3,22 @@
 import { type Color, type FontStyleInput, type TextDecorationInput, toRgba } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
-import checkIcon from "./assets/icons/check.png";
-import closeIcon from "./assets/icons/close.png";
-import downIcon from "./assets/icons/down.png";
-import errorIcon from "./assets/icons/error.png";
-import infoIcon from "./assets/icons/info.png";
-import successIcon from "./assets/icons/success.png";
-import warningIcon from "./assets/icons/warning.png";
+import blackCheckIcon from "./assets/icons/black/check.png";
+import blackCloseIcon from "./assets/icons/black/close.png";
+import blackDownIcon from "./assets/icons/black/down.png";
+import blackMaximizeIcon from "./assets/icons/black/maximize.png";
+import blackMinimizeIcon from "./assets/icons/black/minimize.png";
+import blackRestoreIcon from "./assets/icons/black/restore.png";
+import whiteCheckIcon from "./assets/icons/white/check.png";
+import whiteCloseIcon from "./assets/icons/white/close.png";
+import whiteDownIcon from "./assets/icons/white/down.png";
+import whiteErrorIcon from "./assets/icons/white/error.png";
+import whiteInfoIcon from "./assets/icons/white/info.png";
+import whiteMaximizeIcon from "./assets/icons/white/maximize.png";
+import whiteMinimizeIcon from "./assets/icons/white/minimize.png";
+import whiteRestoreIcon from "./assets/icons/white/restore.png";
+import whiteSuccessIcon from "./assets/icons/white/success.png";
+import whiteWarningIcon from "./assets/icons/white/warning.png";
 import { antdTheme } from "./theme";
 
 export const transparent: Color = [0, 0, 0, 0];
@@ -28,30 +37,61 @@ export function resolveGap(gap: number | GapSize | undefined, fallback: number):
   return gap === "small" ? t.paddingXS : gap === "middle" ? t.padding : t.paddingLG;
 }
 
-export type IconName = "info" | "success" | "warning" | "error" | "check" | "down" | "close";
+export type IconName =
+  | "info"
+  | "success"
+  | "warning"
+  | "error"
+  | "check"
+  | "down"
+  | "close"
+  | "minimize"
+  | "maximize"
+  | "restore";
+
+export type IconTone = "theme" | "black" | "white";
 
 export interface IconProps {
   name: IconName;
   size: number;
-  color: Color;
+  tone?: IconTone;
 }
 
-const ICON_SRC: Record<IconName, string> = {
-  info: infoIcon,
-  success: successIcon,
-  warning: warningIcon,
-  error: errorIcon,
-  check: checkIcon,
-  down: downIcon,
-  close: closeIcon,
+// Status glyphs only ship in white because they always sit on a semantic-colored circle.
+const BLACK_ICON_SRC: Partial<Record<IconName, string>> = {
+  check: blackCheckIcon,
+  down: blackDownIcon,
+  close: blackCloseIcon,
+  minimize: blackMinimizeIcon,
+  maximize: blackMaximizeIcon,
+  restore: blackRestoreIcon,
 };
 
-// Icons are monochrome PNG masks tinted at render time so their geometry stays consistent
-// across platforms instead of depending on fallback symbol fonts.
+const WHITE_ICON_SRC: Record<IconName, string> = {
+  info: whiteInfoIcon,
+  success: whiteSuccessIcon,
+  warning: whiteWarningIcon,
+  error: whiteErrorIcon,
+  check: whiteCheckIcon,
+  down: whiteDownIcon,
+  close: whiteCloseIcon,
+  minimize: whiteMinimizeIcon,
+  maximize: whiteMaximizeIcon,
+  restore: whiteRestoreIcon,
+};
+
+// Icons ship as black and white PNG sets so glyph geometry stays consistent across platforms
+// without runtime tinting; the theme picks the matching color.
 export function Icon(props: IconProps): SolidElement {
-  const size = () => props.size;
-  const src = () => ICON_SRC[props.name];
-  return <image src={src()} width={size()} height={size()} fit="contain" tint={props.color} />;
+  const tone = () => {
+    if (props.tone && props.tone !== "theme") return props.tone;
+    return antdTheme().mode === "dark" ? "white" : "black";
+  };
+  const src = () => {
+    if (tone() === "black") return BLACK_ICON_SRC[props.name] ?? WHITE_ICON_SRC[props.name];
+    return WHITE_ICON_SRC[props.name];
+  };
+  return <image src={src()} width={props.size} height={props.size} fit="contain" />;
 }
 
 export interface LabelProps {

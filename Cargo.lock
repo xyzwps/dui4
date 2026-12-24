@@ -866,6 +866,7 @@ dependencies = [
  "dui4-layout",
  "dui4-text",
  "unicode-segmentation",
+ "windows-sys 0.52.0",
  "winit",
 ]
 

@@ -6,7 +6,7 @@ import { type Command, type Outgoing, PROTOCOL_VERSION } from "./protocol";
 
 export interface Dui4Host {
   protocolVersion(): number;
-  createWindow(title: string, width: number, height: number): number;
+  createWindow(title: string, width: number, height: number, decorations: boolean): number;
   sendCommand(bytes: Uint8Array): void;
   pollEvent(): Uint8Array | undefined;
   listFonts(): string;
@@ -47,8 +47,8 @@ export function setNativeListener(fn: Listener | null): void {
   listener = fn;
 }
 
-export function createNativeWindow(title: string, width: number, height: number): number {
-  return requireHost().createWindow(title, width, height);
+export function createNativeWindow(title: string, width: number, height: number, decorations: boolean): number {
+  return requireHost().createWindow(title, width, height, decorations);
 }
 
 export function sendCommand(cmd: Command): void {

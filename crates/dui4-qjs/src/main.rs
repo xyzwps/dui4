@@ -23,7 +23,7 @@ use dui4_bridge::{
     decode_command, encode_outgoing, Bridge, Command, CreateWindow, Event, EventBatch, Outgoing,
     PROTOCOL_VERSION,
 };
-use dui4_widgets::{HostHooks, Runtime};
+use dui4_widgets::{HostHooks, Runtime, WindowOptions};
 use rquickjs::{Context, Ctx, Function, Object, Runtime as JsRuntime, TypedArray};
 
 const WINDOW_ID: u32 = 0;
@@ -108,6 +108,10 @@ impl HostHooks for RuntimeHooks {
         self.bridge.theme_changed(dark);
     }
 
+    fn window_state_changed(&mut self, maximized: bool) {
+        self.bridge.window_state_changed(maximized);
+    }
+
     fn user_event(&mut self, runtime: &mut Runtime) {
         while let Ok(cmd) = self.cmd_rx.try_recv() {
             for msg in self.bridge.handle_command(runtime, cmd) {
@@ -139,8 +143,13 @@ fn ui_thread(
         bridge: bridge.clone(),
         cmd_rx,
     };
-    if let Err(err) = dui4_widgets::run(&opts.title, opts.width, opts.height, runtime, Box::new(hooks))
-    {
+    let options = WindowOptions {
+        title: opts.title,
+        width: opts.width,
+        height: opts.height,
+        decorations: opts.decorations,
+    };
+    if let Err(err) = dui4_widgets::run(options, runtime, Box::new(hooks)) {
         eprintln!("[dui4-qjs] UI thread exited: {err}");
     }
     push_outgoing(Outgoing::EventBatch(EventBatch {
@@ -219,14 +228,18 @@ fn install_host<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
 
     host.set(
         "createWindow",
-        Function::new(ctx.clone(), |title: String, width: f64, height: f64| -> u32 {
-            let opts = CreateWindow {
-                title,
-                width: width as f32,
-                height: height as f32,
-            };
-            spawn_window(opts).unwrap_or(WINDOW_NONE)
-        })?,
+        Function::new(
+            ctx.clone(),
+            |title: String, width: f64, height: f64, decorations: bool| -> u32 {
+                let opts = CreateWindow {
+                    title,
+                    width: width as f32,
+                    height: height as f32,
+                    decorations,
+                };
+                spawn_window(opts).unwrap_or(WINDOW_NONE)
+            },
+        )?,
     )?;
 
     host.set(

@@ -8,7 +8,7 @@ use dui4_core::{ImageCache, NodeId, TextKey, TextPainter, Tree};
 use dui4_gfx::{PaintOp, Rect, Renderer};
 use dui4_text::{FontStyle, TextDecoration, TextStyle};
 
-use crate::element::{ButtonProps, Callback, Element, InputProps, NodeRef, Placement};
+use crate::element::{ButtonProps, Callback, Element, InputProps, NodeRef, Placement, WindowRole};
 use crate::focus::FocusManager;
 use crate::input::{InputDraw, InputState};
 use crate::reconcile::{MountedNode, Tag};
@@ -48,6 +48,22 @@ pub struct Modifiers {
     pub ctrl: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowAction {
+    Minimize,
+    ToggleMaximize,
+    Close,
+    /// Start a native window drag; only used as a fallback on platforms without native hit testing.
+    Drag,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WindowHitRegion {
+    pub role: WindowRole,
+    /// Client-area rectangle in physical pixels: [x, y, w, h].
+    pub rect: [f32; 4],
+}
+
 #[derive(Clone)]
 pub(crate) struct OverlayMeta {
     pub anchor: Option<NodeRef>,
@@ -84,6 +100,9 @@ pub struct Runtime {
     pub(crate) devtools_panel: Option<[f32; 4]>,
     pub(crate) stats: FrameStats,
     pub(crate) window_title: String,
+    pub(crate) window_roles: HashMap<NodeId, WindowRole>,
+    window_hit_regions: Vec<WindowHitRegion>,
+    pending_window_actions: Vec<WindowAction>,
 }
 
 impl Runtime {
@@ -117,6 +136,9 @@ impl Runtime {
             devtools_panel: None,
             stats: FrameStats::default(),
             window_title: "dui4".to_string(),
+            window_roles: HashMap::new(),
+            window_hit_regions: Vec::new(),
+            pending_window_actions: Vec::new(),
         }
     }
 
@@ -294,6 +316,29 @@ impl Runtime {
             self.tree.translate_subtree(node, pos[0], pos[1]);
         }
         self.update_input_layout();
+        let mut regions = Vec::new();
+        if let Some(m) = &self.mounted {
+            collect_window_regions(m, &self.tree, &self.window_roles, &mut regions);
+        }
+        for m in &self.overlays {
+            collect_window_regions(m, &self.tree, &self.window_roles, &mut regions);
+        }
+        self.window_hit_regions = regions;
+    }
+
+    /// Queue a native window action (minimize/maximize/restore/close/drag) for the host to apply.
+    pub fn window_action(&mut self, action: WindowAction) {
+        self.pending_window_actions.push(action);
+    }
+
+    pub fn take_window_actions(&mut self) -> Vec<WindowAction> {
+        std::mem::take(&mut self.pending_window_actions)
+    }
+
+    /// Current window-role hit regions in physical pixels, ordered parent-before-child.
+    pub fn window_hit_regions(&mut self) -> &[WindowHitRegion] {
+        self.sync();
+        &self.window_hit_regions
     }
 
     /// After layout, adjust input horizontal scrolling and refresh the IME caret rectangle.
@@ -522,6 +567,19 @@ impl Runtime {
         }
     }
 
+    /// Pointer left the client area (e.g. moved into a native caption region); clear hover state.
+    pub fn pointer_leave(&mut self) {
+        self.cursor = [-1.0, -1.0];
+        self.sync();
+        let mut changed = self.hovered.take().is_some();
+        if self.drag_input.take().is_some() {
+            changed = true;
+        }
+        if changed {
+            self.mark_dirty();
+        }
+    }
+
     pub fn pointer_down(&mut self, pos: [f32; 2]) {
         self.cursor = pos;
         self.sync();
@@ -560,6 +618,14 @@ impl Runtime {
             return;
         }
         self.drag_input = None;
+        if path
+            .iter()
+            .rev()
+            .any(|n| self.window_roles.get(n) == Some(&WindowRole::Drag))
+        {
+            self.pending_window_actions.push(WindowAction::Drag);
+            return;
+        }
         let mut changed = self.pressed.take().is_some();
         if self.overlays.is_empty() {
             changed |= self.focus.blur();
@@ -1191,6 +1257,26 @@ struct DevPanel {
     nodes: Vec<DevLine>,
     divider_y: f32,
     nodes_y: f32,
+}
+
+fn collect_window_regions(
+    m: &MountedNode,
+    tree: &Tree,
+    roles: &HashMap<NodeId, WindowRole>,
+    out: &mut Vec<WindowHitRegion>,
+) {
+    if let Some(&role) = roles.get(&m.node) {
+        let l = tree.node(m.node).layout;
+        if l.w > 0.0 && l.h > 0.0 {
+            out.push(WindowHitRegion {
+                role,
+                rect: [l.x, l.y, l.w, l.h],
+            });
+        }
+    }
+    for c in &m.children {
+        collect_window_regions(c, tree, roles, out);
+    }
 }
 
 fn count_mounted(m: &MountedNode) -> usize {

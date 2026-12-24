@@ -26,7 +26,6 @@ export function Checkbox(props: CheckboxProps): SolidElement {
     if (checked()) return props.disabled ? theme.border : theme.primary;
     return theme.border;
   };
-  const checkColor = () => (props.disabled ? t().textDisabled : t().white);
 
   const handlePress = () => {
     if (props.disabled) return;
@@ -57,7 +56,7 @@ export function Checkbox(props: CheckboxProps): SolidElement {
           align="center"
         >
           <Show when={checked()}>
-            <Icon name="check" size={12} color={checkColor()} />
+            <Icon name="check" size={12} tone={props.disabled ? "theme" : "white"} />
           </Show>
         </view>
         <Show when={props.children !== undefined && props.children !== null}>

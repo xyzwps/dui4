@@ -42,6 +42,7 @@ export type {
   TextOptions,
   ViewOptions,
   VNode,
+  WindowRoleInput,
 } from "./vdom";
 export {
   Button,
@@ -53,3 +54,10 @@ export {
   Text,
   View,
 } from "./vdom";
+export {
+  closeWindow,
+  isWindowMaximized,
+  minimizeWindow,
+  onWindowStateChange,
+  toggleMaximizeWindow,
+} from "./window";

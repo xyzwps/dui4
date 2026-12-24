@@ -51,6 +51,7 @@ export {
   setTheme,
   theme,
 } from "./theme";
+export { closeWindow, minimizeWindow, toggleMaximizeWindow, windowMaximized } from "./window";
 
 const effectOptions = { transparent: true, sync: true } as const;
 const syncMemoOptions = { sync: true } as const;

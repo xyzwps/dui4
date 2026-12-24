@@ -16,6 +16,7 @@ export interface MountOptions {
   title: string;
   width: number;
   height: number;
+  decorations?: boolean;
   theme?: ThemeInput;
   onClose?: () => void;
 }
@@ -66,6 +67,7 @@ export function mount(component: Component, options: MountOptions): App {
     title: options.title,
     width: options.width,
     height: options.height,
+    decorations: options.decorations,
     theme: options.theme,
     onClose: () => {
       stopTheme?.();

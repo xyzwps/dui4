@@ -10,12 +10,39 @@ use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 use winit::window::{Theme, Window, WindowId};
 
 use crate::element::Element;
-use crate::runtime::{Key, Modifiers, Runtime};
+use crate::runtime::{Key, Modifiers, Runtime, WindowAction};
+
+/// Options for the native window created by the host.
+#[derive(Clone, Debug)]
+pub struct WindowOptions {
+    pub title: String,
+    pub width: f32,
+    pub height: f32,
+    pub decorations: bool,
+}
+
+impl WindowOptions {
+    pub fn new(title: impl Into<String>, width: f32, height: f32) -> Self {
+        Self {
+            title: title.into(),
+            width,
+            height,
+            decorations: true,
+        }
+    }
+
+    pub fn decorations(mut self, decorations: bool) -> Self {
+        self.decorations = decorations;
+        self
+    }
+}
 
 pub(crate) enum HostSignal {
     Wake,
     Exit,
     A11y(A11yEvent),
+    /// Pointer moved over a native non-client region (Windows caption buttons); coordinates are client-area pixels.
+    WindowHover { x: f32, y: f32, inside: bool },
 }
 
 impl From<A11yEvent> for HostSignal {
@@ -33,12 +60,15 @@ pub trait HostHooks {
     fn window_created(&mut self) {}
     /// Called when the OS light/dark appearance is first read or changes.
     fn theme_changed(&mut self, _dark: bool) {}
+    /// Called when the window's maximized state is first read or changes.
+    fn window_state_changed(&mut self, _maximized: bool) {}
 }
 
 /// winit host: feeds window events to the Runtime and renders a frame on Redraw.
 struct Runner {
     title: String,
     size: (f32, f32),
+    decorations: bool,
     window: Option<Arc<Window>>,
     renderer: Option<Renderer>,
     runtime: Option<Runtime>,
@@ -49,6 +79,7 @@ struct Runner {
     proxy: EventLoopProxy<HostSignal>,
     a11y: Option<Adapter>,
     system_dark: Option<bool>,
+    maximized: Option<bool>,
 }
 
 impl Runner {
@@ -67,6 +98,44 @@ impl Runner {
         let Some(runtime) = &mut self.runtime else {
             return;
         };
+        let actions = runtime.take_window_actions();
+        for action in actions {
+            match action {
+                WindowAction::Minimize => {
+                    if let Some(w) = &self.window {
+                        w.set_minimized(true);
+                    }
+                }
+                WindowAction::ToggleMaximize => {
+                    if let Some(w) = &self.window {
+                        w.set_maximized(!w.is_maximized());
+                    }
+                }
+                WindowAction::Close => {
+                    let _ = self.proxy.send_event(HostSignal::Exit);
+                }
+                WindowAction::Drag => {
+                    if let Some(w) = &self.window {
+                        let _ = w.drag_window();
+                    }
+                }
+            }
+        }
+        #[cfg(windows)]
+        if self.window.is_some() {
+            let scale = runtime.scale_factor();
+            let regions = runtime.window_hit_regions();
+            crate::platform_windows::set_hit_regions(regions, scale);
+        }
+        if let Some(w) = &self.window {
+            let maximized = w.is_maximized();
+            if self.maximized != Some(maximized) {
+                self.maximized = Some(maximized);
+                if let Some(h) = &mut self.hooks {
+                    h.window_state_changed(maximized);
+                }
+            }
+        }
         if let Some(h) = &mut self.hooks {
             h.after_event(runtime);
         }
@@ -100,8 +169,13 @@ impl ApplicationHandler<HostSignal> for Runner {
         let attrs = Window::default_attributes()
             .with_title(self.title.clone())
             .with_inner_size(LogicalSize::new(self.size.0, self.size.1))
+            .with_decorations(self.decorations)
             .with_visible(false);
         let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
+        #[cfg(windows)]
+        if !self.decorations {
+            crate::platform_windows::install(&window, self.proxy.clone());
+        }
         let adapter = Adapter::with_event_loop_proxy(event_loop, &window, self.proxy.clone());
         window.set_visible(true);
         window.set_ime_allowed(true);
@@ -133,6 +207,15 @@ impl ApplicationHandler<HostSignal> for Runner {
                 return;
             }
             HostSignal::Wake => {}
+            HostSignal::WindowHover { x, y, inside } => {
+                if let Some(runtime) = &mut self.runtime {
+                    if inside {
+                        runtime.pointer_move([x, y]);
+                    } else {
+                        runtime.pointer_leave();
+                    }
+                }
+            }
             HostSignal::A11y(ae) => match ae.window_event {
                 A11yWindowEvent::InitialTreeRequested => {
                     send_tree = true;
@@ -176,6 +259,12 @@ impl ApplicationHandler<HostSignal> for Runner {
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 runtime.set_scale(scale_factor as f32);
+                #[cfg(windows)]
+                if self.window.is_some() {
+                    let scale = runtime.scale_factor();
+                    let regions = runtime.window_hit_regions();
+                    crate::platform_windows::set_hit_regions(regions, scale);
+                }
             }
             WindowEvent::Resized(size) => {
                 if let Some(r) = &mut self.renderer {
@@ -278,12 +367,16 @@ impl HostHooks for NoopHooks {
 
 /// Start a host event loop and run the given Runtime; returns after the window closes or an exit signal arrives.
 pub fn run(
-    title: &str,
-    width: f32,
-    height: f32,
+    options: WindowOptions,
     runtime: Runtime,
     mut hooks: Box<dyn HostHooks>,
 ) -> Result<(), String> {
+    let WindowOptions {
+        title,
+        width,
+        height,
+        decorations,
+    } = options;
     let event_loop = {
         let mut builder = EventLoop::<HostSignal>::with_user_event();
         // Windows / Linux allow creating the event loop on a non-main thread; Bun's JS owns the main thread, so the UI thread runs separately.
@@ -307,10 +400,11 @@ pub fn run(
         }),
     );
     let mut runtime = runtime;
-    runtime.window_title = title.to_string();
+    runtime.window_title = title.clone();
     let mut runner = Runner {
-        title: title.to_string(),
+        title,
         size: (width, height),
+        decorations,
         window: None,
         renderer: None,
         runtime: Some(runtime),
@@ -321,6 +415,7 @@ pub fn run(
         proxy,
         a11y: None,
         system_dark: None,
+        maximized: None,
     };
     event_loop.run_app(&mut runner).map_err(|e| e.to_string())
 }
@@ -328,5 +423,10 @@ pub fn run(
 /// Launch a single-window dui4 app; the build closure describes the whole component tree.
 pub fn launch(title: &str, width: f32, height: f32, build: impl Fn() -> Element + 'static) {
     let runtime = Runtime::new(build);
-    run(title, width, height, runtime, Box::new(NoopHooks)).expect("run app");
+    run(
+        WindowOptions::new(title, width, height),
+        runtime,
+        Box::new(NoopHooks),
+    )
+    .expect("run app");
 }

@@ -182,6 +182,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeDim(w, s.height);
       w.f32(s.radius);
       w.opt(s.border, (b) => encodeBorder(w, b));
+      w.opt(s.window_role, (r) => w.varint(r));
       break;
     }
     case "text": {
@@ -218,6 +219,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.radius);
       encodeDim(w, s.height);
       w.f32(s.grow);
+      w.opt(s.window_role, (r) => w.varint(r));
       break;
     }
     case "input": {
@@ -286,7 +288,6 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeDim(w, s.width);
       encodeDim(w, s.height);
       w.varint(s.fit);
-      w.opt(s.tint, (c) => encodeRgba(w, c));
       break;
     }
   }
@@ -328,6 +329,7 @@ export function encodeCommand(cmd: Command): Uint8Array {
       w.str(cmd.title);
       w.f32(cmd.width);
       w.f32(cmd.height);
+      w.bool(cmd.decorations);
       break;
     case "patch":
       w.varint(1);
@@ -352,6 +354,10 @@ export function encodeCommand(cmd: Command): Uint8Array {
       w.varint(5);
       w.varint(cmd.node);
       break;
+    case "windowAction":
+      w.varint(6);
+      w.varint(cmd.action);
+      break;
   }
   return w.finish();
 }
@@ -373,6 +379,7 @@ function decodeEvent(r: Reader): Event {
     const y = r.f32();
     return { type: "scroll", id, x, y };
   }
+  if (variant === 4) return { type: "windowState", maximized: r.bool() };
   throw new Error(`未知 Event 变体：${variant}`);
 }
 

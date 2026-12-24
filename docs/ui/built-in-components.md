@@ -65,7 +65,7 @@ Props: `open`, `anchor`, `placement` (`"below"` / `"above"`, default `"below"`),
 
 Image node. `src` is a PNG or JPEG file path, or an inline PNG data URI (`data:image/png;base64,...`). Relative file paths resolve against the app's asset directory: the directory containing the JS bundle in development, or the executable's directory in a packed app. Core form `Image({ src, ... })`, Solid form `<image src="..." />`.
 
-Props: `src` (required), `width`, `height` (default `"auto"`), `fit` (`"contain"` / `"cover"` / `"fill"`, default `"contain"`), `tint` (optional color multiplied into every channel at decode time, intended for tinting white alpha masks).
+Props: `src` (required), `width`, `height` (default `"auto"`), `fit` (`"contain"` / `"cover"` / `"fill"`, default `"contain"`).
 
 When bundling with Bun, image imports such as `import icon from "./icon.png"` are emitted as raw files next to the JS bundle and evaluate to relative paths; components such as `@dui4/ui` icons use this instead of embedding base64 in JS. The emitted asset files must be shipped with the app: `just pack` copies non-JS files next to the bundle into the executable's directory.
 

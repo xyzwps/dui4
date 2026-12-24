@@ -7,14 +7,14 @@ use dui4_widgets::{
     button, image, input, overlay, scroll, text, view, ButtonProps, Callback, Element,
     FontStyle as WidgetFontStyle, ImageFit as WidgetImageFit, ImageProps, InputProps,
     OverlayProps, Placement, Runtime, ScrollProps, TextDecoration as WidgetTextDecoration,
-    ViewProps,
+    ViewProps, WindowAction as WidgetWindowAction, WindowRole as WidgetWindowRole,
 };
 
 use crate::protocol::{
     Axis, BorderSpec, ButtonSpec, Command, CrossAlign, Dim, Event, FontStyle as ProtoFontStyle,
     ImageFit as ProtoImageFit, ImageSpec, InputSpec, Insets, LayerSide, LayoutResult, MainAlign,
     NodeKind, Outgoing, OverlaySpec, Rgba, ScrollSpec, TextDecoration as ProtoTextDecoration,
-    ViewSpec,
+    ViewSpec, WindowAction as ProtoWindowAction, WindowRole as ProtoWindowRole,
 };
 use crate::tree::RemoteTree;
 
@@ -109,6 +109,9 @@ impl Bridge {
             }
             // Interaction callbacks are one-way notifications with no default behavior to intercept; leave this command variant untouched.
             Command::EventReply { .. } => {}
+            Command::WindowAction(action) => {
+                runtime.window_action(window_action(action));
+            }
             // Window creation goes through the host's start entry point (needs a thread and event loop), not the command stream.
             Command::CreateWindow(_) => {}
         }
@@ -121,6 +124,14 @@ impl Bridge {
             .events
             .borrow_mut()
             .push(Event::ThemeChanged { dark });
+    }
+
+    /// Queue a window maximized-state change for the JS side.
+    pub fn window_state_changed(&self, maximized: bool) {
+        self.inner
+            .events
+            .borrow_mut()
+            .push(Event::WindowStateChanged { maximized });
     }
 
     fn emit_unit(&self, id: u32) {
@@ -296,6 +307,24 @@ fn view_props(s: &ViewSpec) -> ViewProps {
         height: length(s.height),
         radius: s.radius,
         border: border(s.border),
+        window_role: s.window_role.map(window_role),
+    }
+}
+
+fn window_role(role: ProtoWindowRole) -> WidgetWindowRole {
+    match role {
+        ProtoWindowRole::Drag => WidgetWindowRole::Drag,
+        ProtoWindowRole::Minimize => WidgetWindowRole::Minimize,
+        ProtoWindowRole::Maximize => WidgetWindowRole::Maximize,
+        ProtoWindowRole::Close => WidgetWindowRole::Close,
+    }
+}
+
+fn window_action(action: ProtoWindowAction) -> WidgetWindowAction {
+    match action {
+        ProtoWindowAction::Minimize => WidgetWindowAction::Minimize,
+        ProtoWindowAction::ToggleMaximize => WidgetWindowAction::ToggleMaximize,
+        ProtoWindowAction::Close => WidgetWindowAction::Close,
     }
 }
 
@@ -325,6 +354,9 @@ fn button_props(s: &ButtonSpec, bridge: &Bridge) -> ButtonProps {
     }
     if let Some(c) = s.active_border {
         props = props.active_border(rgba_f32(c));
+    }
+    if let Some(role) = s.window_role {
+        props = props.window_role(window_role(role));
     }
     props.on_press = s.on_press.map(|id| bridge.unit_cb(id));
     props
@@ -408,7 +440,6 @@ fn image_props(s: &ImageSpec) -> ImageProps {
             ProtoImageFit::Cover => WidgetImageFit::Cover,
             ProtoImageFit::Fill => WidgetImageFit::Fill,
         })
-        .tint(s.tint.map(rgba_f32))
 }
 
 fn widget_font_style(s: ProtoFontStyle) -> WidgetFontStyle {

@@ -17,6 +17,7 @@ import type {
   TextDecoration,
   TextSpec,
   ViewSpec,
+  WindowRole,
 } from "./protocol";
 import {
   ALIGN,
@@ -40,6 +41,8 @@ import {
   toFontFamily,
   toInsets,
   toRgba,
+  WINDOW_ROLE,
+  type WindowRoleInput,
 } from "./spec";
 import { getTheme } from "./theme";
 
@@ -54,6 +57,7 @@ export type {
   InsetsInput,
   JustifyInput,
   TextDecorationInput,
+  WindowRoleInput,
 };
 
 export interface NodeRef {
@@ -101,6 +105,7 @@ export interface ViewOptions extends BaseOptions {
   height?: DimInput;
   radius?: number;
   border?: BorderInput;
+  windowRole?: WindowRoleInput;
 }
 
 export interface TextOptions extends BaseOptions {
@@ -120,7 +125,6 @@ export interface ImageOptions extends BaseOptions {
   width?: DimInput;
   height?: DimInput;
   fit?: ImageFitInput;
-  tint?: Color;
 }
 
 export interface ButtonOptions extends BaseOptions {
@@ -140,6 +144,7 @@ export interface ButtonOptions extends BaseOptions {
   radius?: number;
   height?: DimInput;
   grow?: number;
+  windowRole?: WindowRoleInput;
 }
 
 export interface InputOptions extends BaseOptions {
@@ -212,6 +217,7 @@ interface ButtonPropsN {
   height: Dim;
   grow: number;
   onPress: (() => void) | null;
+  windowRole: WindowRole | null;
 }
 
 interface InputPropsN {
@@ -310,6 +316,7 @@ export function View(props: ViewOptions = {}, children?: Child | Child[]): VNode
     height: toDim(props.height),
     radius: props.radius ?? 0,
     border: toBorder(props.border),
+    window_role: props.windowRole ? WINDOW_ROLE[props.windowRole] : null,
   };
   return makeNode("view", props.key ?? null, props.ref ?? null, spec, normalizeChildren(children));
 }
@@ -337,7 +344,6 @@ export function Image(props: ImageOptions): VNode {
     width: toDim(props.width),
     height: toDim(props.height),
     fit: FIT[props.fit ?? "contain"],
-    tint: props.tint ? toRgba(props.tint) : null,
   };
   return makeNode("image", props.key ?? null, props.ref ?? null, spec, []);
 }
@@ -370,6 +376,7 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
     height: toDim(props.height),
     grow: props.grow ?? 0,
     onPress: props.onPress ?? null,
+    windowRole: props.windowRole ? WINDOW_ROLE[props.windowRole] : null,
   };
   const child = isVNode(label)
     ? label
@@ -480,6 +487,7 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         radius: p.radius,
         height: p.height,
         grow: p.grow,
+        window_role: p.windowRole,
       };
       return { type: "button", spec };
     }

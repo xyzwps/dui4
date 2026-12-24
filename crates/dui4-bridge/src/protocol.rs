@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 9;
+pub const PROTOCOL_VERSION: u32 = 11;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -15,6 +15,7 @@ pub enum Command {
     Blur { node: u32 },
     EventReply { callback: u32, handled: bool },
     QueryLayout { node: u32 },
+    WindowAction(WindowAction),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -22,6 +23,23 @@ pub struct CreateWindow {
     pub title: String,
     pub width: f32,
     pub height: f32,
+    pub decorations: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowAction {
+    Minimize,
+    ToggleMaximize,
+    Close,
+}
+
+/// Regions tagged in the app UI for native window hit testing (drag, caption buttons).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowRole {
+    Drag,
+    Minimize,
+    Maximize,
+    Close,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -76,6 +94,8 @@ pub enum Event {
     /// A scroll node's offset changed; `id` is the `on_scroll` callback registration id.
     /// `x` and `y` are in logical pixels.
     Scroll { id: u32, x: f32, y: f32 },
+    /// The window's maximized state changed (double click, snap, Win+Up, caption button, ...).
+    WindowStateChanged { maximized: bool },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -220,6 +240,7 @@ pub struct ViewSpec {
     pub height: Dim,
     pub radius: f32,
     pub border: Option<BorderSpec>,
+    pub window_role: Option<WindowRole>,
 }
 
 impl Default for ViewSpec {
@@ -237,6 +258,7 @@ impl Default for ViewSpec {
             height: Dim::Auto,
             radius: 0.0,
             border: None,
+            window_role: None,
         }
     }
 }
@@ -290,6 +312,7 @@ pub struct ButtonSpec {
     pub radius: f32,
     pub height: Dim,
     pub grow: f32,
+    pub window_role: Option<WindowRole>,
 }
 
 impl Default for ButtonSpec {
@@ -311,6 +334,7 @@ impl Default for ButtonSpec {
             radius: 0.0,
             height: Dim::Auto,
             grow: 0.0,
+            window_role: None,
         }
     }
 }
@@ -442,7 +466,6 @@ pub struct ImageSpec {
     pub width: Dim,
     pub height: Dim,
     pub fit: ImageFit,
-    pub tint: Option<Rgba>,
 }
 
 impl Default for ImageSpec {
@@ -452,7 +475,6 @@ impl Default for ImageSpec {
             width: Dim::Auto,
             height: Dim::Auto,
             fit: ImageFit::Contain,
-            tint: None,
         }
     }
 }

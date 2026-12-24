@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/dui4-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 11;
 
 export interface Insets {
   top: number;
@@ -31,6 +31,9 @@ export type TextDecoration = 0 | 1 | 2 | 3;
 
 export type Dim = { t: 0 } | { t: 1; v: number } | { t: 2; v: number };
 
+export type WindowRole = 0 | 1 | 2 | 3;
+export type WindowAction = 0 | 1 | 2;
+
 export interface ViewSpec {
   direction: Axis;
   justify: MainAlign;
@@ -44,6 +47,7 @@ export interface ViewSpec {
   height: Dim;
   radius: number;
   border: BorderSpec | null;
+  window_role: WindowRole | null;
 }
 
 export interface TextSpec {
@@ -76,6 +80,7 @@ export interface ButtonSpec {
   radius: number;
   height: Dim;
   grow: number;
+  window_role: WindowRole | null;
 }
 
 export interface InputSpec {
@@ -136,7 +141,6 @@ export interface ImageSpec {
   width: Dim;
   height: Dim;
   fit: ImageFit;
-  tint: Rgba | null;
 }
 
 export type NodeKind =
@@ -155,18 +159,20 @@ export type TreeOp =
   | { type: "move"; id: number; parent: number | null; index: number };
 
 export type Command =
-  | { type: "createWindow"; title: string; width: number; height: number }
+  | { type: "createWindow"; title: string; width: number; height: number; decorations: boolean }
   | { type: "patch"; window: number; ops: TreeOp[] }
   | { type: "focus"; node: number }
   | { type: "blur"; node: number }
   | { type: "eventReply"; callback: number; handled: boolean }
-  | { type: "queryLayout"; node: number };
+  | { type: "queryLayout"; node: number }
+  | { type: "windowAction"; action: WindowAction };
 
 export type Event =
   | { type: "callback"; id: number; text: string | null }
   | { type: "closed" }
   | { type: "themeChanged"; dark: boolean }
-  | { type: "scroll"; id: number; x: number; y: number };
+  | { type: "scroll"; id: number; x: number; y: number }
+  | { type: "windowState"; maximized: boolean };
 
 export interface EventBatch {
   window: number;

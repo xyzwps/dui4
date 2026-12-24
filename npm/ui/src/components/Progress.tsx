@@ -67,7 +67,16 @@ export function Progress(props: ProgressProps): SolidElement {
             </text>
           }
         >
-          <Icon name={status() === "success" ? "success" : "error"} size={16} color={infoColor()} />
+          <view
+            width={16}
+            height={16}
+            radius={t().borderRadiusFull}
+            background={infoColor()}
+            justify="center"
+            align="center"
+          >
+            <Icon name={status() === "success" ? "success" : "error"} size={16} tone="white" />
+          </view>
         </Show>
       </Show>
     </view>

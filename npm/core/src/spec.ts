@@ -12,6 +12,7 @@ import type {
   MainAlign,
   Rgba,
   TextDecoration,
+  WindowRole,
 } from "./protocol";
 import type { Color } from "./theme";
 
@@ -30,6 +31,7 @@ export type AlignInput = "start" | "end" | "center" | "stretch";
 export type ImageFitInput = "contain" | "cover" | "fill";
 export type FontStyleInput = "normal" | "italic" | "oblique";
 export type TextDecorationInput = "none" | "underline" | "line-through" | "overline";
+export type WindowRoleInput = "drag" | "minimize" | "maximize" | "close";
 export interface BorderInput {
   width?: number;
   color: Color;
@@ -75,6 +77,13 @@ export const TEXT_DECORATION: Record<TextDecorationInput, TextDecoration> = {
   underline: 1,
   "line-through": 2,
   overline: 3,
+};
+
+export const WINDOW_ROLE: Record<WindowRoleInput, WindowRole> = {
+  drag: 0,
+  minimize: 1,
+  maximize: 2,
+  close: 3,
 };
 
 export function toRgba(c: Color): Rgba {
