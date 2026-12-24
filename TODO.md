@@ -12,12 +12,12 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [x] Image
 - [x] Fonts
 - [x] Components library
-- [ ] Theme follow system
+- [x] Theme follow system
 - [x] Radius
 - [x] Native executables
 - [ ] npm/ui has a lot of details to deal with
      - [x] weird icons
 - [x] sizePx is weird!!
-- [ ] Research router solution
+- [x] Research router solution
 - [ ] Animation
 - [ ] Background
