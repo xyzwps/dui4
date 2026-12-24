@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/dui4-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 
 export interface Insets {
   top: number;
@@ -19,6 +19,22 @@ export interface Rgba {
 export interface BorderSpec {
   width: number;
   color: Rgba;
+}
+
+/** Per-state color slots; `normal` is theme-resolved TS-side, null state slots mean "derive/fall back Rust-side". */
+export interface ColorStates {
+  normal: Rgba;
+  hover: Rgba | null;
+  active: Rgba | null;
+  focus: Rgba | null;
+}
+
+/** Per-state border slots; non-normal states override the border color only. */
+export interface BorderStates {
+  normal: BorderSpec | null;
+  hover: Rgba | null;
+  active: Rgba | null;
+  focus: Rgba | null;
 }
 
 export type Axis = 0 | 1 | 2 | 3;
@@ -64,7 +80,7 @@ export interface TextSpec {
 }
 
 export interface ButtonSpec {
-  background: Rgba;
+  background: ColorStates;
   color: Rgba;
   font_size: number;
   padding: Insets;
@@ -72,11 +88,9 @@ export interface ButtonSpec {
   width: Dim;
   justify: MainAlign;
   on_press: number | null;
-  hover_background: Rgba | null;
-  active_background: Rgba | null;
-  border: BorderSpec | null;
-  hover_border: Rgba | null;
-  active_border: Rgba | null;
+  on_hover: number | null;
+  on_focus: number | null;
+  border: BorderStates;
   radius: number;
   height: Dim;
   grow: number;
@@ -89,7 +103,7 @@ export interface InputSpec {
   font_size: number;
   color: Rgba;
   placeholder_color: Rgba;
-  background: Rgba;
+  background: ColorStates;
   caret_color: Rgba;
   selection_color: Rgba;
   padding: Insets;
@@ -100,9 +114,10 @@ export interface InputSpec {
   wrap: boolean;
   on_change: number | null;
   on_submit: number | null;
+  on_hover: number | null;
+  on_focus: number | null;
   radius: number;
-  border: BorderSpec | null;
-  focus_border: Rgba | null;
+  border: BorderStates;
   font_weight: number;
   font_family: string | null;
   font_style: FontStyle;

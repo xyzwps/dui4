@@ -34,7 +34,7 @@ test("dark 主题默认值与原硬编码一致", () => {
 
   const btn = Button({}, "ok");
   const bs = btn.props as { background: unknown; color: unknown; font_size: number; padding: unknown };
-  expect(bs.background).toEqual({ r: 0.25, g: 0.45, b: 0.9, a: 1 });
+  expect(bs.background).toEqual({ normal: { r: 0.25, g: 0.45, b: 0.9, a: 1 }, hover: null, active: null, focus: null });
   expect(bs.font_size).toBe(16);
   expect(bs.padding).toEqual({ top: 8, right: 16, bottom: 8, left: 16 });
   expect((btn.children[0]!.props as TextSpec).color).toEqual({ r: 245 / 255, g: 245 / 255, b: 250 / 255, a: 1 });
@@ -43,7 +43,12 @@ test("dark 主题默认值与原硬编码一致", () => {
   const input = Input({ value: "" });
   const ins = input.props as InputSpec;
   expect(ins.padding).toEqual({ top: 8, right: 10, bottom: 8, left: 10 });
-  expect(ins.background).toEqual({ r: 0.11, g: 0.115, b: 0.14, a: 1 });
+  expect(ins.background).toEqual({
+    normal: { r: 0.11, g: 0.115, b: 0.14, a: 1 },
+    hover: null,
+    active: null,
+    focus: null,
+  });
   expect(ins.placeholder_color).toEqual({ r: 120 / 255, g: 126 / 255, b: 142 / 255, a: 1 });
 
   const overlay = Overlay({ open: true });
@@ -59,9 +64,9 @@ test("切换 light 主题后未显式指定的属性跟着变", () => {
   const ts = Text("hi").props as TextSpec;
   expect(ts.color).toEqual({ r: 0.09, g: 0.1, b: 0.13, a: 1 });
   const bs = Button({}, "ok").props as { background: unknown };
-  expect(bs.background).toEqual({ r: 0.2, g: 0.42, b: 0.88, a: 1 });
+  expect(bs.background).toEqual({ normal: { r: 0.2, g: 0.42, b: 0.88, a: 1 }, hover: null, active: null, focus: null });
   const ins = Input({ value: "" }).props as InputSpec;
-  expect(ins.background).toEqual({ r: 1, g: 1, b: 1, a: 1 });
+  expect(ins.background).toEqual({ normal: { r: 1, g: 1, b: 1, a: 1 }, hover: null, active: null, focus: null });
   const os = Overlay({ open: true }).props as OverlaySpec;
   expect(os.background).toEqual({ r: 1, g: 1, b: 1, a: 0.98 });
 });
@@ -71,7 +76,7 @@ test("显式传入的属性不被主题覆盖", () => {
   const bs = Button({ background: [0.1, 0.2, 0.3, 1], color: [1, 0, 0, 1], padding: 6 }, "ok").props as ButtonSpec & {
     padding: unknown;
   };
-  expect(bs.background).toEqual({ r: 0.1, g: 0.2, b: 0.3, a: 1 });
+  expect(bs.background).toEqual({ normal: { r: 0.1, g: 0.2, b: 0.3, a: 1 }, hover: null, active: null, focus: null });
   expect(bs.color).toEqual({ r: 1, g: 0, b: 0, a: 1 });
   expect(bs.padding).toEqual({ top: 6, right: 6, bottom: 6, left: 6 });
 });
@@ -83,7 +88,12 @@ test("颜色支持 #rrggbb 和 #rgb", () => {
 
   const custom = createTheme({ colors: { primary: "#f00" } });
   setTheme(custom);
-  expect((Button({}, "x").props as { background: unknown }).background).toEqual({ r: 1, g: 0, b: 0, a: 1 });
+  expect((Button({}, "x").props as { background: unknown }).background).toEqual({
+    normal: { r: 1, g: 0, b: 0, a: 1 },
+    hover: null,
+    active: null,
+    focus: null,
+  });
 
   expect(() => toRgba("#ff00")).toThrow("不支持的颜色写法");
   expect(() => toRgba("#ggg")).toThrow("不支持的颜色写法");
@@ -157,7 +167,12 @@ test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {
   });
   setTheme(custom);
   expect(hits).toBe(1);
-  expect((Button({}, "x").props as { background: unknown }).background).toEqual({ r: 1, g: 0, b: 0, a: 1 });
+  expect((Button({}, "x").props as { background: unknown }).background).toEqual({
+    normal: { r: 1, g: 0, b: 0, a: 1 },
+    hover: null,
+    active: null,
+    focus: null,
+  });
   expect((Button({}, "x").props as { font_size: number }).font_size).toBe(20);
 
   setTheme(custom);

@@ -185,9 +185,7 @@ function Link(props: TypographyLinkProps): SolidElement {
   };
   return (
     <button
-      background={transparent}
-      hoverBackground={transparent}
-      activeBackground={transparent}
+      background={{ normal: transparent, hover: transparent, active: transparent }}
       color={color()}
       fontSize={props.fontSize ?? fontSizeFor(antdTheme(), props.size)}
       padding={0}

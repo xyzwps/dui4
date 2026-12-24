@@ -2,6 +2,22 @@
 
 There are 7 built-in components in total, matching the 7 node kinds in the protocol: `view`, `text`, `button`, `input`, `scroll`, `overlay`, and `image`. In TSX, built-in tags are always lowercase and custom components are uppercase; the functional style of `@dui4/core` still uses PascalCase names (`View`, `Text`, etc.). Both sides share the same props, and all higher-level components are assembled from them.
 
+## Props & Events Overview
+
+Every built-in also accepts `ref` and `children`. Event signatures: `onPress()`, `onChange(text)`, `onSubmit(text)`, `onScroll(x, y)`, `onDismiss()`.
+
+| Component | Role | Props | Events |
+|---|---|---|---|
+| `view` | Flex container | `direction`, `justify`, `align`, `gap`, `padding`, `margin`, `background`, `grow`, `width`, `height`, `radius`, `border`, `windowRole` | — |
+| `text` | Plain text node | `fontSize`, `fontWeight`, `fontFamily`, `fontStyle`, `letterSpacing`, `textDecoration`, `lineHeight`, `color`, `wrap` | — |
+| `button` | Clickable button | `background`, `hoverBackground`, `activeBackground`, `border`, `hoverBorder`, `activeBorder`, `radius`, `color`, `fontSize`, `justify`, `padding`, `margin`, `width`, `height`, `grow`, `windowRole` | `onPress` |
+| `input` | Text input | `value`, `placeholder`, `placeholderColor`, `color`, `background`, `caretColor`, `selectionColor`, `fontSize`, `fontWeight`, `fontFamily`, `fontStyle`, `letterSpacing`, `textDecoration`, `wrap`, `border`, `focusBorder`, `radius`, `padding`, `margin`, `width`, `height`, `grow` | `onChange`, `onSubmit` |
+| `scroll` | Vertical scroll container | `width`, `height`, `grow`, `padding`, `gap`, `background`, `radius`, `border` | `onScroll` |
+| `overlay` | Anchored popup layer | `open`, `anchor`, `placement`, `offset`, `background`, `padding`, `gap`, `width`, `radius`, `border` | `onDismiss` |
+| `image` | Image node | `src`, `width`, `height`, `fit` | — |
+
+`windowRole` (`"drag"` / `"minimize"` / `"maximize"` / `"close"`) is supported on `view` and `button` for custom title bars: it maps the node onto native window controls, e.g. a `view` with `windowRole="drag"` moves the window and a `button` with `windowRole="close"` shows the OS close-button hover highlight while closing on click.
+
 ## Common Props
 
 | Type | Forms |
@@ -25,7 +41,7 @@ Colors, font sizes, and spacing that are not explicitly passed come from the cur
 
 Flex container, can hold any child nodes; horizontal by default (`direction="row"`), pass `"column"` for vertical. Core form `View(...)`, Solid form `<view>...</view>`.
 
-Props: `direction`, `justify`, `align`, `gap`, `padding`, `margin`, `background`, `grow`, `width`, `height`, `radius`, `border`. Defaults: `gap = 0`, `background = null`, `width/height = "auto"`, `radius = 0`.
+Props: `direction`, `justify`, `align`, `gap`, `padding`, `margin`, `background`, `grow`, `width`, `height`, `radius`, `border`, `windowRole`. Defaults: `gap = 0`, `background = null`, `width/height = "auto"`, `radius = 0`.
 
 ### text
 
@@ -39,7 +55,7 @@ Only text children are allowed; dynamic fragments are merged into the single nod
 
 Single-line button that is clickable and focusable, triggered by `onPress` or keyboard activation. Both the second argument in core and the children in Solid accept text or child nodes; bare text automatically gets the button style. Solid form `<button>...</button>`.
 
-Props: `onPress`, `background`, `hoverBackground`, `activeBackground`, `color`, `fontSize`, `padding`, `margin`, `width`, `height`, `grow`, `justify`, `radius`, `border`, `hoverBorder`, `activeBorder`. `hoverBackground`/`activeBackground` override the fill while hovered or pressed; `hoverBorder`/`activeBorder` override the border color. Defaults come from the theme: `primary`, `primaryText`, `font.button`, `space.sm × space.lg`, with `justify = "center"`. Button content is clipped to the button bounds. Labels default to `wrap = false` (single line); wrap the label explicitly to allow multiple lines. For typography beyond `fontSize` and `color`, add a `<text>` child with its own font props.
+Props: `onPress`, `background`, `hoverBackground`, `activeBackground`, `color`, `fontSize`, `padding`, `margin`, `width`, `height`, `grow`, `justify`, `radius`, `border`, `hoverBorder`, `activeBorder`, `windowRole`. `hoverBackground`/`activeBackground` override the fill while hovered or pressed; `hoverBorder`/`activeBorder` override the border color. Defaults come from the theme: `primary`, `primaryText`, `font.button`, `space.sm × space.lg`, with `justify = "center"`. Button content is clipped to the button bounds. Labels default to `wrap = false` (single line); wrap the label explicitly to allow multiple lines. For typography beyond `fontSize` and `color`, add a `<text>` child with its own font props.
 
 ### input
 

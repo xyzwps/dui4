@@ -60,9 +60,7 @@ export function Tag(props: TagProps): SolidElement {
       </Label>
       <Show when={props.closable}>
         <button
-          background={transparent}
-          hoverBackground={t().bgTextHover}
-          activeBackground={t().bgTextActive}
+          background={{ normal: transparent, hover: t().bgTextHover, active: t().bgTextActive }}
           padding={0}
           margin={0}
           width={16}

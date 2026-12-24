@@ -2,12 +2,12 @@ use dui4_bridge::*;
 use dui4_widgets::Key;
 
 // Byte-for-byte identical to the golden vectors in npm/core/test/codec.test.ts (locks the wire format across languages)
-const PATCH_HEX: &str = "0b0100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f0000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
-const BATCH_HEX: &str = "0b000003000c010361626300040001";
-const LAYOUT_HEX: &str = "0b01070000c03f000000400000f24100000041";
-const THEME_BATCH_HEX: &str = "0b0000010201";
-const SCROLL_BATCH_HEX: &str = "0b000001030c0000000000004042";
-const ALL_NODES_HEX: &str = "0b010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f0100000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f0000c04001000000420000803f0103000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000000011501160000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f01cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f0118000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
+const PATCH_HEX: &str = "0c0100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f0000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
+const BATCH_HEX: &str = "0c000003000c010361626300040001";
+const LAYOUT_HEX: &str = "0c01070000c03f000000400000f24100000041";
+const THEME_BATCH_HEX: &str = "0c0000010201";
+const SCROLL_BATCH_HEX: &str = "0c000001030c0000000000004042";
+const ALL_NODES_HEX: &str = "0c010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f0100000b010a00020000803e6666e63e6666663f0000803f019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f00f6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114011900010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f000000c04001000000420000803f0103000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803f000001295c0f3e9a99193eec51383e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e000000410000204100000041000020410000000000000000000000000000000000010000184200000000000115011600011a0000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000001cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f0118000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
 
 fn text_node(s: &str) -> NodeKind {
     NodeKind::Text(TextSpec {
@@ -546,7 +546,107 @@ fn bridge_click_input_patch() {
 }
 
 #[test]
-fn bridge_move_and_remove_reflow() {    let bridge = Bridge::new();
+fn bridge_hover_focus_state_callbacks() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(1.0);
+    runtime.set_viewport([400.0, 300.0]);
+
+    let ops = vec![
+        TreeOp::Insert {
+            id: 1,
+            parent: None,
+            index: 0,
+            node: NodeKind::View(ViewSpec {
+                direction: Axis::Column,
+                ..Default::default()
+            }),
+        },
+        TreeOp::Insert {
+            id: 2,
+            parent: Some(1),
+            index: 0,
+            node: NodeKind::Button(ButtonSpec {
+                on_press: Some(40),
+                on_hover: Some(41),
+                on_focus: Some(42),
+                width: Dim::Px(120.0),
+                height: Dim::Px(40.0),
+                ..Default::default()
+            }),
+        },
+        TreeOp::Insert {
+            id: 3,
+            parent: Some(2),
+            index: 0,
+            node: text_node("go"),
+        },
+        TreeOp::Insert {
+            id: 4,
+            parent: Some(1),
+            index: 1,
+            node: NodeKind::Input(InputSpec {
+                on_hover: Some(43),
+                on_focus: Some(44),
+                width: Dim::Px(120.0),
+                ..Default::default()
+            }),
+        },
+    ];
+    bridge.handle_command(&mut runtime, Command::Patch(Patch { window: 0, ops }));
+
+    let rect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
+    let bpos = [rect.x + rect.w / 2.0, rect.y + rect.h / 2.0];
+
+    runtime.pointer_move(bpos);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback { id: 41, text: Some("1".into()) }]
+    );
+
+    runtime.pointer_down(bpos);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback { id: 42, text: Some("1".into()) }]
+    );
+    runtime.pointer_up(bpos);
+    assert_eq!(bridge.take_events(), vec![Event::Callback { id: 40, text: None }]);
+
+    let irect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 4 }));
+    let ipos = [irect.x + 20.0, irect.y + irect.h / 2.0];
+    runtime.pointer_move(ipos);
+    assert_eq!(
+        bridge.take_events(),
+        vec![
+            Event::Callback { id: 41, text: Some("0".into()) },
+            Event::Callback { id: 43, text: Some("1".into()) },
+        ]
+    );
+
+    runtime.pointer_down(ipos);
+    assert_eq!(
+        bridge.take_events(),
+        vec![
+            Event::Callback { id: 42, text: Some("0".into()) },
+            Event::Callback { id: 44, text: Some("1".into()) },
+        ]
+    );
+
+    runtime.pointer_move([395.0, 295.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback { id: 43, text: Some("0".into()) }]
+    );
+    runtime.pointer_down([395.0, 295.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Callback { id: 44, text: Some("0".into()) }]
+    );
+}
+
+#[test]
+fn bridge_move_and_remove_reflow() {
+    let bridge = Bridge::new();
     let mut runtime = bridge.runtime();
     runtime.set_scale(1.0);
     runtime.set_viewport([400.0, 200.0]);
@@ -748,16 +848,24 @@ fn protocol_golden_hex() {
                 index: 0,
                 node: NodeKind::Button(ButtonSpec {
                     on_press: Some(20),
+                    on_hover: Some(25),
+                    background: ColorStates {
+                        normal: Rgba::new(0.25, 0.45, 0.9, 1.0),
+                        hover: Some(Rgba::new(0.3, 0.5, 0.7, 1.0)),
+                        active: Some(Rgba::new(0.2, 0.3, 0.4, 1.0)),
+                        focus: None,
+                    },
                     justify: MainAlign::End,
                     width: Dim::Percent(0.5),
-                    hover_background: Some(Rgba::new(0.3, 0.5, 0.7, 1.0)),
-                    active_background: Some(Rgba::new(0.2, 0.3, 0.4, 1.0)),
-                    border: Some(BorderSpec {
-                        width: 1.0,
-                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
-                    }),
-                    hover_border: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
-                    active_border: Some(Rgba::new(0.3, 0.3, 0.3, 1.0)),
+                    border: BorderStates {
+                        normal: Some(BorderSpec {
+                            width: 1.0,
+                            color: Rgba::new(0.4, 0.4, 0.4, 1.0),
+                        }),
+                        hover: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
+                        active: Some(Rgba::new(0.3, 0.3, 0.3, 1.0)),
+                        focus: None,
+                    },
                     radius: 6.0,
                     height: Dim::Px(32.0),
                     grow: 1.0,
@@ -774,12 +882,23 @@ fn protocol_golden_hex() {
                     placeholder: "p".into(),
                     on_change: Some(21),
                     on_submit: Some(22),
+                    on_focus: Some(26),
+                    background: ColorStates {
+                        normal: Rgba::new(0.11, 0.115, 0.14, 1.0),
+                        hover: None,
+                        active: None,
+                        focus: Some(Rgba::new(0.14, 0.15, 0.18, 1.0)),
+                    },
                     radius: 6.0,
-                    border: Some(BorderSpec {
-                        width: 1.0,
-                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
-                    }),
-                    focus_border: Some(Rgba::new(0.1, 0.4, 1.0, 1.0)),
+                    border: BorderStates {
+                        normal: Some(BorderSpec {
+                            width: 1.0,
+                            color: Rgba::new(0.4, 0.4, 0.4, 1.0),
+                        }),
+                        hover: None,
+                        active: None,
+                        focus: Some(Rgba::new(0.1, 0.4, 1.0, 1.0)),
+                    },
                     font_weight: 500,
                     font_family: Some("monospace".into()),
                     font_style: FontStyle::Oblique,

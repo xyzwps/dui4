@@ -38,16 +38,7 @@ export function resolveGap(gap: number | GapSize | undefined, fallback: number):
 }
 
 export type IconName =
-  | "info"
-  | "success"
-  | "warning"
-  | "error"
-  | "check"
-  | "down"
-  | "close"
-  | "minimize"
-  | "maximize"
-  | "restore";
+  "info" | "success" | "warning" | "error" | "check" | "down" | "close" | "minimize" | "maximize" | "restore";
 
 export type IconTone = "theme" | "black" | "white";
 

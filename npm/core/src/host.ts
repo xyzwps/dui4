@@ -28,12 +28,7 @@ export class Host {
     this.options = options;
     setNativeListener((msg) => this.handleOutgoing(msg));
     try {
-      this.windowId = createNativeWindow(
-        options.title,
-        options.width,
-        options.height,
-        options.decorations ?? true,
-      );
+      this.windowId = createNativeWindow(options.title, options.width, options.height, options.decorations ?? true);
       if (this.windowId === 0xffffffff) throw new Error("创建窗口失败");
     } catch (err) {
       setNativeListener(null);

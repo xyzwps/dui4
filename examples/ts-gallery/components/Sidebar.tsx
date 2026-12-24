@@ -42,9 +42,11 @@ export function Sidebar(props: { dark: boolean; onToggleMode: () => void }) {
                       height={32}
                       justify="start"
                       padding={{ top: 0, right: 10, bottom: 0, left: 10 }}
-                      background={active() ? t().primaryBg : t().bgContainer}
-                      hoverBackground={active() ? t().primaryBgHover : t().fillTertiary}
-                      activeBackground={active() ? t().primaryBgHover : t().fillSecondary}
+                      background={{
+                        normal: active() ? t().primaryBg : t().bgContainer,
+                        hover: active() ? t().primaryBgHover : t().fillTertiary,
+                        active: active() ? t().primaryBgHover : t().fillSecondary,
+                      }}
                       radius={t().borderRadius}
                     >
                       <text

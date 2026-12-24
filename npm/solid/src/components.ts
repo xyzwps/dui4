@@ -10,6 +10,8 @@ import type {
   ImageFitInput,
   InsetsInput,
   JustifyInput,
+  StatefulBorderInput,
+  StatefulColorInput,
   TextDecorationInput,
   WindowRoleInput,
 } from "@dui4/core/spec";
@@ -62,18 +64,16 @@ export interface ImageProps extends BaseProps {
 
 export interface ButtonProps extends BaseProps {
   onPress?: () => void;
-  background?: Color;
+  onHover?: (hovered: boolean) => void;
+  onFocus?: (focused: boolean) => void;
+  background?: StatefulColorInput;
   color?: Color;
   fontSize?: number;
   padding?: InsetsInput | number;
   margin?: InsetsInput | number;
   width?: DimInput;
   justify?: JustifyInput;
-  hoverBackground?: Color;
-  activeBackground?: Color;
-  border?: BorderInput;
-  hoverBorder?: Color;
-  activeBorder?: Color;
+  border?: StatefulBorderInput;
   radius?: number;
   height?: DimInput;
   grow?: number;
@@ -86,7 +86,7 @@ export interface InputProps extends BaseProps {
   fontSize?: number;
   color?: Color;
   placeholderColor?: Color;
-  background?: Color;
+  background?: StatefulColorInput;
   caretColor?: Color;
   selectionColor?: Color;
   padding?: InsetsInput | number;
@@ -96,8 +96,7 @@ export interface InputProps extends BaseProps {
   grow?: number;
   wrap?: boolean;
   radius?: number;
-  border?: BorderInput;
-  focusBorder?: Color;
+  border?: StatefulBorderInput;
   fontWeight?: number;
   fontFamily?: string;
   fontStyle?: FontStyleInput;
@@ -105,6 +104,8 @@ export interface InputProps extends BaseProps {
   textDecoration?: TextDecorationInput;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
+  onHover?: (hovered: boolean) => void;
+  onFocus?: (focused: boolean) => void;
 }
 
 export interface ScrollProps extends BaseProps {

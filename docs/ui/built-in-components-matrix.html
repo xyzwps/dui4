@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Built-in Components — Props &amp; Events Matrix</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 32px; color: #1f1f1f; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 17px; margin-top: 36px; }
+  p.note { color: #666; font-size: 13px; }
+  table { border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #d9d9d9; padding: 5px 10px; text-align: center; }
+  thead th { background: #fafafa; }
+  th.row { text-align: left; font-weight: 600; white-space: nowrap; }
+  td.yes { background: #d9f2e0; }
+  td.no { background: #ececec; }
+  tr.group td { background: #f0f5ff; text-align: left; font-weight: 600; color: #1d39c4; }
+  code { font-family: Consolas, Menlo, monospace; }
+</style>
+</head>
+<body>
+
+<h1>Built-in Components — Props &amp; Events Matrix</h1>
+<p class="note">The 7 built-in components mirror the 7 protocol node kinds (protocol v12). Every built-in also accepts <code>ref</code> and <code>children</code>. Green = supported, gray = not supported. Details in <code>built-in-components.md</code>.</p>
+<p class="note">Since v12, <code>background</code> and <code>border</code> on <code>button</code> and <code>input</code> accept two forms: a plain value (<code>background="…"</code>) or a state map (<code>background={{normal, hover, active, focus}}</code>). Missing state slots fall back to theme-derived shades (<code>button</code>) or the plain value; <code>input</code> resolves <code>hover</code>/<code>focus</code> and ignores <code>active</code>. The old <code>hoverBackground</code> / <code>activeBackground</code> / <code>hoverBorder</code> / <code>activeBorder</code> / <code>focusBorder</code> props are removed.</p>
+
+<h2>Props</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="row">Prop</th>
+      <th><code>view</code></th>
+      <th><code>text</code></th>
+      <th><code>button</code></th>
+      <th><code>input</code></th>
+      <th><code>scroll</code></th>
+      <th><code>overlay</code></th>
+      <th><code>image</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="group"><td colspan="8">Layout &amp; box</td></tr>
+    <tr><th class="row">direction</th><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">justify</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">align</th><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">gap</th><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">padding</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">margin</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">background</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">grow</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">width</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td></tr>
+    <tr><th class="row">height</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="yes"></td></tr>
+    <tr><th class="row">radius</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">border</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">windowRole</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+
+    <tr class="group"><td colspan="8">Typography</td></tr>
+    <tr><th class="row">fontSize</th><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">fontWeight</th><td class="no"></td><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">fontFamily</th><td class="no"></td><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">fontStyle</th><td class="no"></td><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">letterSpacing</th><td class="no"></td><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">textDecoration</th><td class="no"></td><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">lineHeight</th><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">color</th><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">wrap</th><td class="no"></td><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+
+    <tr class="group"><td colspan="8">Per-component</td></tr>
+    <tr><th class="row">src</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td></tr>
+    <tr><th class="row">fit</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td></tr>
+    <tr><th class="row">value</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">placeholder</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">placeholderColor</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">caretColor</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">selectionColor</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">open</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">anchor</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">placement</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">offset</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td></tr>
+  </tbody>
+</table>
+
+<h2>Events</h2>
+<table>
+  <thead>
+    <tr>
+      <th class="row">Event</th>
+      <th><code>view</code></th>
+      <th><code>text</code></th>
+      <th><code>button</code></th>
+      <th><code>input</code></th>
+      <th><code>scroll</code></th>
+      <th><code>overlay</code></th>
+      <th><code>image</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th class="row">onPress()</th><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">onHover(hovered)</th><td class="no"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">onFocus(focused)</th><td class="no"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">onChange(text)</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">onSubmit(text)</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">onScroll(x, y)</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td></tr>
+    <tr><th class="row">onDismiss()</th><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="yes"></td><td class="no"></td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

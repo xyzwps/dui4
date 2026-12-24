@@ -1,13 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import type {
-  ButtonSpec,
-  InputSpec,
-  NodeKind,
-  OverlaySpec,
-  ScrollSpec,
-  TextSpec,
-  TreeOp,
-} from "@dui4/core/protocol";
+import type { ButtonSpec, InputSpec, NodeKind, OverlaySpec, ScrollSpec, TextSpec, TreeOp } from "@dui4/core/protocol";
 import { toRgba } from "@dui4/core/spec";
 import { setSystemTheme } from "@dui4/core/theme";
 import { createSolidRenderer, type RendererSink, type SolidNode, type SolidRenderer } from "@dui4/solid/renderer";
@@ -19,8 +11,8 @@ import {
   Button,
   Card,
   Checkbox,
-  darkAntdTheme,
   Divider,
+  darkAntdTheme,
   Flex,
   Input,
   lightAntdTheme,
@@ -172,11 +164,11 @@ test("Button renders one child, fires onClick, and blocks clicks when disabled",
 
   const enabled = buttons.find((b) => typeof b.spec.on_press === "number")!;
   const disabled = buttons.find((b) => b.spec.on_press == null)!;
-  expect(enabled.spec.background).toEqual(toRgba(antdTheme().bgContainer));
-  expect(enabled.spec.border?.color).toEqual(toRgba(antdTheme().border));
+  expect(enabled.spec.background.normal).toEqual(toRgba(antdTheme().bgContainer));
+  expect(enabled.spec.border.normal?.color).toEqual(toRgba(antdTheme().border));
   cap.callbacks.get(enabled.spec.on_press!)!();
   expect(clicks).toBe(1);
-  expect(disabled.spec.background).toEqual(toRgba(antdTheme().bgContainerDisabled));
+  expect(disabled.spec.background.normal).toEqual(toRgba(antdTheme().bgContainerDisabled));
 
   dispose();
   inst.dispose();
@@ -215,7 +207,7 @@ test("Input and TextArea expose onChange/onSubmit callbacks", () => {
   expect(single!.spec.font_family).toBe("monospace");
   expect(area!.spec.wrap).toBe(true);
   expect(area!.spec.font_family).toBe("monospace");
-  expect(single!.spec.focus_border).toEqual(toRgba(antdTheme().primary));
+  expect(single!.spec.border.focus).toEqual(toRgba(antdTheme().primary));
 
   cap.callbacks.get(single!.spec.on_change!)!("Ada");
   cap.callbacks.get(single!.spec.on_submit!)!("Ada");

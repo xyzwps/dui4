@@ -477,6 +477,7 @@ pub struct ButtonProps {
     pub background: [f32; 4],
     pub hover_background: [f32; 4],
     pub active_background: [f32; 4],
+    pub focus_background: Option<[f32; 4]>,
     pub color: [u8; 4],
     pub font_size: f32,
     pub padding: Edges,
@@ -489,7 +490,10 @@ pub struct ButtonProps {
     pub border: Option<Border>,
     pub hover_border: Option<[f32; 4]>,
     pub active_border: Option<[f32; 4]>,
+    pub focus_border: Option<[f32; 4]>,
     pub on_press: Option<Callback>,
+    pub on_hover: Option<Callback<bool>>,
+    pub on_focus: Option<Callback<bool>>,
     pub window_role: Option<WindowRole>,
 }
 
@@ -518,6 +522,7 @@ impl ButtonProps {
             background: theme.colors.primary,
             hover_background: hover_of(theme.colors.primary),
             active_background: active_of(theme.colors.primary),
+            focus_background: None,
             color: color_to_u8(theme.colors.primary_text),
             font_size: theme.font.button,
             padding: Edges::xy(theme.space.lg, theme.space.sm),
@@ -530,7 +535,10 @@ impl ButtonProps {
             border: None,
             hover_border: None,
             active_border: None,
+            focus_border: None,
             on_press: None,
+            on_hover: None,
+            on_focus: None,
             window_role: None,
         }
     }
@@ -569,6 +577,26 @@ impl ButtonProps {
 
     pub fn active_border(mut self, color: [f32; 4]) -> Self {
         self.active_border = Some(color);
+        self
+    }
+
+    pub fn focus_background(mut self, c: [f32; 4]) -> Self {
+        self.focus_background = Some(c);
+        self
+    }
+
+    pub fn focus_border(mut self, color: [f32; 4]) -> Self {
+        self.focus_border = Some(color);
+        self
+    }
+
+    pub fn on_hover(mut self, f: impl Fn(bool) + 'static) -> Self {
+        self.on_hover = Some(Callback::new(f));
+        self
+    }
+
+    pub fn on_focus(mut self, f: impl Fn(bool) + 'static) -> Self {
+        self.on_focus = Some(Callback::new(f));
         self
     }
 
@@ -634,6 +662,8 @@ pub(crate) fn button_style(
         props.active_background
     } else if hovered {
         props.hover_background
+    } else if focused {
+        props.focus_background.unwrap_or(props.background)
     } else {
         props.background
     };
@@ -643,6 +673,8 @@ pub(crate) fn button_style(
             props.active_border.unwrap_or(b.color)
         } else if hovered {
             props.hover_border.unwrap_or(b.color)
+        } else if focused {
+            props.focus_border.unwrap_or(b.color)
         } else {
             b.color
         },
@@ -681,6 +713,8 @@ pub struct InputProps {
     pub color: [u8; 4],
     pub placeholder_color: [u8; 4],
     pub background: [f32; 4],
+    pub hover_background: Option<[f32; 4]>,
+    pub focus_background: Option<[f32; 4]>,
     pub caret_color: [f32; 4],
     pub selection_color: [f32; 4],
     pub padding: Edges,
@@ -691,6 +725,7 @@ pub struct InputProps {
     pub wrap: bool,
     pub radius: f32,
     pub border: Option<Border>,
+    pub hover_border: Option<[f32; 4]>,
     pub focus_border: Option<[f32; 4]>,
     pub font_weight: u16,
     pub font_family: Option<String>,
@@ -699,6 +734,8 @@ pub struct InputProps {
     pub text_decoration: TextDecoration,
     pub on_change: Option<Callback<String>>,
     pub on_submit: Option<Callback<String>>,
+    pub on_hover: Option<Callback<bool>>,
+    pub on_focus: Option<Callback<bool>>,
 }
 
 impl Default for InputProps {
@@ -716,6 +753,8 @@ impl InputProps {
             color: color_to_u8(theme.colors.text),
             placeholder_color: color_to_u8(theme.colors.placeholder),
             background: theme.colors.input_background,
+            hover_background: None,
+            focus_background: None,
             caret_color: theme.colors.caret,
             selection_color: theme.colors.selection,
             padding: Edges::xy(theme.space.md, theme.space.sm),
@@ -726,6 +765,7 @@ impl InputProps {
             wrap: false,
             radius: 0.0,
             border: None,
+            hover_border: None,
             focus_border: None,
             font_weight: 400,
             font_family: None,
@@ -734,6 +774,8 @@ impl InputProps {
             text_decoration: TextDecoration::None,
             on_change: None,
             on_submit: None,
+            on_hover: None,
+            on_focus: None,
         }
     }
     pub fn value(mut self, v: impl Into<String>) -> Self {
@@ -826,8 +868,33 @@ impl InputProps {
         self
     }
 
+    pub fn hover_background(mut self, c: [f32; 4]) -> Self {
+        self.hover_background = Some(c);
+        self
+    }
+
+    pub fn focus_background(mut self, c: [f32; 4]) -> Self {
+        self.focus_background = Some(c);
+        self
+    }
+
+    pub fn hover_border(mut self, color: [f32; 4]) -> Self {
+        self.hover_border = Some(color);
+        self
+    }
+
     pub fn focus_border(mut self, color: [f32; 4]) -> Self {
         self.focus_border = Some(color);
+        self
+    }
+
+    pub fn on_hover(mut self, f: impl Fn(bool) + 'static) -> Self {
+        self.on_hover = Some(Callback::new(f));
+        self
+    }
+
+    pub fn on_focus(mut self, f: impl Fn(bool) + 'static) -> Self {
+        self.on_focus = Some(Callback::new(f));
         self
     }
 
@@ -865,16 +932,25 @@ impl InputProps {
     }
 }
 
-pub(crate) fn input_style(props: &InputProps, focused: bool, s: f32) -> Style {
+pub(crate) fn input_style(props: &InputProps, hovered: bool, focused: bool, s: f32) -> Style {
     let has_border = props.border.is_some_and(|b| b.width > 0.0);
     let border = props.border.map(|b| Border {
         width: b.width * s,
         color: if focused {
             props.focus_border.unwrap_or(b.color)
+        } else if hovered {
+            props.hover_border.unwrap_or(b.color)
         } else {
             b.color
         },
     });
+    let bg = if focused {
+        props.focus_background.unwrap_or(props.background)
+    } else if hovered {
+        props.hover_background.unwrap_or(props.background)
+    } else {
+        props.background
+    };
     Style {
         layout: FlexStyle {
             direction: Direction::Row,
@@ -887,7 +963,7 @@ pub(crate) fn input_style(props: &InputProps, focused: bool, s: f32) -> Style {
             flex_grow: props.grow,
             ..Default::default()
         },
-        background: Some(props.background),
+        background: Some(bg),
         clip: true,
         outline: (focused && !has_border).then_some(Outline {
             width: 2.0 * s,

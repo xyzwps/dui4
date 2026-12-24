@@ -93,6 +93,9 @@ pub struct Runtime {
     pub(crate) focus: FocusManager,
     pub(crate) hovered: Option<NodeId>,
     pub(crate) pressed: Option<NodeId>,
+    /// Last hover/focus targets the on_hover/on_focus callbacks were notified about; events fire on the diff.
+    emitted_hover: Option<NodeId>,
+    emitted_focus: Option<NodeId>,
     pub(crate) drag_input: Option<NodeId>,
     pub(crate) cursor: [f32; 2],
     pub(crate) ime_area: Option<[f32; 4]>,
@@ -129,6 +132,8 @@ impl Runtime {
             focus: FocusManager::default(),
             hovered: None,
             pressed: None,
+            emitted_hover: None,
+            emitted_focus: None,
             drag_input: None,
             cursor: [0.0, 0.0],
             ime_area: None,
@@ -231,6 +236,7 @@ impl Runtime {
         }
         if self.focus.focus(node) {
             self.mark_dirty();
+            self.flush_state_events();
             true
         } else {
             false
@@ -243,6 +249,7 @@ impl Runtime {
         if self.focus.focused() == Some(node) {
             self.focus.blur();
             self.mark_dirty();
+            self.flush_state_events();
             true
         } else {
             false
@@ -271,6 +278,8 @@ impl Runtime {
         }
         self.focus.set_order(order);
         self.layout();
+        // Unmount clears hover/focus on removed nodes and set_order may drop focus; emit those diffs too.
+        self.flush_state_events();
         self.stats.layout_ms = t0.elapsed().as_secs_f32() * 1000.0;
     }
 
@@ -493,7 +502,53 @@ impl Runtime {
         path.iter()
             .rev()
             .copied()
-            .find(|n| self.buttons.contains_key(n))
+            .find(|n| self.buttons.contains_key(n) || self.inputs.contains_key(n))
+    }
+
+    fn hover_callback(&self, node: NodeId) -> Option<Callback<bool>> {
+        if let Some(b) = self.buttons.get(&node) {
+            return b.on_hover.clone();
+        }
+        self.inputs.get(&node).and_then(|s| s.props.on_hover.clone())
+    }
+
+    fn focus_callback(&self, node: NodeId) -> Option<Callback<bool>> {
+        if let Some(b) = self.buttons.get(&node) {
+            return b.on_focus.clone();
+        }
+        self.inputs.get(&node).and_then(|s| s.props.on_focus.clone())
+    }
+
+    /// Diff the current hover/focus targets against the emitted ones and fire boolean state callbacks.
+    fn flush_state_events(&mut self) {
+        if self.hovered != self.emitted_hover {
+            let prev = std::mem::replace(&mut self.emitted_hover, self.hovered);
+            let next = self.hovered;
+            if let Some(node) = prev {
+                if let Some(cb) = self.hover_callback(node) {
+                    cb.call(false);
+                }
+            }
+            if let Some(node) = next {
+                if let Some(cb) = self.hover_callback(node) {
+                    cb.call(true);
+                }
+            }
+        }
+        let focused = self.focus.focused();
+        if focused != self.emitted_focus {
+            let prev = std::mem::replace(&mut self.emitted_focus, focused);
+            if let Some(node) = prev {
+                if let Some(cb) = self.focus_callback(node) {
+                    cb.call(false);
+                }
+            }
+            if let Some(node) = focused {
+                if let Some(cb) = self.focus_callback(node) {
+                    cb.call(true);
+                }
+            }
+        }
     }
 
     fn dismiss_top(&mut self) {
@@ -553,6 +608,7 @@ impl Runtime {
             if self.hovered.take().is_some() {
                 self.mark_dirty();
             }
+            self.flush_state_events();
             return;
         }
         if let Some(inp) = self.drag_input {
@@ -565,6 +621,7 @@ impl Runtime {
             self.hovered = target;
             self.mark_dirty();
         }
+        self.flush_state_events();
     }
 
     /// Pointer left the client area (e.g. moved into a native caption region); clear hover state.
@@ -578,6 +635,7 @@ impl Runtime {
         if changed {
             self.mark_dirty();
         }
+        self.flush_state_events();
     }
 
     pub fn pointer_down(&mut self, pos: [f32; 2]) {
@@ -602,6 +660,7 @@ impl Runtime {
             self.hovered = Some(b);
             self.focus.focus(b);
             self.mark_dirty();
+            self.flush_state_events();
             return;
         }
         if let Some(inp) = path
@@ -612,9 +671,11 @@ impl Runtime {
         {
             self.pressed = None;
             self.drag_input = Some(inp);
+            self.hovered = Some(inp);
             self.focus.focus(inp);
             self.set_input_caret(inp, pos, false);
             self.mark_dirty();
+            self.flush_state_events();
             return;
         }
         self.drag_input = None;
@@ -633,6 +694,7 @@ impl Runtime {
         if changed {
             self.mark_dirty();
         }
+        self.flush_state_events();
     }
 
     pub fn pointer_up(&mut self, pos: [f32; 2]) {
@@ -668,6 +730,7 @@ impl Runtime {
         if changed {
             self.mark_dirty();
         }
+        self.flush_state_events();
     }
 
     pub fn wheel(&mut self, pos: [f32; 2], delta: [f32; 2]) {
@@ -693,6 +756,7 @@ impl Runtime {
                 // Scroll offsets are physical internally; the bridge works in logical pixels.
                 cb.call([old[0] / self.scale, ny / self.scale]);
             }
+            self.flush_state_events();
         }
     }
 
@@ -711,6 +775,7 @@ impl Runtime {
             }
             if self.focus.step(!mods.shift) {
                 self.mark_dirty();
+                self.flush_state_events();
             }
             return;
         }

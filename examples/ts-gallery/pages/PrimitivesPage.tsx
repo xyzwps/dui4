@@ -44,8 +44,7 @@ export function PrimitivesPage() {
           caretColor={t().primary}
           padding={{ top: 4, right: 11, bottom: 4, left: 11 }}
           radius={t().borderRadius}
-          border={{ width: 1, color: t().border }}
-          focusBorder={t().primary}
+          border={{ normal: { width: 1, color: t().border }, focus: t().primary }}
           onChange={(text) => setName(text)}
         />
         <text fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
@@ -128,9 +127,7 @@ export function PrimitivesPage() {
                 overlayAnchor = node;
               }}
               onPress={() => setOverlayOpen(!overlayOpen())}
-              background={t().bgContainer}
-              hoverBackground={t().bgTextHover}
-              activeBackground={t().bgTextActive}
+              background={{ normal: t().bgContainer, hover: t().bgTextHover, active: t().bgTextActive }}
               color={t().text}
               fontSize={t().fontSize}
               padding={{ top: 0, right: 15, bottom: 0, left: 15 }}

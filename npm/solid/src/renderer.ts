@@ -26,9 +26,13 @@ import {
   type InsetsInput,
   JUSTIFY,
   type JustifyInput,
+  type StatefulBorderInput,
+  type StatefulColorInput,
   TEXT_DECORATION,
   type TextDecorationInput,
   toBorder,
+  toBorderStates,
+  toColorStates,
   toDim,
   toFontFamily,
   toInsets,
@@ -462,8 +466,10 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
       }
       case "button": {
         const onPress = typeof p.onPress === "function" ? (p.onPress as () => void) : null;
+        const onHover = typeof p.onHover === "function" ? (p.onHover as (hovered: boolean) => void) : null;
+        const onFocus = typeof p.onFocus === "function" ? (p.onFocus as (focused: boolean) => void) : null;
         const spec: ButtonSpec = {
-          background: toRgba((p.background as Color | undefined) ?? t.colors.primary),
+          background: toColorStates(p.background as StatefulColorInput | undefined, t.colors.primary),
           color: toRgba((p.color as Color | undefined) ?? t.colors.primaryText),
           font_size: (p.fontSize as number | undefined) ?? t.font.button,
           padding: toInsets(
@@ -478,11 +484,9 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           width: toDim(p.width as DimInput | undefined),
           justify: JUSTIFY[(p.justify as JustifyInput | undefined) ?? "center"],
           on_press: sink.registerCallback(node.id, 0, onPress ? () => onPress() : null),
-          hover_background: p.hoverBackground == null ? null : toRgba(p.hoverBackground as Color),
-          active_background: p.activeBackground == null ? null : toRgba(p.activeBackground as Color),
-          border: toBorder(p.border as BorderInput | undefined),
-          hover_border: p.hoverBorder == null ? null : toRgba(p.hoverBorder as Color),
-          active_border: p.activeBorder == null ? null : toRgba(p.activeBorder as Color),
+          on_hover: sink.registerCallback(node.id, 1, onHover ? (text) => onHover(text === "1") : null),
+          on_focus: sink.registerCallback(node.id, 2, onFocus ? (text) => onFocus(text === "1") : null),
+          border: toBorderStates(p.border as StatefulBorderInput | undefined),
           radius: (p.radius as number | undefined) ?? 0,
           height: toDim(p.height as DimInput | undefined),
           grow: (p.grow as number | undefined) ?? 0,
@@ -493,13 +497,15 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
       case "input": {
         const onChange = typeof p.onChange === "function" ? (p.onChange as (text: string) => void) : null;
         const onSubmit = typeof p.onSubmit === "function" ? (p.onSubmit as (text: string) => void) : null;
+        const onHover = typeof p.onHover === "function" ? (p.onHover as (hovered: boolean) => void) : null;
+        const onFocus = typeof p.onFocus === "function" ? (p.onFocus as (focused: boolean) => void) : null;
         const spec: InputSpec = {
           value: String((p.value as string | undefined) ?? ""),
           placeholder: String((p.placeholder as string | undefined) ?? ""),
           font_size: (p.fontSize as number | undefined) ?? t.font.input,
           color: toRgba((p.color as Color | undefined) ?? t.colors.text),
           placeholder_color: toRgba((p.placeholderColor as Color | undefined) ?? t.colors.placeholder),
-          background: toRgba((p.background as Color | undefined) ?? t.colors.inputBackground),
+          background: toColorStates(p.background as StatefulColorInput | undefined, t.colors.inputBackground),
           caret_color: toRgba((p.caretColor as Color | undefined) ?? t.colors.caret),
           selection_color: toRgba((p.selectionColor as Color | undefined) ?? t.colors.selection),
           padding: toInsets(
@@ -517,9 +523,10 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           wrap: Boolean((p.wrap as boolean | undefined) ?? false),
           on_change: sink.registerCallback(node.id, 1, onChange ? (text) => onChange(text) : null),
           on_submit: sink.registerCallback(node.id, 2, onSubmit ? (text) => onSubmit(text) : null),
+          on_hover: sink.registerCallback(node.id, 3, onHover ? (text) => onHover(text === "1") : null),
+          on_focus: sink.registerCallback(node.id, 4, onFocus ? (text) => onFocus(text === "1") : null),
           radius: (p.radius as number | undefined) ?? 0,
-          border: toBorder(p.border as BorderInput | undefined),
-          focus_border: p.focusBorder == null ? null : toRgba(p.focusBorder as Color),
+          border: toBorderStates(p.border as StatefulBorderInput | undefined),
           font_weight: (p.fontWeight as number | undefined) ?? 400,
           font_family: toFontFamily(p.fontFamily as string | undefined),
           font_style: FONT_STYLE[(p.fontStyle as FontStyleInput | undefined) ?? "normal"],
@@ -539,11 +546,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           background: p.background == null ? null : toRgba(p.background as Color),
           radius: (p.radius as number | undefined) ?? 0,
           border: toBorder(p.border as BorderInput | undefined),
-          on_scroll: sink.registerCallback(
-            node.id,
-            0,
-            onScroll ? (_text, x = 0, y = 0) => onScroll(x, y) : null,
-          ),
+          on_scroll: sink.registerCallback(node.id, 0, onScroll ? (_text, x = 0, y = 0) => onScroll(x, y) : null),
         };
         return { type: "scroll", spec };
       }

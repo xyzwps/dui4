@@ -262,12 +262,13 @@ impl Runtime {
             Some(m) if m.tag == Tag::Input => (m.node, m.node_ref),
             Some(m) => {
                 self.unmount(m);
-                (self.tree.create(input_style(props, false, self.scale)), None)
+                (self.tree.create(input_style(props, false, false, self.scale)), None)
             }
-            None => (self.tree.create(input_style(props, false, self.scale)), None),
+            None => (self.tree.create(input_style(props, false, false, self.scale)), None),
         };
+        let hovered = self.hovered == Some(node);
         let focused = self.focus.focused() == Some(node);
-        let style = input_style(props, focused, self.scale);
+        let style = input_style(props, hovered, focused, self.scale);
         if self.tree.node(node).style != style {
             self.tree.update_style(node, style);
         }

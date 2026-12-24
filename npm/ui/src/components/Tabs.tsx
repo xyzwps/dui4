@@ -48,9 +48,7 @@ export function Tabs(props: TabsProps): SolidElement {
             };
             return (
               <button
-                background={transparent}
-                hoverBackground={transparent}
-                activeBackground={transparent}
+                background={{ normal: transparent, hover: transparent, active: transparent }}
                 padding={0}
                 margin={0}
                 width="auto"

@@ -4,6 +4,8 @@ import { namedColorHex } from "./colors";
 import type {
   Axis,
   BorderSpec,
+  BorderStates,
+  ColorStates,
   CrossAlign,
   Dim,
   FontStyle,
@@ -36,6 +38,23 @@ export interface BorderInput {
   width?: number;
   color: Color;
 }
+
+/** State-keyed style slots; `normal` falls back to the theme when omitted. */
+export interface ColorStatesInput {
+  normal?: Color;
+  hover?: Color;
+  active?: Color;
+  focus?: Color;
+}
+export interface BorderStatesInput {
+  normal?: BorderInput;
+  hover?: Color;
+  active?: Color;
+  focus?: Color;
+}
+/** Plain value, or per-state map: `background="red"` / `background={{ hover: "blue" }}` */
+export type StatefulColorInput = Color | ColorStatesInput;
+export type StatefulBorderInput = BorderInput | BorderStatesInput;
 
 export const AXIS: Record<AxisInput, Axis> = {
   row: 0,
@@ -126,4 +145,30 @@ export function toFontFamily(v: string | null | undefined): string | null {
   if (v === null || v === undefined) return null;
   const trimmed = v.trim();
   return trimmed.length === 0 ? null : trimmed;
+}
+
+const STATE_KEYS = ["normal", "hover", "active", "focus"] as const;
+
+function isStateMap(v: unknown): v is Record<(typeof STATE_KEYS)[number], unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v) && STATE_KEYS.some((k) => k in v);
+}
+
+export function toColorStates(v: StatefulColorInput | undefined, fallback: Color): ColorStates {
+  const s: ColorStatesInput = isStateMap(v) ? (v as ColorStatesInput) : { normal: v as Color | undefined };
+  return {
+    normal: toRgba(s.normal ?? fallback),
+    hover: s.hover ? toRgba(s.hover) : null,
+    active: s.active ? toRgba(s.active) : null,
+    focus: s.focus ? toRgba(s.focus) : null,
+  };
+}
+
+export function toBorderStates(v: StatefulBorderInput | undefined): BorderStates {
+  const s: BorderStatesInput = isStateMap(v) ? (v as BorderStatesInput) : { normal: v as BorderInput | undefined };
+  return {
+    normal: toBorder(s.normal),
+    hover: s.hover ? toRgba(s.hover) : null,
+    active: s.active ? toRgba(s.active) : null,
+    focus: s.focus ? toRgba(s.focus) : null,
+  };
 }

@@ -41,9 +41,7 @@ export function Switch(props: SwitchProps): SolidElement {
 
   return (
     <button
-      background={trackBg()}
-      hoverBackground={hoverBg()}
-      activeBackground={activeBg()}
+      background={{ normal: trackBg(), hover: hoverBg(), active: activeBg() }}
       padding={2}
       margin={0}
       width={width()}

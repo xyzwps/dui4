@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 11;
+pub const PROTOCOL_VERSION: u32 = 12;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -157,6 +157,24 @@ impl Default for BorderSpec {
     }
 }
 
+/// Per-state color slots; `normal` is resolved TS-side against the theme, null state slots mean "derive/fall back engine-side".
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct ColorStates {
+    pub normal: Rgba,
+    pub hover: Option<Rgba>,
+    pub active: Option<Rgba>,
+    pub focus: Option<Rgba>,
+}
+
+/// Per-state border slots; non-normal states override the border color only.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub struct BorderStates {
+    pub normal: Option<BorderSpec>,
+    pub hover: Option<Rgba>,
+    pub active: Option<Rgba>,
+    pub focus: Option<Rgba>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
 pub enum Axis {
     #[default]
@@ -296,7 +314,7 @@ impl Default for TextSpec {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ButtonSpec {
-    pub background: Rgba,
+    pub background: ColorStates,
     pub color: Rgba,
     pub font_size: f32,
     pub padding: Insets,
@@ -304,11 +322,9 @@ pub struct ButtonSpec {
     pub width: Dim,
     pub justify: MainAlign,
     pub on_press: Option<u32>,
-    pub hover_background: Option<Rgba>,
-    pub active_background: Option<Rgba>,
-    pub border: Option<BorderSpec>,
-    pub hover_border: Option<Rgba>,
-    pub active_border: Option<Rgba>,
+    pub on_hover: Option<u32>,
+    pub on_focus: Option<u32>,
+    pub border: BorderStates,
     pub radius: f32,
     pub height: Dim,
     pub grow: f32,
@@ -318,7 +334,12 @@ pub struct ButtonSpec {
 impl Default for ButtonSpec {
     fn default() -> Self {
         Self {
-            background: Rgba::new(0.25, 0.45, 0.9, 1.0),
+            background: ColorStates {
+                normal: Rgba::new(0.25, 0.45, 0.9, 1.0),
+                hover: None,
+                active: None,
+                focus: None,
+            },
             color: Rgba::new(245.0 / 255.0, 245.0 / 255.0, 250.0 / 255.0, 1.0),
             font_size: 16.0,
             padding: Insets { top: 8.0, right: 16.0, bottom: 8.0, left: 16.0 },
@@ -326,11 +347,9 @@ impl Default for ButtonSpec {
             width: Dim::Auto,
             justify: MainAlign::Center,
             on_press: None,
-            hover_background: None,
-            active_background: None,
-            border: None,
-            hover_border: None,
-            active_border: None,
+            on_hover: None,
+            on_focus: None,
+            border: BorderStates::default(),
             radius: 0.0,
             height: Dim::Auto,
             grow: 0.0,
@@ -346,7 +365,7 @@ pub struct InputSpec {
     pub font_size: f32,
     pub color: Rgba,
     pub placeholder_color: Rgba,
-    pub background: Rgba,
+    pub background: ColorStates,
     pub caret_color: Rgba,
     pub selection_color: Rgba,
     pub padding: Insets,
@@ -357,9 +376,10 @@ pub struct InputSpec {
     pub wrap: bool,
     pub on_change: Option<u32>,
     pub on_submit: Option<u32>,
+    pub on_hover: Option<u32>,
+    pub on_focus: Option<u32>,
     pub radius: f32,
-    pub border: Option<BorderSpec>,
-    pub focus_border: Option<Rgba>,
+    pub border: BorderStates,
     pub font_weight: u16,
     pub font_family: Option<String>,
     pub font_style: FontStyle,
@@ -375,7 +395,12 @@ impl Default for InputSpec {
             font_size: 15.0,
             color: Rgba::new(235.0 / 255.0, 236.0 / 255.0, 244.0 / 255.0, 1.0),
             placeholder_color: Rgba::new(120.0 / 255.0, 126.0 / 255.0, 142.0 / 255.0, 1.0),
-            background: Rgba::new(0.11, 0.115, 0.14, 1.0),
+            background: ColorStates {
+                normal: Rgba::new(0.11, 0.115, 0.14, 1.0),
+                hover: None,
+                active: None,
+                focus: None,
+            },
             caret_color: Rgba::new(0.72, 0.83, 1.0, 1.0),
             selection_color: Rgba::new(0.30, 0.48, 0.90, 0.45),
             padding: Insets { top: 8.0, right: 10.0, bottom: 8.0, left: 10.0 },
@@ -386,9 +411,10 @@ impl Default for InputSpec {
             wrap: false,
             on_change: None,
             on_submit: None,
+            on_hover: None,
+            on_focus: None,
             radius: 0.0,
-            border: None,
-            focus_border: None,
+            border: BorderStates::default(),
             font_weight: 400,
             font_family: None,
             font_style: FontStyle::Normal,

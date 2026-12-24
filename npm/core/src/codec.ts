@@ -3,6 +3,8 @@
 
 import {
   type BorderSpec,
+  type BorderStates,
+  type ColorStates,
   type Command,
   type Dim,
   type Event,
@@ -165,6 +167,20 @@ function encodeBorder(w: Writer, b: BorderSpec): void {
   encodeRgba(w, b.color);
 }
 
+function encodeColorStates(w: Writer, s: ColorStates): void {
+  encodeRgba(w, s.normal);
+  w.opt(s.hover, (c) => encodeRgba(w, c));
+  w.opt(s.active, (c) => encodeRgba(w, c));
+  w.opt(s.focus, (c) => encodeRgba(w, c));
+}
+
+function encodeBorderStates(w: Writer, s: BorderStates): void {
+  w.opt(s.normal, (b) => encodeBorder(w, b));
+  w.opt(s.hover, (c) => encodeRgba(w, c));
+  w.opt(s.active, (c) => encodeRgba(w, c));
+  w.opt(s.focus, (c) => encodeRgba(w, c));
+}
+
 function encodeNodeKind(w: Writer, node: NodeKind): void {
   switch (node.type) {
     case "view": {
@@ -203,7 +219,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
     case "button": {
       const s = node.spec;
       w.varint(2);
-      encodeRgba(w, s.background);
+      encodeColorStates(w, s.background);
       encodeRgba(w, s.color);
       w.f32(s.font_size);
       encodeInsets(w, s.padding);
@@ -211,11 +227,9 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeDim(w, s.width);
       w.varint(s.justify);
       w.opt(s.on_press, (id) => w.varint(id));
-      w.opt(s.hover_background, (c) => encodeRgba(w, c));
-      w.opt(s.active_background, (c) => encodeRgba(w, c));
-      w.opt(s.border, (b) => encodeBorder(w, b));
-      w.opt(s.hover_border, (c) => encodeRgba(w, c));
-      w.opt(s.active_border, (c) => encodeRgba(w, c));
+      w.opt(s.on_hover, (id) => w.varint(id));
+      w.opt(s.on_focus, (id) => w.varint(id));
+      encodeBorderStates(w, s.border);
       w.f32(s.radius);
       encodeDim(w, s.height);
       w.f32(s.grow);
@@ -230,7 +244,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.font_size);
       encodeRgba(w, s.color);
       encodeRgba(w, s.placeholder_color);
-      encodeRgba(w, s.background);
+      encodeColorStates(w, s.background);
       encodeRgba(w, s.caret_color);
       encodeRgba(w, s.selection_color);
       encodeInsets(w, s.padding);
@@ -241,9 +255,10 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.bool(s.wrap);
       w.opt(s.on_change, (id) => w.varint(id));
       w.opt(s.on_submit, (id) => w.varint(id));
+      w.opt(s.on_hover, (id) => w.varint(id));
+      w.opt(s.on_focus, (id) => w.varint(id));
       w.f32(s.radius);
-      w.opt(s.border, (b) => encodeBorder(w, b));
-      w.opt(s.focus_border, (c) => encodeRgba(w, c));
+      encodeBorderStates(w, s.border);
       w.varint(s.font_weight);
       w.opt(s.font_family, (v) => w.str(v));
       w.varint(s.font_style);

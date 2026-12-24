@@ -102,8 +102,10 @@ function InputField(props: InputProps): SolidElement {
       grow={props.grow ?? 0}
       wrap={false}
       radius={props.radius ?? metrics().radius}
-      border={{ width: 1, color: borderColor(t(), props.status) }}
-      focusBorder={focusBorderColor(t(), props.status)}
+      border={{
+        normal: { width: 1, color: borderColor(t(), props.status) },
+        focus: focusBorderColor(t(), props.status),
+      }}
       onChange={handleChange}
       onSubmit={handleSubmit}
     />
@@ -132,8 +134,10 @@ function TextArea(props: TextAreaProps): SolidElement {
       grow={props.grow ?? 0}
       wrap={true}
       radius={props.radius ?? metrics().radius}
-      border={{ width: 1, color: borderColor(t(), props.status) }}
-      focusBorder={focusBorderColor(t(), props.status)}
+      border={{
+        normal: { width: 1, color: borderColor(t(), props.status) },
+        focus: focusBorderColor(t(), props.status),
+      }}
       onChange={(text) => props.onChange?.(text)}
       onSubmit={(text) => props.onSubmit?.(text)}
     />

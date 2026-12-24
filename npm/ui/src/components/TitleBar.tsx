@@ -1,7 +1,7 @@
 // Ant Design style custom window title bar; pair with `decorations: false` in mount options.
 
-import { closeWindow, minimizeWindow, toggleMaximizeWindow, windowMaximized } from "@dui4/solid";
 import type { Color } from "@dui4/core/spec";
+import { closeWindow, minimizeWindow, toggleMaximizeWindow, windowMaximized } from "@dui4/solid";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
 import { Icon, Label, transparent } from "../internal";
@@ -30,9 +30,11 @@ function CaptionButton(props: CaptionButtonProps): SolidElement {
   return (
     <button
       windowRole={props.windowRole}
-      background={transparent}
-      hoverBackground={close() ? CLOSE_HOVER : t().fillSecondary}
-      activeBackground={close() ? CLOSE_ACTIVE : t().fillTertiary}
+      background={{
+        normal: transparent,
+        hover: close() ? CLOSE_HOVER : t().fillSecondary,
+        active: close() ? CLOSE_ACTIVE : t().fillTertiary,
+      }}
       width={46}
       height={props.height}
       padding={0}

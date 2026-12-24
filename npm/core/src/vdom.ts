@@ -2,7 +2,9 @@
 
 import type {
   BorderSpec,
+  BorderStates,
   ButtonSpec,
+  ColorStates,
   Dim,
   FontStyle,
   ImageSpec,
@@ -25,7 +27,9 @@ import {
   AXIS,
   type AxisInput,
   type BorderInput,
+  type BorderStatesInput,
   type Color,
+  type ColorStatesInput,
   type DimInput,
   FIT,
   FONT_STYLE,
@@ -34,9 +38,13 @@ import {
   type InsetsInput,
   JUSTIFY,
   type JustifyInput,
+  type StatefulBorderInput,
+  type StatefulColorInput,
   TEXT_DECORATION,
   type TextDecorationInput,
   toBorder,
+  toBorderStates,
+  toColorStates,
   toDim,
   toFontFamily,
   toInsets,
@@ -50,12 +58,16 @@ export type {
   AlignInput,
   AxisInput,
   BorderInput,
+  BorderStatesInput,
   Color,
+  ColorStatesInput,
   DimInput,
   FontStyleInput,
   ImageFitInput,
   InsetsInput,
   JustifyInput,
+  StatefulBorderInput,
+  StatefulColorInput,
   TextDecorationInput,
   WindowRoleInput,
 };
@@ -129,18 +141,16 @@ export interface ImageOptions extends BaseOptions {
 
 export interface ButtonOptions extends BaseOptions {
   onPress?: () => void;
-  background?: Color;
+  onHover?: (hovered: boolean) => void;
+  onFocus?: (focused: boolean) => void;
+  background?: StatefulColorInput;
   color?: Color;
   fontSize?: number;
   padding?: InsetsInput | number;
   margin?: InsetsInput | number;
   width?: DimInput;
   justify?: JustifyInput;
-  hoverBackground?: Color;
-  activeBackground?: Color;
-  border?: BorderInput;
-  hoverBorder?: Color;
-  activeBorder?: Color;
+  border?: StatefulBorderInput;
   radius?: number;
   height?: DimInput;
   grow?: number;
@@ -153,7 +163,7 @@ export interface InputOptions extends BaseOptions {
   fontSize?: number;
   color?: Color;
   placeholderColor?: Color;
-  background?: Color;
+  background?: StatefulColorInput;
   caretColor?: Color;
   selectionColor?: Color;
   padding?: InsetsInput | number;
@@ -163,8 +173,7 @@ export interface InputOptions extends BaseOptions {
   grow?: number;
   wrap?: boolean;
   radius?: number;
-  border?: BorderInput;
-  focusBorder?: Color;
+  border?: StatefulBorderInput;
   fontWeight?: number;
   fontFamily?: string;
   fontStyle?: FontStyleInput;
@@ -172,6 +181,8 @@ export interface InputOptions extends BaseOptions {
   textDecoration?: TextDecorationInput;
   onChange?: (text: string) => void;
   onSubmit?: (text: string) => void;
+  onHover?: (hovered: boolean) => void;
+  onFocus?: (focused: boolean) => void;
 }
 
 export interface ScrollOptions extends BaseOptions {
@@ -201,22 +212,20 @@ export interface OverlayOptions extends BaseOptions {
 }
 
 interface ButtonPropsN {
-  background: Rgba;
+  background: ColorStates;
   color: Rgba;
   font_size: number;
   padding: Insets;
   margin: Insets;
   width: Dim;
   justify: MainAlign;
-  hoverBackground: Rgba | null;
-  activeBackground: Rgba | null;
-  border: BorderSpec | null;
-  hoverBorder: Rgba | null;
-  activeBorder: Rgba | null;
+  border: BorderStates;
   radius: number;
   height: Dim;
   grow: number;
   onPress: (() => void) | null;
+  onHover: ((hovered: boolean) => void) | null;
+  onFocus: ((focused: boolean) => void) | null;
   windowRole: WindowRole | null;
 }
 
@@ -226,7 +235,7 @@ interface InputPropsN {
   font_size: number;
   color: Rgba;
   placeholder_color: Rgba;
-  background: Rgba;
+  background: ColorStates;
   caret_color: Rgba;
   selection_color: Rgba;
   padding: Insets;
@@ -236,8 +245,7 @@ interface InputPropsN {
   grow: number;
   wrap: boolean;
   radius: number;
-  border: BorderSpec | null;
-  focusBorder: Rgba | null;
+  border: BorderStates;
   font_weight: number;
   font_family: string | null;
   font_style: FontStyle;
@@ -245,6 +253,8 @@ interface InputPropsN {
   text_decoration: TextDecoration;
   onChange: ((text: string) => void) | null;
   onSubmit: ((text: string) => void) | null;
+  onHover: ((hovered: boolean) => void) | null;
+  onFocus: ((focused: boolean) => void) | null;
 }
 
 interface ScrollPropsN {
@@ -353,7 +363,7 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
   const fontSize = props.fontSize ?? theme.font.button;
   const color = props.color ? toRgba(props.color) : toRgba(theme.colors.primaryText);
   const norm: ButtonPropsN = {
-    background: props.background ? toRgba(props.background) : toRgba(theme.colors.primary),
+    background: toColorStates(props.background, theme.colors.primary),
     color,
     font_size: fontSize,
     padding: toInsets(
@@ -367,15 +377,13 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
     margin: toInsets(props.margin),
     width: toDim(props.width),
     justify: JUSTIFY[props.justify ?? "center"],
-    hoverBackground: props.hoverBackground ? toRgba(props.hoverBackground) : null,
-    activeBackground: props.activeBackground ? toRgba(props.activeBackground) : null,
-    border: toBorder(props.border),
-    hoverBorder: props.hoverBorder ? toRgba(props.hoverBorder) : null,
-    activeBorder: props.activeBorder ? toRgba(props.activeBorder) : null,
+    border: toBorderStates(props.border),
     radius: props.radius ?? 0,
     height: toDim(props.height),
     grow: props.grow ?? 0,
     onPress: props.onPress ?? null,
+    onHover: props.onHover ?? null,
+    onFocus: props.onFocus ?? null,
     windowRole: props.windowRole ? WINDOW_ROLE[props.windowRole] : null,
   };
   const child = isVNode(label)
@@ -392,7 +400,7 @@ export function Input(props: InputOptions): VNode {
     font_size: props.fontSize ?? theme.font.input,
     color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
     placeholder_color: props.placeholderColor ? toRgba(props.placeholderColor) : toRgba(theme.colors.placeholder),
-    background: props.background ? toRgba(props.background) : toRgba(theme.colors.inputBackground),
+    background: toColorStates(props.background, theme.colors.inputBackground),
     caret_color: props.caretColor ? toRgba(props.caretColor) : toRgba(theme.colors.caret),
     selection_color: props.selectionColor ? toRgba(props.selectionColor) : toRgba(theme.colors.selection),
     padding: toInsets(
@@ -409,8 +417,7 @@ export function Input(props: InputOptions): VNode {
     grow: props.grow ?? 0,
     wrap: props.wrap ?? false,
     radius: props.radius ?? 0,
-    border: toBorder(props.border),
-    focusBorder: props.focusBorder ? toRgba(props.focusBorder) : null,
+    border: toBorderStates(props.border),
     font_weight: props.fontWeight ?? 400,
     font_family: toFontFamily(props.fontFamily),
     font_style: FONT_STYLE[props.fontStyle ?? "normal"],
@@ -418,6 +425,8 @@ export function Input(props: InputOptions): VNode {
     text_decoration: TEXT_DECORATION[props.textDecoration ?? "none"],
     onChange: props.onChange ?? null,
     onSubmit: props.onSubmit ?? null,
+    onHover: props.onHover ?? null,
+    onFocus: props.onFocus ?? null,
   };
   return makeNode("input", props.key ?? null, props.ref ?? null, norm, []);
 }
@@ -479,11 +488,9 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         width: p.width,
         justify: p.justify,
         on_press: register(id, 0, p.onPress ? () => p.onPress!() : null),
-        hover_background: p.hoverBackground,
-        active_background: p.activeBackground,
+        on_hover: register(id, 1, p.onHover ? (text) => p.onHover!(text === "1") : null),
+        on_focus: register(id, 2, p.onFocus ? (text) => p.onFocus!(text === "1") : null),
         border: p.border,
-        hover_border: p.hoverBorder,
-        active_border: p.activeBorder,
         radius: p.radius,
         height: p.height,
         grow: p.grow,
@@ -510,9 +517,10 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         wrap: p.wrap,
         on_change: register(id, 1, p.onChange ? (text) => p.onChange!(text) : null),
         on_submit: register(id, 2, p.onSubmit ? (text) => p.onSubmit!(text) : null),
+        on_hover: register(id, 3, p.onHover ? (text) => p.onHover!(text === "1") : null),
+        on_focus: register(id, 4, p.onFocus ? (text) => p.onFocus!(text === "1") : null),
         radius: p.radius,
         border: p.border,
-        focus_border: p.focusBorder,
         font_weight: p.font_weight,
         font_family: p.font_family,
         font_style: p.font_style,
@@ -532,11 +540,7 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         background: p.background,
         radius: p.radius,
         border: p.border,
-        on_scroll: register(
-          id,
-          0,
-          p.onScroll ? (_text, x = 0, y = 0) => p.onScroll!(x, y) : null,
-        ),
+        on_scroll: register(id, 0, p.onScroll ? (_text, x = 0, y = 0) => p.onScroll!(x, y) : null),
       };
       return { type: "scroll", spec };
     }

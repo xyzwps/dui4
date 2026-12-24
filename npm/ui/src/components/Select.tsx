@@ -143,9 +143,11 @@ export function Select(props: SelectProps): SolidElement {
         ref={(node) => {
           anchorNode = node;
         }}
-        background={props.disabled ? t().bgContainerDisabled : t().bgContainer}
-        hoverBackground={props.disabled ? t().bgContainerDisabled : t().bgContainer}
-        activeBackground={props.disabled ? t().bgContainerDisabled : t().bgContainer}
+        background={{
+          normal: props.disabled ? t().bgContainerDisabled : t().bgContainer,
+          hover: props.disabled ? t().bgContainerDisabled : t().bgContainer,
+          active: props.disabled ? t().bgContainerDisabled : t().bgContainer,
+        }}
         color={textColor()}
         fontSize={metrics().fontSize}
         padding={{ top: 0, right: metrics().paddingX, bottom: 0, left: metrics().paddingX }}
@@ -154,9 +156,11 @@ export function Select(props: SelectProps): SolidElement {
         height={metrics().height}
         justify="space-between"
         radius={metrics().radius}
-        border={{ width: 1, color: baseBorder() }}
-        hoverBorder={props.disabled ? t().border : statusHover(t(), props.status)}
-        activeBorder={props.disabled ? t().border : statusActive(t(), props.status)}
+        border={{
+          normal: { width: 1, color: baseBorder() },
+          hover: props.disabled ? t().border : statusHover(t(), props.status),
+          active: props.disabled ? t().border : statusActive(t(), props.status),
+        }}
         onPress={props.disabled ? undefined : toggle}
       >
         <view direction="row" width="100%" align="center" justify="space-between" gap={8}>
@@ -186,11 +190,7 @@ export function Select(props: SelectProps): SolidElement {
         radius={t().borderRadiusLG}
         border={{ width: 1, color: t().borderSecondary }}
       >
-        <scroll
-          width="100%"
-          height={listHeight()}
-          onScroll={virtual() ? (_x, y) => setScrollTop(y) : undefined}
-        >
+        <scroll width="100%" height={listHeight()} onScroll={virtual() ? (_x, y) => setScrollTop(y) : undefined}>
           <Show when={range().start > 0}>
             <view width="100%" height={topSpacerHeight()} />
           </Show>
@@ -211,25 +211,23 @@ export function Select(props: SelectProps): SolidElement {
                   height={absoluteIndex() === props.options.length - 1 ? rowHeight() : rowStride()}
                 >
                   <button
-                    background={isSelected() ? t().primaryBg : transparent}
-                    hoverBackground={
-                      isDisabled()
+                    background={{
+                      normal: isSelected() ? t().primaryBg : transparent,
+                      hover: isDisabled()
                         ? isSelected()
                           ? t().primaryBg
                           : transparent
                         : isSelected()
                           ? t().primaryBgHover
-                          : t().fillTertiary
-                    }
-                    activeBackground={
-                      isDisabled()
+                          : t().fillTertiary,
+                      active: isDisabled()
                         ? isSelected()
                           ? t().primaryBg
                           : transparent
                         : isSelected()
                           ? t().primaryBgHover
-                          : t().fillSecondary
-                    }
+                          : t().fillSecondary,
+                    }}
                     color={optionText()}
                     fontSize={metrics().fontSize}
                     padding={{ top: 0, right: 12, bottom: 0, left: 12 }}

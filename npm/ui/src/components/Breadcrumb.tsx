@@ -42,9 +42,7 @@ export function Breadcrumb(props: BreadcrumbProps): SolidElement {
                 }
               >
                 <button
-                  background={transparent}
-                  hoverBackground={t().bgTextHover}
-                  activeBackground={t().bgTextActive}
+                  background={{ normal: transparent, hover: t().bgTextHover, active: t().bgTextActive }}
                   color={color()}
                   fontSize={t().fontSize}
                   padding={0}

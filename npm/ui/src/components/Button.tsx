@@ -1,6 +1,6 @@
 // Ant Design style Button built on the dui4 button primitive.
 
-import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
+import type { BorderStatesInput, Color, ColorStatesInput, DimInput, InsetsInput } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { createMemo, Show } from "solid-js";
 import { transparent } from "../internal";
@@ -29,82 +29,66 @@ export interface ButtonProps {
 }
 
 interface ButtonPalette {
-  background: Color;
-  hoverBackground: Color;
-  activeBackground: Color;
+  background: ColorStatesInput;
   color: Color;
-  border: Color | null;
-  hoverBorder: Color | null;
-  activeBorder: Color | null;
+  border?: BorderStatesInput;
 }
 
 function paletteFor(t: AntdTheme, type: ButtonType, danger: boolean, disabled: boolean): ButtonPalette {
   if (type === "primary") {
     if (disabled) {
       return {
-        background: t.bgContainerDisabled,
-        hoverBackground: t.bgContainerDisabled,
-        activeBackground: t.bgContainerDisabled,
+        background: {
+          normal: t.bgContainerDisabled,
+          hover: t.bgContainerDisabled,
+          active: t.bgContainerDisabled,
+        },
         color: t.textDisabled,
-        border: null,
-        hoverBorder: null,
-        activeBorder: null,
       };
     }
     return {
-      background: danger ? t.error : t.primary,
-      hoverBackground: danger ? t.errorHover : t.primaryHover,
-      activeBackground: danger ? t.errorActive : t.primaryActive,
+      background: {
+        normal: danger ? t.error : t.primary,
+        hover: danger ? t.errorHover : t.primaryHover,
+        active: danger ? t.errorActive : t.primaryActive,
+      },
       color: t.white,
-      border: null,
-      hoverBorder: null,
-      activeBorder: null,
     };
   }
 
   if (type === "text" || type === "link") {
     if (disabled) {
       return {
-        background: transparent,
-        hoverBackground: transparent,
-        activeBackground: transparent,
+        background: { normal: transparent, hover: transparent, active: transparent },
         color: t.textDisabled,
-        border: null,
-        hoverBorder: null,
-        activeBorder: null,
       };
     }
     const color = type === "link" ? (danger ? t.error : t.link) : danger ? t.error : t.text;
     return {
-      background: transparent,
-      hoverBackground: type === "text" ? t.bgTextHover : transparent,
-      activeBackground: type === "text" ? t.bgTextActive : transparent,
+      background: {
+        normal: transparent,
+        hover: type === "text" ? t.bgTextHover : transparent,
+        active: type === "text" ? t.bgTextActive : transparent,
+      },
       color,
-      border: null,
-      hoverBorder: null,
-      activeBorder: null,
     };
   }
 
   if (disabled) {
     return {
-      background: t.bgContainerDisabled,
-      hoverBackground: t.bgContainerDisabled,
-      activeBackground: t.bgContainerDisabled,
+      background: { normal: t.bgContainerDisabled, hover: t.bgContainerDisabled, active: t.bgContainerDisabled },
       color: t.textDisabled,
-      border: t.border,
-      hoverBorder: t.border,
-      activeBorder: t.border,
+      border: { normal: { color: t.border }, hover: t.border, active: t.border },
     };
   }
   return {
-    background: t.bgContainer,
-    hoverBackground: t.bgContainer,
-    activeBackground: t.bgContainer,
+    background: { normal: t.bgContainer, hover: t.bgContainer, active: t.bgContainer },
     color: danger ? t.error : t.text,
-    border: danger ? t.error : t.border,
-    hoverBorder: danger ? t.errorHover : t.primaryHover,
-    activeBorder: danger ? t.errorActive : t.primaryActive,
+    border: {
+      normal: { color: danger ? t.error : t.border },
+      hover: danger ? t.errorHover : t.primaryHover,
+      active: danger ? t.errorActive : t.primaryActive,
+    },
   };
 }
 
@@ -139,8 +123,6 @@ export function Button(props: ButtonProps): SolidElement {
   return (
     <button
       background={palette().background}
-      hoverBackground={palette().hoverBackground}
-      activeBackground={palette().activeBackground}
       color={palette().color}
       fontSize={metrics().fontSize}
       padding={props.padding ?? { top: 0, right: metrics().paddingX, bottom: 0, left: metrics().paddingX }}
@@ -150,9 +132,7 @@ export function Button(props: ButtonProps): SolidElement {
       grow={props.grow ?? (props.block ? 1 : 0)}
       justify="center"
       radius={props.radius ?? metrics().radius}
-      border={palette().border ? { width: 1, color: palette().border! } : undefined}
-      hoverBorder={palette().hoverBorder ?? undefined}
-      activeBorder={palette().activeBorder ?? undefined}
+      border={palette().border}
       onPress={props.disabled ? undefined : handlePress}
     >
       <view direction="row" align="center" justify="center" gap={6}>

@@ -165,6 +165,12 @@ impl Bridge {
         Callback::new(move |text: String| bridge.emit_text(id, text))
     }
 
+    /// Boolean state callbacks (hover/focus) ride the text channel as "1"/"0".
+    fn bool_cb(&self, id: u32) -> Callback<bool> {
+        let bridge = self.clone();
+        Callback::new(move |on: bool| bridge.emit_text(id, if on { "1".to_string() } else { "0".to_string() }))
+    }
+
     fn scroll_cb(&self, id: u32) -> Callback<[f32; 2]> {
         let bridge = self.clone();
         Callback::new(move |offset: [f32; 2]| bridge.emit_scroll(id, offset[0], offset[1]))
@@ -330,7 +336,7 @@ fn window_action(action: ProtoWindowAction) -> WidgetWindowAction {
 
 fn button_props(s: &ButtonSpec, bridge: &Bridge) -> ButtonProps {
     let mut props = ButtonProps::default()
-        .background(rgba_f32(s.background))
+        .background(rgba_f32(s.background.normal))
         .color(rgba_u8(s.color))
         .font_size(s.font_size)
         .padding(insets(s.padding))
@@ -340,25 +346,33 @@ fn button_props(s: &ButtonSpec, bridge: &Bridge) -> ButtonProps {
         .grow(s.grow)
         .justify(justify(s.justify))
         .radius(s.radius);
-    if let Some(c) = s.hover_background {
+    if let Some(c) = s.background.hover {
         props = props.hover_background(rgba_f32(c));
     }
-    if let Some(c) = s.active_background {
+    if let Some(c) = s.background.active {
         props = props.active_background(rgba_f32(c));
     }
-    if let Some(b) = border(s.border) {
+    if let Some(c) = s.background.focus {
+        props = props.focus_background(rgba_f32(c));
+    }
+    if let Some(b) = border(s.border.normal) {
         props = props.border(b.width, b.color);
     }
-    if let Some(c) = s.hover_border {
+    if let Some(c) = s.border.hover {
         props = props.hover_border(rgba_f32(c));
     }
-    if let Some(c) = s.active_border {
+    if let Some(c) = s.border.active {
         props = props.active_border(rgba_f32(c));
+    }
+    if let Some(c) = s.border.focus {
+        props = props.focus_border(rgba_f32(c));
     }
     if let Some(role) = s.window_role {
         props = props.window_role(window_role(role));
     }
     props.on_press = s.on_press.map(|id| bridge.unit_cb(id));
+    props.on_hover = s.on_hover.map(|id| bridge.bool_cb(id));
+    props.on_focus = s.on_focus.map(|id| bridge.bool_cb(id));
     props
 }
 
@@ -372,7 +386,7 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
         .letter_spacing(s.letter_spacing)
         .text_decoration(widget_text_decoration(s.text_decoration))
         .color(rgba_u8(s.color))
-        .background(rgba_f32(s.background))
+        .background(rgba_f32(s.background.normal))
         .padding(insets(s.padding))
         .margin(insets(s.margin))
         .width(length(s.width))
@@ -380,13 +394,22 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
         .grow(s.grow)
         .wrap(s.wrap)
         .radius(s.radius);
+    if let Some(c) = s.background.hover {
+        props = props.hover_background(rgba_f32(c));
+    }
+    if let Some(c) = s.background.focus {
+        props = props.focus_background(rgba_f32(c));
+    }
     if let Some(family) = &s.font_family {
         props = props.font_family(family.clone());
     }
-    if let Some(b) = border(s.border) {
+    if let Some(b) = border(s.border.normal) {
         props = props.border(b.width, b.color);
     }
-    if let Some(c) = s.focus_border {
+    if let Some(c) = s.border.hover {
+        props = props.hover_border(rgba_f32(c));
+    }
+    if let Some(c) = s.border.focus {
         props = props.focus_border(rgba_f32(c));
     }
     props.placeholder_color = rgba_u8(s.placeholder_color);
@@ -394,6 +417,8 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
     props.selection_color = rgba_f32(s.selection_color);
     props.on_change = s.on_change.map(|id| bridge.text_cb(id));
     props.on_submit = s.on_submit.map(|id| bridge.text_cb(id));
+    props.on_hover = s.on_hover.map(|id| bridge.bool_cb(id));
+    props.on_focus = s.on_focus.map(|id| bridge.bool_cb(id));
     props
 }
 
