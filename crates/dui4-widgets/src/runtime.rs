@@ -1457,6 +1457,43 @@ mod tests {
     }
 
     #[test]
+    fn local_edit_keeps_caret_when_remote_value_is_stale() {
+        let value = Rc::new(std::cell::RefCell::new("https://baidu.com".to_string()));
+        let source = Rc::clone(&value);
+        let mut rt = Runtime::new(move || {
+            input(
+                InputProps::default()
+                    .value(source.borrow().clone())
+                    .width(Length::Px(300.0)),
+            )
+        });
+        rt.set_viewport([400.0, 300.0]);
+        rt.sync();
+        let node = rt.root.unwrap();
+        assert!(rt.focus_node(node));
+        rt.sync();
+        rt.inputs
+            .get_mut(&node)
+            .unwrap()
+            .edit
+            .set_caret(13, false);
+
+        rt.key_down(Key::Backspace, Modifiers::default());
+        assert_eq!(rt.inputs.get(&node).unwrap().edit.text, "https://baid.com");
+        assert_eq!(rt.inputs.get(&node).unwrap().edit.cursor, 12);
+
+        rt.sync();
+        assert_eq!(rt.inputs.get(&node).unwrap().edit.text, "https://baid.com");
+        assert_eq!(rt.inputs.get(&node).unwrap().edit.cursor, 12);
+
+        *value.borrow_mut() = "https://baid.com".to_string();
+        rt.invalidate();
+        rt.sync();
+        assert_eq!(rt.inputs.get(&node).unwrap().edit.text, "https://baid.com");
+        assert_eq!(rt.inputs.get(&node).unwrap().edit.cursor, 12);
+    }
+
+    #[test]
     fn narrow_input_placeholder_stays_single_line() {
         let placeholder = "a very long placeholder that is much wider than the field";
         let mut rt = Runtime::new(move || {

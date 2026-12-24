@@ -277,9 +277,10 @@ impl Runtime {
             .inputs
             .entry(node)
             .or_insert_with(|| InputState::new(props.clone()));
+        let external_changed = state.props.value != props.value;
         state.props = props.clone();
         state.edit.multiline = props.wrap;
-        if state.edit.text != props.value {
+        if external_changed && state.edit.text != props.value {
             state.edit.set_text_external(props.value.clone());
         }
         let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
