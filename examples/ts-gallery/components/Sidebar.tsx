@@ -17,7 +17,7 @@ export function Sidebar(props: {
           <text sizePx={16} weight={600} color={t().heading} lineHeight={24} wrap={false}>
             dui4 · UI
           </text>
-          <Tag color="primary">alpha.6</Tag>
+          <Tag color="primary">alpha.7</Tag>
         </view>
         <text sizePx={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
           Ant Design Gallery

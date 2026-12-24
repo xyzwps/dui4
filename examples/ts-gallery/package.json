@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@dui4/core": "0.0.1-alpha.6",
-    "@dui4/solid": "0.0.1-alpha.6",
-    "@dui4/ui": "0.0.1-alpha.6",
+    "@dui4/core": "0.0.1-alpha.7",
+    "@dui4/solid": "0.0.1-alpha.7",
+    "@dui4/ui": "0.0.1-alpha.7",
     "solid-js": "2.0.6"
   }
 }

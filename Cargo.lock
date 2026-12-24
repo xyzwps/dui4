@@ -754,7 +754,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "dui4-bridge"
-version = "0.0.1-alpha.6"
+version = "0.0.1-alpha.7"
 dependencies = [
  "dui4-core",
  "dui4-layout",
@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "dui4-core"
-version = "0.0.1-alpha.6"
+version = "0.0.1-alpha.7"
 dependencies = [
  "dui4-gfx",
  "dui4-layout",
@@ -775,7 +775,7 @@ dependencies = [
 
 [[package]]
 name = "dui4-gfx"
-version = "0.0.1-alpha.6"
+version = "0.0.1-alpha.7"
 dependencies = [
  "bytemuck",
  "dui4-text",
@@ -786,14 +786,14 @@ dependencies = [
 
 [[package]]
 name = "dui4-layout"
-version = "0.0.1-alpha.6"
+version = "0.0.1-alpha.7"
 dependencies = [
  "taffy",
 ]
 
 [[package]]
 name = "dui4-qjs"
-version = "0.0.1-alpha.6"
+version = "0.0.1-alpha.7"
 dependencies = [
  "dui4-bridge",
  "dui4-widgets",
@@ -802,14 +802,14 @@ dependencies = [
 
 [[package]]
 name = "dui4-text"
-version = "0.0.1-alpha.6"
+version = "0.0.1-alpha.7"
 dependencies = [
  "cosmic-text",
 ]
 
 [[package]]
 name = "dui4-widgets"
-version = "0.0.1-alpha.6"
+version = "0.0.1-alpha.7"
 dependencies = [
  "accesskit",
  "accesskit_winit",
