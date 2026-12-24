@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@dui4/core": "0.0.1-alpha.10",
-    "@dui4/router": "0.0.1-alpha.10",
-    "@dui4/solid": "0.0.1-alpha.10",
-    "@dui4/ui": "0.0.1-alpha.10",
+    "@dui4/core": "0.0.1-alpha.11",
+    "@dui4/router": "0.0.1-alpha.11",
+    "@dui4/solid": "0.0.1-alpha.11",
+    "@dui4/ui": "0.0.1-alpha.11",
     "solid-js": "2.0.6"
   }
 }
