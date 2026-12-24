@@ -10,13 +10,13 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [ ] CSS
 - [ ] Scrollbar styling
 - [x] Image
-- [ ] Fonts
+- [x] Fonts
 - [x] Components library
 - [ ] Theme follow system
 - [ ] Radius
 - [ ] Native executables
 - [ ] npm/ui has a lot of details to deal with
-- [ ] sizePx is weird!!
+- [x] sizePx is weird!!
 - [ ] Research router solution
 - [ ] Animation
 - [ ] Background
