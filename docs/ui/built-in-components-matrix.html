@@ -22,7 +22,7 @@
 
 <h1>Built-in Components — Props &amp; Events Matrix</h1>
 <p class="note">The 7 built-in components mirror the 7 protocol node kinds (protocol v12). Every built-in also accepts <code>ref</code> and <code>children</code>. Green = supported, gray = not supported. Details in <code>built-in-components.md</code>.</p>
-<p class="note">Since v12, <code>background</code> and <code>border</code> on <code>button</code> and <code>input</code> accept two forms: a plain value (<code>background="…"</code>) or a state map (<code>background={{normal, hover, active, focus}}</code>). Missing state slots fall back to theme-derived shades (<code>button</code>) or the plain value; <code>input</code> resolves <code>hover</code>/<code>focus</code> and ignores <code>active</code>. The old <code>hoverBackground</code> / <code>activeBackground</code> / <code>hoverBorder</code> / <code>activeBorder</code> / <code>focusBorder</code> props are removed.</p>
+<p class="note">Since v12, <code>background</code> and <code>borderColor</code> on <code>button</code> and <code>input</code> accept two forms: a plain value (<code>background="…"</code>) or a state map (<code>background={{normal, hover, active, focus}}</code>). <code>borderWidth</code> is single-valued (layout is stateless); it defaults to <code>1</code> when <code>borderColor</code> is present and <code>0</code> otherwise. Missing state slots fall back to theme-derived shades (<code>button</code>) or the plain value; <code>input</code> resolves <code>hover</code>/<code>focus</code> and ignores <code>active</code>. The old <code>hoverBackground</code> / <code>activeBackground</code> / <code>hoverBorder</code> / <code>activeBorder</code> / <code>focusBorder</code> props are removed.</p>
 
 <h2>Props</h2>
 <table>
@@ -51,7 +51,8 @@
     <tr><th class="row">width</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td></tr>
     <tr><th class="row">height</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td><td class="yes"></td></tr>
     <tr><th class="row">radius</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
-    <tr><th class="row">border</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">borderWidth</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
+    <tr><th class="row">borderColor</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="yes"></td><td class="no"></td></tr>
     <tr><th class="row">windowRole</th><td class="yes"></td><td class="no"></td><td class="yes"></td><td class="no"></td><td class="no"></td><td class="no"></td><td class="no"></td></tr>
 
     <tr class="group"><td colspan="8">Typography</td></tr>

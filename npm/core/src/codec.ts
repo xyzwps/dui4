@@ -2,8 +2,6 @@
 // Mirrors the golden vectors in crates/dui4-bridge/src/protocol.rs; any format change must be made on both sides.
 
 import {
-  type BorderSpec,
-  type BorderStates,
   type ColorStates,
   type Command,
   type Dim,
@@ -162,20 +160,8 @@ function encodeDim(w: Writer, d: Dim): void {
   if (d.t !== 0) w.f32(d.v);
 }
 
-function encodeBorder(w: Writer, b: BorderSpec): void {
-  w.f32(b.width);
-  encodeRgba(w, b.color);
-}
-
 function encodeColorStates(w: Writer, s: ColorStates): void {
   encodeRgba(w, s.normal);
-  w.opt(s.hover, (c) => encodeRgba(w, c));
-  w.opt(s.active, (c) => encodeRgba(w, c));
-  w.opt(s.focus, (c) => encodeRgba(w, c));
-}
-
-function encodeBorderStates(w: Writer, s: BorderStates): void {
-  w.opt(s.normal, (b) => encodeBorder(w, b));
   w.opt(s.hover, (c) => encodeRgba(w, c));
   w.opt(s.active, (c) => encodeRgba(w, c));
   w.opt(s.focus, (c) => encodeRgba(w, c));
@@ -197,7 +183,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       encodeDim(w, s.width);
       encodeDim(w, s.height);
       w.f32(s.radius);
-      w.opt(s.border, (b) => encodeBorder(w, b));
+      w.f32(s.border_width);
+      w.opt(s.border_color, (c) => encodeRgba(w, c));
       w.opt(s.window_role, (r) => w.varint(r));
       break;
     }
@@ -229,7 +216,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.opt(s.on_press, (id) => w.varint(id));
       w.opt(s.on_hover, (id) => w.varint(id));
       w.opt(s.on_focus, (id) => w.varint(id));
-      encodeBorderStates(w, s.border);
+      w.f32(s.border_width);
+      w.opt(s.border_color, (c) => encodeColorStates(w, c));
       w.f32(s.radius);
       encodeDim(w, s.height);
       w.f32(s.grow);
@@ -258,7 +246,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.opt(s.on_hover, (id) => w.varint(id));
       w.opt(s.on_focus, (id) => w.varint(id));
       w.f32(s.radius);
-      encodeBorderStates(w, s.border);
+      w.f32(s.border_width);
+      w.opt(s.border_color, (c) => encodeColorStates(w, c));
       w.varint(s.font_weight);
       w.opt(s.font_family, (v) => w.str(v));
       w.varint(s.font_style);
@@ -276,7 +265,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.gap);
       w.opt(s.background, (c) => encodeRgba(w, c));
       w.f32(s.radius);
-      w.opt(s.border, (b) => encodeBorder(w, b));
+      w.f32(s.border_width);
+      w.opt(s.border_color, (c) => encodeRgba(w, c));
       w.opt(s.on_scroll, (id) => w.varint(id));
       break;
     }
@@ -293,7 +283,8 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.f32(s.gap);
       encodeDim(w, s.width);
       w.f32(s.radius);
-      w.opt(s.border, (b) => encodeBorder(w, b));
+      w.f32(s.border_width);
+      w.opt(s.border_color, (c) => encodeRgba(w, c));
       break;
     }
     case "image": {

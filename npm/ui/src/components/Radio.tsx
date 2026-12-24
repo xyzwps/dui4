@@ -69,7 +69,8 @@ function RadioRoot(props: RadioProps): SolidElement {
           height={16}
           radius={8}
           background={bg()}
-          border={{ width: 1, color: border() }}
+          borderWidth={1}
+          borderColor={border()}
           justify="center"
           align="center"
         >

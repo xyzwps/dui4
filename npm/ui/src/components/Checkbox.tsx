@@ -49,7 +49,8 @@ export function Checkbox(props: CheckboxProps): SolidElement {
           height={16}
           radius={4}
           background={boxBg()}
-          border={{ width: 1, color: boxBorder() }}
+          borderWidth={1}
+          borderColor={boxBorder()}
           justify="center"
           align="center"
         >

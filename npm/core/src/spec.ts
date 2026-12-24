@@ -3,8 +3,6 @@
 import { namedColorHex } from "./colors";
 import type {
   Axis,
-  BorderSpec,
-  BorderStates,
   ColorStates,
   CrossAlign,
   Dim,
@@ -34,27 +32,18 @@ export type ImageFitInput = "contain" | "cover" | "fill";
 export type FontStyleInput = "normal" | "italic" | "oblique";
 export type TextDecorationInput = "none" | "underline" | "line-through" | "overline";
 export type WindowRoleInput = "drag" | "minimize" | "maximize" | "close";
-export interface BorderInput {
-  width?: number;
-  color: Color;
-}
 
 /** State-keyed style slots; `normal` falls back to the theme when omitted. */
-export interface ColorStatesInput {
-  normal?: Color;
-  hover?: Color;
-  active?: Color;
-  focus?: Color;
-}
-export interface BorderStatesInput {
-  normal?: BorderInput;
-  hover?: Color;
-  active?: Color;
-  focus?: Color;
+export interface StatesInput<T> {
+  normal?: T;
+  hover?: T;
+  active?: T;
+  focus?: T;
 }
 /** Plain value, or per-state map: `background="red"` / `background={{ hover: "blue" }}` */
-export type StatefulColorInput = Color | ColorStatesInput;
-export type StatefulBorderInput = BorderInput | BorderStatesInput;
+export type StatesValue<T> = T | StatesInput<T>;
+export type ColorStatesInput = StatesInput<Color>;
+export type StatefulColorInput = StatesValue<Color>;
 
 export const AXIS: Record<AxisInput, Axis> = {
   row: 0,
@@ -136,9 +125,8 @@ export function toDim(v: DimInput | undefined): Dim {
   throw new Error(`不支持的尺寸写法：${v}`);
 }
 
-export function toBorder(v: BorderInput | undefined): BorderSpec | null {
-  if (v === undefined) return null;
-  return { width: v.width ?? 1, color: toRgba(v.color) };
+export function toBorderWidth(width: number | undefined, hasColor: boolean): number {
+  return width ?? (hasColor ? 1 : 0);
 }
 
 export function toFontFamily(v: string | null | undefined): string | null {
@@ -157,16 +145,6 @@ export function toColorStates(v: StatefulColorInput | undefined, fallback: Color
   const s: ColorStatesInput = isStateMap(v) ? (v as ColorStatesInput) : { normal: v as Color | undefined };
   return {
     normal: toRgba(s.normal ?? fallback),
-    hover: s.hover ? toRgba(s.hover) : null,
-    active: s.active ? toRgba(s.active) : null,
-    focus: s.focus ? toRgba(s.focus) : null,
-  };
-}
-
-export function toBorderStates(v: StatefulBorderInput | undefined): BorderStates {
-  const s: BorderStatesInput = isStateMap(v) ? (v as BorderStatesInput) : { normal: v as BorderInput | undefined };
-  return {
-    normal: toBorder(s.normal),
     hover: s.hover ? toRgba(s.hover) : null,
     active: s.active ? toRgba(s.active) : null,
     focus: s.focus ? toRgba(s.focus) : null,

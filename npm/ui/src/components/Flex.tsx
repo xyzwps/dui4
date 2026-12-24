@@ -1,6 +1,6 @@
 // Ant Design style Flex layout container.
 
-import type { AlignInput, BorderInput, Color, DimInput, InsetsInput, JustifyInput } from "@dui4/core/spec";
+import type { AlignInput, Color, DimInput, InsetsInput, JustifyInput } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { type GapSize, resolveGap } from "../internal";
 
@@ -21,7 +21,8 @@ export interface FlexProps {
   margin?: InsetsInput | number;
   background?: Color | null;
   radius?: number;
-  border?: BorderInput;
+  borderWidth?: number;
+  borderColor?: Color;
   children?: SolidElement;
 }
 
@@ -51,7 +52,8 @@ export function Flex(props: FlexProps): SolidElement {
       margin={props.margin}
       background={props.background}
       radius={props.radius ?? 0}
-      border={props.border}
+      borderWidth={props.borderWidth}
+      borderColor={props.borderColor}
     >
       {props.children}
     </view>

@@ -16,7 +16,6 @@ import {
   type AlignInput,
   AXIS,
   type AxisInput,
-  type BorderInput,
   type Color,
   type DimInput,
   FIT,
@@ -26,12 +25,10 @@ import {
   type InsetsInput,
   JUSTIFY,
   type JustifyInput,
-  type StatefulBorderInput,
   type StatefulColorInput,
   TEXT_DECORATION,
   type TextDecorationInput,
-  toBorder,
-  toBorderStates,
+  toBorderWidth,
   toColorStates,
   toDim,
   toFontFamily,
@@ -403,7 +400,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           width: toDim(p.width as DimInput | undefined),
           height: toDim(p.height as DimInput | undefined),
           radius: (p.radius as number | undefined) ?? 0,
-          border: toBorder(p.border as BorderInput | undefined),
+          border_width: toBorderWidth(p.borderWidth as number | undefined, p.borderColor !== undefined),
+          border_color: p.borderColor ? toRgba(p.borderColor as Color) : null,
           window_role: p.windowRole ? WINDOW_ROLE[p.windowRole as WindowRoleInput] : null,
         };
         return { type: "view", spec };
@@ -486,7 +484,9 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           on_press: sink.registerCallback(node.id, 0, onPress ? () => onPress() : null),
           on_hover: sink.registerCallback(node.id, 1, onHover ? (text) => onHover(text === "1") : null),
           on_focus: sink.registerCallback(node.id, 2, onFocus ? (text) => onFocus(text === "1") : null),
-          border: toBorderStates(p.border as StatefulBorderInput | undefined),
+          border_width: toBorderWidth(p.borderWidth as number | undefined, p.borderColor !== undefined),
+          border_color:
+            p.borderColor === undefined ? null : toColorStates(p.borderColor as StatefulColorInput, [0, 0, 0, 0]),
           radius: (p.radius as number | undefined) ?? 0,
           height: toDim(p.height as DimInput | undefined),
           grow: (p.grow as number | undefined) ?? 0,
@@ -526,7 +526,9 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           on_hover: sink.registerCallback(node.id, 3, onHover ? (text) => onHover(text === "1") : null),
           on_focus: sink.registerCallback(node.id, 4, onFocus ? (text) => onFocus(text === "1") : null),
           radius: (p.radius as number | undefined) ?? 0,
-          border: toBorderStates(p.border as StatefulBorderInput | undefined),
+          border_width: toBorderWidth(p.borderWidth as number | undefined, p.borderColor !== undefined),
+          border_color:
+            p.borderColor === undefined ? null : toColorStates(p.borderColor as StatefulColorInput, [0, 0, 0, 0]),
           font_weight: (p.fontWeight as number | undefined) ?? 400,
           font_family: toFontFamily(p.fontFamily as string | undefined),
           font_style: FONT_STYLE[(p.fontStyle as FontStyleInput | undefined) ?? "normal"],
@@ -545,7 +547,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           gap: (p.gap as number | undefined) ?? 0,
           background: p.background == null ? null : toRgba(p.background as Color),
           radius: (p.radius as number | undefined) ?? 0,
-          border: toBorder(p.border as BorderInput | undefined),
+          border_width: toBorderWidth(p.borderWidth as number | undefined, p.borderColor !== undefined),
+          border_color: p.borderColor ? toRgba(p.borderColor as Color) : null,
           on_scroll: sink.registerCallback(node.id, 0, onScroll ? (_text, x = 0, y = 0) => onScroll(x, y) : null),
         };
         return { type: "scroll", spec };
@@ -568,7 +571,8 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           gap: (p.gap as number | undefined) ?? t.space.xs,
           width: toDim(p.width as DimInput | undefined),
           radius: (p.radius as number | undefined) ?? 0,
-          border: toBorder(p.border as BorderInput | undefined),
+          border_width: toBorderWidth(p.borderWidth as number | undefined, p.borderColor !== undefined),
+          border_color: p.borderColor ? toRgba(p.borderColor as Color) : null,
         };
         return { type: "overlay", spec };
       }

@@ -3,14 +3,12 @@
 import type {
   AlignInput,
   AxisInput,
-  BorderInput,
   Color,
   DimInput,
   FontStyleInput,
   ImageFitInput,
   InsetsInput,
   JustifyInput,
-  StatefulBorderInput,
   StatefulColorInput,
   TextDecorationInput,
   WindowRoleInput,
@@ -39,7 +37,8 @@ export interface ViewProps extends BaseProps {
   width?: DimInput;
   height?: DimInput;
   radius?: number;
-  border?: BorderInput;
+  borderWidth?: number;
+  borderColor?: Color;
   windowRole?: WindowRoleInput;
 }
 
@@ -73,7 +72,8 @@ export interface ButtonProps extends BaseProps {
   margin?: InsetsInput | number;
   width?: DimInput;
   justify?: JustifyInput;
-  border?: StatefulBorderInput;
+  borderWidth?: number;
+  borderColor?: StatefulColorInput;
   radius?: number;
   height?: DimInput;
   grow?: number;
@@ -96,7 +96,8 @@ export interface InputProps extends BaseProps {
   grow?: number;
   wrap?: boolean;
   radius?: number;
-  border?: StatefulBorderInput;
+  borderWidth?: number;
+  borderColor?: StatefulColorInput;
   fontWeight?: number;
   fontFamily?: string;
   fontStyle?: FontStyleInput;
@@ -116,7 +117,8 @@ export interface ScrollProps extends BaseProps {
   gap?: number;
   background?: Color | null;
   radius?: number;
-  border?: BorderInput;
+  borderWidth?: number;
+  borderColor?: Color;
   onScroll?: (x: number, y: number) => void;
 }
 
@@ -131,5 +133,6 @@ export interface OverlayProps extends BaseProps {
   gap?: number;
   width?: DimInput;
   radius?: number;
-  border?: BorderInput;
+  borderWidth?: number;
+  borderColor?: Color;
 }

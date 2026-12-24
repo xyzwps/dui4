@@ -54,7 +54,8 @@ export function Alert(props: AlertProps): SolidElement {
       padding={props.padding ?? { top: 8, right: 12, bottom: 8, left: 12 }}
       radius={t().borderRadiusLG}
       background={palette().background}
-      border={{ width: 1, color: palette().border }}
+      borderWidth={1}
+      borderColor={palette().border}
     >
       <Show when={props.showIcon}>
         <view height={t().lineHeight} justify="center" align="center">

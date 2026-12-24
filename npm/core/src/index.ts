@@ -25,7 +25,6 @@ export {
 export type {
   AlignInput,
   AxisInput,
-  BorderStatesInput,
   ButtonOptions,
   Child,
   Color,
@@ -40,8 +39,9 @@ export type {
   NodeRef,
   OverlayOptions,
   ScrollOptions,
-  StatefulBorderInput,
   StatefulColorInput,
+  StatesInput,
+  StatesValue,
   TextDecorationInput,
   TextOptions,
   ViewOptions,

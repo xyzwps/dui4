@@ -44,7 +44,8 @@ export function PrimitivesPage() {
           caretColor={t().primary}
           padding={{ top: 4, right: 11, bottom: 4, left: 11 }}
           radius={t().borderRadius}
-          border={{ normal: { width: 1, color: t().border }, focus: t().primary }}
+          borderWidth={1}
+          borderColor={{ normal: t().border, focus: t().primary }}
           onChange={(text) => setName(text)}
         />
         <text fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
@@ -133,7 +134,8 @@ export function PrimitivesPage() {
               padding={{ top: 0, right: 15, bottom: 0, left: 15 }}
               height={32}
               radius={t().borderRadius}
-              border={{ width: 1, color: t().border }}
+              borderWidth={1}
+              borderColor={t().border}
             >
               Show overlay
             </button>
@@ -152,7 +154,8 @@ export function PrimitivesPage() {
             gap={4}
             width={220}
             radius={t().borderRadiusLG}
-            border={{ width: 1, color: t().borderSecondary }}
+            borderWidth={1}
+            borderColor={t().borderSecondary}
           >
             <view direction="column" gap={4}>
               <text fontSize={t().fontSize} color={t().text} lineHeight={t().lineHeight}>

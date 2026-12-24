@@ -156,8 +156,9 @@ export function Select(props: SelectProps): SolidElement {
         height={metrics().height}
         justify="space-between"
         radius={metrics().radius}
-        border={{
-          normal: { width: 1, color: baseBorder() },
+        borderWidth={1}
+        borderColor={{
+          normal: baseBorder(),
           hover: props.disabled ? t().border : statusHover(t(), props.status),
           active: props.disabled ? t().border : statusActive(t(), props.status),
         }}
@@ -188,7 +189,8 @@ export function Select(props: SelectProps): SolidElement {
         gap={4}
         width={controlWidth()}
         radius={t().borderRadiusLG}
-        border={{ width: 1, color: t().borderSecondary }}
+        borderWidth={1}
+        borderColor={t().borderSecondary}
       >
         <scroll width="100%" height={listHeight()} onScroll={virtual() ? (_x, y) => setScrollTop(y) : undefined}>
           <Show when={range().start > 0}>

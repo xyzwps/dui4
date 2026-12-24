@@ -39,7 +39,8 @@ export function Card(props: CardProps): SolidElement {
       margin={props.margin}
       background={t().bgContainer}
       radius={t().borderRadiusLG}
-      border={outlined() ? { width: 1, color: t().borderSecondary } : undefined}
+      borderWidth={outlined() ? 1 : undefined}
+      borderColor={outlined() ? t().borderSecondary : undefined}
     >
       <Show when={hasHeader()}>
         <view direction="row" align="center" justify="space-between" gap={12} padding={headPadding()}>

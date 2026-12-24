@@ -16,22 +16,9 @@ export interface Rgba {
   a: number;
 }
 
-export interface BorderSpec {
-  width: number;
-  color: Rgba;
-}
-
 /** Per-state color slots; `normal` is theme-resolved TS-side, null state slots mean "derive/fall back Rust-side". */
 export interface ColorStates {
   normal: Rgba;
-  hover: Rgba | null;
-  active: Rgba | null;
-  focus: Rgba | null;
-}
-
-/** Per-state border slots; non-normal states override the border color only. */
-export interface BorderStates {
-  normal: BorderSpec | null;
   hover: Rgba | null;
   active: Rgba | null;
   focus: Rgba | null;
@@ -62,7 +49,8 @@ export interface ViewSpec {
   width: Dim;
   height: Dim;
   radius: number;
-  border: BorderSpec | null;
+  border_width: number;
+  border_color: Rgba | null;
   window_role: WindowRole | null;
 }
 
@@ -90,7 +78,8 @@ export interface ButtonSpec {
   on_press: number | null;
   on_hover: number | null;
   on_focus: number | null;
-  border: BorderStates;
+  border_width: number;
+  border_color: ColorStates | null;
   radius: number;
   height: Dim;
   grow: number;
@@ -117,7 +106,8 @@ export interface InputSpec {
   on_hover: number | null;
   on_focus: number | null;
   radius: number;
-  border: BorderStates;
+  border_width: number;
+  border_color: ColorStates | null;
   font_weight: number;
   font_family: string | null;
   font_style: FontStyle;
@@ -133,7 +123,8 @@ export interface ScrollSpec {
   gap: number;
   background: Rgba | null;
   radius: number;
-  border: BorderSpec | null;
+  border_width: number;
+  border_color: Rgba | null;
   on_scroll: number | null;
 }
 
@@ -148,7 +139,8 @@ export interface OverlaySpec {
   gap: number;
   width: Dim;
   radius: number;
-  border: BorderSpec | null;
+  border_width: number;
+  border_color: Rgba | null;
 }
 
 export interface ImageSpec {

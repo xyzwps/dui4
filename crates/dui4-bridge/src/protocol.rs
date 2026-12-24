@@ -142,34 +142,10 @@ impl Rgba {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
-pub struct BorderSpec {
-    pub width: f32,
-    pub color: Rgba,
-}
-
-impl Default for BorderSpec {
-    fn default() -> Self {
-        Self {
-            width: 1.0,
-            color: Rgba::new(0.0, 0.0, 0.0, 1.0),
-        }
-    }
-}
-
 /// Per-state color slots; `normal` is resolved TS-side against the theme, null state slots mean "derive/fall back engine-side".
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct ColorStates {
     pub normal: Rgba,
-    pub hover: Option<Rgba>,
-    pub active: Option<Rgba>,
-    pub focus: Option<Rgba>,
-}
-
-/// Per-state border slots; non-normal states override the border color only.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
-pub struct BorderStates {
-    pub normal: Option<BorderSpec>,
     pub hover: Option<Rgba>,
     pub active: Option<Rgba>,
     pub focus: Option<Rgba>,
@@ -257,7 +233,8 @@ pub struct ViewSpec {
     pub width: Dim,
     pub height: Dim,
     pub radius: f32,
-    pub border: Option<BorderSpec>,
+    pub border_width: f32,
+    pub border_color: Option<Rgba>,
     pub window_role: Option<WindowRole>,
 }
 
@@ -275,7 +252,8 @@ impl Default for ViewSpec {
             width: Dim::Auto,
             height: Dim::Auto,
             radius: 0.0,
-            border: None,
+            border_width: 0.0,
+            border_color: None,
             window_role: None,
         }
     }
@@ -324,7 +302,8 @@ pub struct ButtonSpec {
     pub on_press: Option<u32>,
     pub on_hover: Option<u32>,
     pub on_focus: Option<u32>,
-    pub border: BorderStates,
+    pub border_width: f32,
+    pub border_color: Option<ColorStates>,
     pub radius: f32,
     pub height: Dim,
     pub grow: f32,
@@ -349,7 +328,8 @@ impl Default for ButtonSpec {
             on_press: None,
             on_hover: None,
             on_focus: None,
-            border: BorderStates::default(),
+            border_width: 0.0,
+            border_color: None,
             radius: 0.0,
             height: Dim::Auto,
             grow: 0.0,
@@ -379,7 +359,8 @@ pub struct InputSpec {
     pub on_hover: Option<u32>,
     pub on_focus: Option<u32>,
     pub radius: f32,
-    pub border: BorderStates,
+    pub border_width: f32,
+    pub border_color: Option<ColorStates>,
     pub font_weight: u16,
     pub font_family: Option<String>,
     pub font_style: FontStyle,
@@ -414,7 +395,8 @@ impl Default for InputSpec {
             on_hover: None,
             on_focus: None,
             radius: 0.0,
-            border: BorderStates::default(),
+            border_width: 0.0,
+            border_color: None,
             font_weight: 400,
             font_family: None,
             font_style: FontStyle::Normal,
@@ -433,7 +415,8 @@ pub struct ScrollSpec {
     pub gap: f32,
     pub background: Option<Rgba>,
     pub radius: f32,
-    pub border: Option<BorderSpec>,
+    pub border_width: f32,
+    pub border_color: Option<Rgba>,
     pub on_scroll: Option<u32>,
 }
 
@@ -447,7 +430,8 @@ impl Default for ScrollSpec {
             gap: 0.0,
             background: None,
             radius: 0.0,
-            border: None,
+            border_width: 0.0,
+            border_color: None,
             on_scroll: None,
         }
     }
@@ -465,7 +449,8 @@ pub struct OverlaySpec {
     pub gap: f32,
     pub width: Dim,
     pub radius: f32,
-    pub border: Option<BorderSpec>,
+    pub border_width: f32,
+    pub border_color: Option<Rgba>,
 }
 
 impl Default for OverlaySpec {
@@ -481,7 +466,8 @@ impl Default for OverlaySpec {
             gap: 4.0,
             width: Dim::Auto,
             radius: 0.0,
-            border: None,
+            border_width: 0.0,
+            border_color: None,
         }
     }
 }

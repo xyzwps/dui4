@@ -1,6 +1,6 @@
 // Ant Design style Button built on the dui4 button primitive.
 
-import type { BorderStatesInput, Color, ColorStatesInput, DimInput, InsetsInput } from "@dui4/core/spec";
+import type { Color, ColorStatesInput, DimInput, InsetsInput } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { createMemo, Show } from "solid-js";
 import { transparent } from "../internal";
@@ -31,7 +31,7 @@ export interface ButtonProps {
 interface ButtonPalette {
   background: ColorStatesInput;
   color: Color;
-  border?: BorderStatesInput;
+  border?: ColorStatesInput;
 }
 
 function paletteFor(t: AntdTheme, type: ButtonType, danger: boolean, disabled: boolean): ButtonPalette {
@@ -78,14 +78,14 @@ function paletteFor(t: AntdTheme, type: ButtonType, danger: boolean, disabled: b
     return {
       background: { normal: t.bgContainerDisabled, hover: t.bgContainerDisabled, active: t.bgContainerDisabled },
       color: t.textDisabled,
-      border: { normal: { color: t.border }, hover: t.border, active: t.border },
+      border: { normal: t.border, hover: t.border, active: t.border },
     };
   }
   return {
     background: { normal: t.bgContainer, hover: t.bgContainer, active: t.bgContainer },
     color: danger ? t.error : t.text,
     border: {
-      normal: { color: danger ? t.error : t.border },
+      normal: danger ? t.error : t.border,
       hover: danger ? t.errorHover : t.primaryHover,
       active: danger ? t.errorActive : t.primaryActive,
     },
@@ -132,7 +132,8 @@ export function Button(props: ButtonProps): SolidElement {
       grow={props.grow ?? (props.block ? 1 : 0)}
       justify="center"
       radius={props.radius ?? metrics().radius}
-      border={palette().border}
+      borderWidth={palette().border ? 1 : undefined}
+      borderColor={palette().border}
       onPress={props.disabled ? undefined : handlePress}
     >
       <view direction="row" align="center" justify="center" gap={6}>

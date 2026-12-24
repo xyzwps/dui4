@@ -11,7 +11,7 @@ use dui4_widgets::{
 };
 
 use crate::protocol::{
-    Axis, BorderSpec, ButtonSpec, Command, CrossAlign, Dim, Event, FontStyle as ProtoFontStyle,
+    Axis, ButtonSpec, Command, CrossAlign, Dim, Event, FontStyle as ProtoFontStyle,
     ImageFit as ProtoImageFit, ImageSpec, InputSpec, Insets, LayerSide, LayoutResult, MainAlign,
     NodeKind, Outgoing, OverlaySpec, Rgba, ScrollSpec, TextDecoration as ProtoTextDecoration,
     ViewSpec, WindowAction as ProtoWindowAction, WindowRole as ProtoWindowRole,
@@ -292,13 +292,6 @@ fn placement(p: LayerSide) -> Placement {
     }
 }
 
-fn border(b: Option<BorderSpec>) -> Option<Border> {
-    b.map(|b| Border {
-        width: b.width,
-        color: rgba_f32(b.color),
-    })
-}
-
 fn view_props(s: &ViewSpec) -> ViewProps {
     ViewProps {
         direction: direction(s.direction),
@@ -312,7 +305,9 @@ fn view_props(s: &ViewSpec) -> ViewProps {
         width: length(s.width),
         height: length(s.height),
         radius: s.radius,
-        border: border(s.border),
+        border: s
+            .border_color
+            .map(|c| Border { width: s.border_width, color: rgba_f32(c) }),
         window_role: s.window_role.map(window_role),
     }
 }
@@ -355,17 +350,17 @@ fn button_props(s: &ButtonSpec, bridge: &Bridge) -> ButtonProps {
     if let Some(c) = s.background.focus {
         props = props.focus_background(rgba_f32(c));
     }
-    if let Some(b) = border(s.border.normal) {
-        props = props.border(b.width, b.color);
-    }
-    if let Some(c) = s.border.hover {
-        props = props.hover_border(rgba_f32(c));
-    }
-    if let Some(c) = s.border.active {
-        props = props.active_border(rgba_f32(c));
-    }
-    if let Some(c) = s.border.focus {
-        props = props.focus_border(rgba_f32(c));
+    if let Some(bc) = s.border_color {
+        props = props.border(s.border_width, rgba_f32(bc.normal));
+        if let Some(c) = bc.hover {
+            props = props.hover_border(rgba_f32(c));
+        }
+        if let Some(c) = bc.active {
+            props = props.active_border(rgba_f32(c));
+        }
+        if let Some(c) = bc.focus {
+            props = props.focus_border(rgba_f32(c));
+        }
     }
     if let Some(role) = s.window_role {
         props = props.window_role(window_role(role));
@@ -403,14 +398,14 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
     if let Some(family) = &s.font_family {
         props = props.font_family(family.clone());
     }
-    if let Some(b) = border(s.border.normal) {
-        props = props.border(b.width, b.color);
-    }
-    if let Some(c) = s.border.hover {
-        props = props.hover_border(rgba_f32(c));
-    }
-    if let Some(c) = s.border.focus {
-        props = props.focus_border(rgba_f32(c));
+    if let Some(bc) = s.border_color {
+        props = props.border(s.border_width, rgba_f32(bc.normal));
+        if let Some(c) = bc.hover {
+            props = props.hover_border(rgba_f32(c));
+        }
+        if let Some(c) = bc.focus {
+            props = props.focus_border(rgba_f32(c));
+        }
     }
     props.placeholder_color = rgba_u8(s.placeholder_color);
     props.caret_color = rgba_f32(s.caret_color);
@@ -431,8 +426,8 @@ fn scroll_props(s: &ScrollSpec, bridge: &Bridge) -> ScrollProps {
         .gap(s.gap)
         .radius(s.radius);
     props.background = s.background.map(rgba_f32);
-    if let Some(b) = border(s.border) {
-        props = props.border(b.width, b.color);
+    if let Some(c) = s.border_color {
+        props = props.border(s.border_width, rgba_f32(c));
     }
     props.on_scroll = s.on_scroll.map(|id| bridge.scroll_cb(id));
     props
@@ -448,8 +443,8 @@ fn overlay_props(s: &OverlaySpec, bridge: &Bridge) -> OverlayProps {
         .width(length(s.width))
         .radius(s.radius);
     props.background = s.background.map(rgba_f32);
-    if let Some(b) = border(s.border) {
-        props = props.border(b.width, b.color);
+    if let Some(c) = s.border_color {
+        props = props.border(s.border_width, rgba_f32(c));
     }
     props.on_dismiss = s.on_dismiss.map(|id| bridge.unit_cb(id));
     props

@@ -157,7 +157,8 @@ function SettingsPage(props: SettingsPageProps) {
             background={t().fillAlter}
             padding={12}
             radius={t().borderRadius}
-            border={{ width: 1, color: t().borderSecondary }}
+            borderWidth={1}
+            borderColor={t().borderSecondary}
           >
             <text fontSize={13} color={t().text} lineHeight={20} wrap={true} fontFamily={props.fontFamily}>
               GET https://httpbin.org/get
@@ -405,7 +406,8 @@ function App() {
         width="100%"
         background={t().bgContainer}
         radius={t().borderRadiusLG}
-        border={{ width: 1, color: t().borderSecondary }}
+        borderWidth={1}
+        borderColor={t().borderSecondary}
         padding={16}
         gap={10}
       >

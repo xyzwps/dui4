@@ -52,7 +52,8 @@ export function Tag(props: TagProps): SolidElement {
       padding={{ top: 0, right: props.closable ? 4 : 8, bottom: 0, left: 8 }}
       radius={t().borderRadiusSM}
       background={palette().background}
-      border={{ width: 1, color: palette().border }}
+      borderWidth={1}
+      borderColor={palette().border}
       margin={props.margin}
     >
       <Label fontSize={t().fontSizeSM} color={palette().text} lineHeight={t().lineHeightSM} wrap={false}>

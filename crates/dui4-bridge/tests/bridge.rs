@@ -2,12 +2,12 @@ use dui4_bridge::*;
 use dui4_widgets::Key;
 
 // Byte-for-byte identical to the golden vectors in npm/core/test/codec.test.ts (locks the wire format across languages)
-const PATCH_HEX: &str = "0c0100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f0000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
+const PATCH_HEX: &str = "0c0100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c84200000080400000803f010000803e0000803e0000803e0000803f0000020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
 const BATCH_HEX: &str = "0c000003000c010361626300040001";
 const LAYOUT_HEX: &str = "0c01070000c03f000000400000f24100000041";
 const THEME_BATCH_HEX: &str = "0c0000010201";
 const SCROLL_BATCH_HEX: &str = "0c000001030c0000000000004042";
-const ALL_NODES_HEX: &str = "0c010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f0100000b010a00020000803e6666e63e6666663f0000803f019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f00f6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114011900010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f000000c04001000000420000803f0103000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803f000001295c0f3e9a99193eec51383e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e000000410000204100000041000020410000000000000000000000000000000000010000184200000000000115011600011a0000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000001cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f0118000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
+const ALL_NODES_HEX: &str = "0c010006000a00000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000803f010000003f0000003f0000003f0000803f0100000b010a00020000803e6666e63e6666663f0000803f019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f00f6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f0101140119000000803f01cdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f000000c04001000000420000803f0103000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803f000001295c0f3e9a99193eec51383e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e000000410000204100000041000020410000000000000000000000000000000000010000184200000000000115011600011a0000c0400000803f01cdcccc3ecdcccc3ecdcccc3e0000803f000001cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f000000410000803f01cdcccc3ecdcccc3ecdcccc3e0000803f0118000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f000000410000004100000041000000410000804000000000410000803f01cdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
 
 fn text_node(s: &str) -> NodeKind {
     NodeKind::Text(TextSpec {
@@ -786,10 +786,8 @@ fn protocol_golden_hex() {
                     background: Some(Rgba::new(0.25, 0.5, 0.75, 1.0)),
                     width: Dim::Px(100.0),
                     radius: 4.0,
-                    border: Some(BorderSpec {
-                        width: 1.0,
-                        color: Rgba::new(0.25, 0.25, 0.25, 1.0),
-                    }),
+                    border_width: 1.0,
+                    border_color: Some(Rgba::new(0.25, 0.25, 0.25, 1.0)),
                     ..Default::default()
                 }),
             },
@@ -834,10 +832,8 @@ fn protocol_golden_hex() {
                 index: 0,
                 node: NodeKind::View(ViewSpec {
                     radius: 8.0,
-                    border: Some(BorderSpec {
-                        width: 1.0,
-                        color: Rgba::new(0.5, 0.5, 0.5, 1.0),
-                    }),
+                    border_width: 1.0,
+                    border_color: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
                     window_role: Some(WindowRole::Drag),
                     ..Default::default()
                 }),
@@ -857,15 +853,13 @@ fn protocol_golden_hex() {
                     },
                     justify: MainAlign::End,
                     width: Dim::Percent(0.5),
-                    border: BorderStates {
-                        normal: Some(BorderSpec {
-                            width: 1.0,
-                            color: Rgba::new(0.4, 0.4, 0.4, 1.0),
-                        }),
+                    border_width: 1.0,
+                    border_color: Some(ColorStates {
+                        normal: Rgba::new(0.4, 0.4, 0.4, 1.0),
                         hover: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
                         active: Some(Rgba::new(0.3, 0.3, 0.3, 1.0)),
                         focus: None,
-                    },
+                    }),
                     radius: 6.0,
                     height: Dim::Px(32.0),
                     grow: 1.0,
@@ -890,15 +884,13 @@ fn protocol_golden_hex() {
                         focus: Some(Rgba::new(0.14, 0.15, 0.18, 1.0)),
                     },
                     radius: 6.0,
-                    border: BorderStates {
-                        normal: Some(BorderSpec {
-                            width: 1.0,
-                            color: Rgba::new(0.4, 0.4, 0.4, 1.0),
-                        }),
+                    border_width: 1.0,
+                    border_color: Some(ColorStates {
+                        normal: Rgba::new(0.4, 0.4, 0.4, 1.0),
                         hover: None,
                         active: None,
                         focus: Some(Rgba::new(0.1, 0.4, 1.0, 1.0)),
-                    },
+                    }),
                     font_weight: 500,
                     font_family: Some("monospace".into()),
                     font_style: FontStyle::Oblique,
@@ -915,10 +907,8 @@ fn protocol_golden_hex() {
                     gap: 4.0,
                     background: Some(Rgba::new(0.5, 0.5, 0.5, 1.0)),
                     radius: 8.0,
-                    border: Some(BorderSpec {
-                        width: 1.0,
-                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
-                    }),
+                    border_width: 1.0,
+                    border_color: Some(Rgba::new(0.4, 0.4, 0.4, 1.0)),
                     on_scroll: Some(24),
                     ..Default::default()
                 }),
@@ -933,10 +923,8 @@ fn protocol_golden_hex() {
                     placement: LayerSide::Above,
                     on_dismiss: Some(23),
                     radius: 8.0,
-                    border: Some(BorderSpec {
-                        width: 1.0,
-                        color: Rgba::new(0.4, 0.4, 0.4, 1.0),
-                    }),
+                    border_width: 1.0,
+                    border_color: Some(Rgba::new(0.4, 0.4, 0.4, 1.0)),
                     ..Default::default()
                 }),
             },

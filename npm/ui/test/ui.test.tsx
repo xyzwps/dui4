@@ -165,7 +165,7 @@ test("Button renders one child, fires onClick, and blocks clicks when disabled",
   const enabled = buttons.find((b) => typeof b.spec.on_press === "number")!;
   const disabled = buttons.find((b) => b.spec.on_press == null)!;
   expect(enabled.spec.background.normal).toEqual(toRgba(antdTheme().bgContainer));
-  expect(enabled.spec.border.normal?.color).toEqual(toRgba(antdTheme().border));
+  expect(enabled.spec.border_color!.normal).toEqual(toRgba(antdTheme().border));
   cap.callbacks.get(enabled.spec.on_press!)!();
   expect(clicks).toBe(1);
   expect(disabled.spec.background.normal).toEqual(toRgba(antdTheme().bgContainerDisabled));
@@ -207,7 +207,7 @@ test("Input and TextArea expose onChange/onSubmit callbacks", () => {
   expect(single!.spec.font_family).toBe("monospace");
   expect(area!.spec.wrap).toBe(true);
   expect(area!.spec.font_family).toBe("monospace");
-  expect(single!.spec.border.focus).toEqual(toRgba(antdTheme().primary));
+  expect(single!.spec.border_color!.focus).toEqual(toRgba(antdTheme().primary));
 
   cap.callbacks.get(single!.spec.on_change!)!("Ada");
   cap.callbacks.get(single!.spec.on_submit!)!("Ada");

@@ -1,8 +1,6 @@
 // TS-side virtual nodes and component constructors: normalize ergonomic camelCase props into protocol specs.
 
 import type {
-  BorderSpec,
-  BorderStates,
   ButtonSpec,
   ColorStates,
   Dim,
@@ -26,8 +24,6 @@ import {
   type AlignInput,
   AXIS,
   type AxisInput,
-  type BorderInput,
-  type BorderStatesInput,
   type Color,
   type ColorStatesInput,
   type DimInput,
@@ -38,12 +34,12 @@ import {
   type InsetsInput,
   JUSTIFY,
   type JustifyInput,
-  type StatefulBorderInput,
   type StatefulColorInput,
+  type StatesInput,
+  type StatesValue,
   TEXT_DECORATION,
   type TextDecorationInput,
-  toBorder,
-  toBorderStates,
+  toBorderWidth,
   toColorStates,
   toDim,
   toFontFamily,
@@ -57,8 +53,6 @@ import { getTheme } from "./theme";
 export type {
   AlignInput,
   AxisInput,
-  BorderInput,
-  BorderStatesInput,
   Color,
   ColorStatesInput,
   DimInput,
@@ -66,8 +60,9 @@ export type {
   ImageFitInput,
   InsetsInput,
   JustifyInput,
-  StatefulBorderInput,
   StatefulColorInput,
+  StatesInput,
+  StatesValue,
   TextDecorationInput,
   WindowRoleInput,
 };
@@ -116,7 +111,8 @@ export interface ViewOptions extends BaseOptions {
   width?: DimInput;
   height?: DimInput;
   radius?: number;
-  border?: BorderInput;
+  borderWidth?: number;
+  borderColor?: Color;
   windowRole?: WindowRoleInput;
 }
 
@@ -150,7 +146,8 @@ export interface ButtonOptions extends BaseOptions {
   margin?: InsetsInput | number;
   width?: DimInput;
   justify?: JustifyInput;
-  border?: StatefulBorderInput;
+  borderWidth?: number;
+  borderColor?: StatefulColorInput;
   radius?: number;
   height?: DimInput;
   grow?: number;
@@ -173,7 +170,8 @@ export interface InputOptions extends BaseOptions {
   grow?: number;
   wrap?: boolean;
   radius?: number;
-  border?: StatefulBorderInput;
+  borderWidth?: number;
+  borderColor?: StatefulColorInput;
   fontWeight?: number;
   fontFamily?: string;
   fontStyle?: FontStyleInput;
@@ -193,7 +191,8 @@ export interface ScrollOptions extends BaseOptions {
   gap?: number;
   background?: Color | null;
   radius?: number;
-  border?: BorderInput;
+  borderWidth?: number;
+  borderColor?: Color;
   onScroll?: (x: number, y: number) => void;
 }
 
@@ -208,7 +207,8 @@ export interface OverlayOptions extends BaseOptions {
   gap?: number;
   width?: DimInput;
   radius?: number;
-  border?: BorderInput;
+  borderWidth?: number;
+  borderColor?: Color;
 }
 
 interface ButtonPropsN {
@@ -219,7 +219,8 @@ interface ButtonPropsN {
   margin: Insets;
   width: Dim;
   justify: MainAlign;
-  border: BorderStates;
+  border_width: number;
+  border_color: ColorStates | null;
   radius: number;
   height: Dim;
   grow: number;
@@ -245,7 +246,8 @@ interface InputPropsN {
   grow: number;
   wrap: boolean;
   radius: number;
-  border: BorderStates;
+  border_width: number;
+  border_color: ColorStates | null;
   font_weight: number;
   font_family: string | null;
   font_style: FontStyle;
@@ -265,7 +267,8 @@ interface ScrollPropsN {
   gap: number;
   background: Rgba | null;
   radius: number;
-  border: BorderSpec | null;
+  border_width: number;
+  border_color: Rgba | null;
   onScroll: ((x: number, y: number) => void) | null;
 }
 
@@ -280,7 +283,8 @@ interface OverlayPropsN {
   gap: number;
   width: Dim;
   radius: number;
-  border: BorderSpec | null;
+  border_width: number;
+  border_color: Rgba | null;
 }
 
 export type Child = VNode | string | number | null | undefined | false | Child[];
@@ -325,7 +329,8 @@ export function View(props: ViewOptions = {}, children?: Child | Child[]): VNode
     width: toDim(props.width),
     height: toDim(props.height),
     radius: props.radius ?? 0,
-    border: toBorder(props.border),
+    border_width: toBorderWidth(props.borderWidth, props.borderColor !== undefined),
+    border_color: props.borderColor ? toRgba(props.borderColor) : null,
     window_role: props.windowRole ? WINDOW_ROLE[props.windowRole] : null,
   };
   return makeNode("view", props.key ?? null, props.ref ?? null, spec, normalizeChildren(children));
@@ -377,7 +382,8 @@ export function Button(props: ButtonOptions, label: string | number | VNode): VN
     margin: toInsets(props.margin),
     width: toDim(props.width),
     justify: JUSTIFY[props.justify ?? "center"],
-    border: toBorderStates(props.border),
+    border_width: toBorderWidth(props.borderWidth, props.borderColor !== undefined),
+    border_color: props.borderColor === undefined ? null : toColorStates(props.borderColor, [0, 0, 0, 0]),
     radius: props.radius ?? 0,
     height: toDim(props.height),
     grow: props.grow ?? 0,
@@ -417,7 +423,8 @@ export function Input(props: InputOptions): VNode {
     grow: props.grow ?? 0,
     wrap: props.wrap ?? false,
     radius: props.radius ?? 0,
-    border: toBorderStates(props.border),
+    border_width: toBorderWidth(props.borderWidth, props.borderColor !== undefined),
+    border_color: props.borderColor === undefined ? null : toColorStates(props.borderColor, [0, 0, 0, 0]),
     font_weight: props.fontWeight ?? 400,
     font_family: toFontFamily(props.fontFamily),
     font_style: FONT_STYLE[props.fontStyle ?? "normal"],
@@ -440,7 +447,8 @@ export function Scroll(props: ScrollOptions = {}, children?: Child | Child[]): V
     gap: props.gap ?? 0,
     background: props.background === undefined || props.background === null ? null : toRgba(props.background),
     radius: props.radius ?? 0,
-    border: toBorder(props.border),
+    border_width: toBorderWidth(props.borderWidth, props.borderColor !== undefined),
+    border_color: props.borderColor ? toRgba(props.borderColor) : null,
     onScroll: props.onScroll ?? null,
   };
   return makeNode("scroll", props.key ?? null, props.ref ?? null, norm, normalizeChildren(children));
@@ -464,7 +472,8 @@ export function Overlay(props: OverlayOptions, children?: Child | Child[]): VNod
     gap: props.gap ?? theme.space.xs,
     width: toDim(props.width),
     radius: props.radius ?? 0,
-    border: toBorder(props.border),
+    border_width: toBorderWidth(props.borderWidth, props.borderColor !== undefined),
+    border_color: props.borderColor ? toRgba(props.borderColor) : null,
   };
   return makeNode("overlay", props.key ?? null, props.ref ?? null, norm, normalizeChildren(children));
 }
@@ -490,7 +499,8 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         on_press: register(id, 0, p.onPress ? () => p.onPress!() : null),
         on_hover: register(id, 1, p.onHover ? (text) => p.onHover!(text === "1") : null),
         on_focus: register(id, 2, p.onFocus ? (text) => p.onFocus!(text === "1") : null),
-        border: p.border,
+        border_width: p.border_width,
+        border_color: p.border_color,
         radius: p.radius,
         height: p.height,
         grow: p.grow,
@@ -520,7 +530,8 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         on_hover: register(id, 3, p.onHover ? (text) => p.onHover!(text === "1") : null),
         on_focus: register(id, 4, p.onFocus ? (text) => p.onFocus!(text === "1") : null),
         radius: p.radius,
-        border: p.border,
+        border_width: p.border_width,
+        border_color: p.border_color,
         font_weight: p.font_weight,
         font_family: p.font_family,
         font_style: p.font_style,
@@ -539,7 +550,8 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         gap: p.gap,
         background: p.background,
         radius: p.radius,
-        border: p.border,
+        border_width: p.border_width,
+        border_color: p.border_color,
         on_scroll: register(id, 0, p.onScroll ? (_text, x = 0, y = 0) => p.onScroll!(x, y) : null),
       };
       return { type: "scroll", spec };
@@ -557,7 +569,8 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
         gap: p.gap,
         width: p.width,
         radius: p.radius,
-        border: p.border,
+        border_width: p.border_width,
+        border_color: p.border_color,
       };
       return { type: "overlay", spec };
     }
