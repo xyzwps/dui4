@@ -1,9 +1,11 @@
 // Ant Design v6 design tokens (light and dark) exposed as a reactive Solid signal.
 
 import type { Color } from "@dui4/core/spec";
+import { getSystemTheme, onSystemThemeChange } from "@dui4/core/theme";
 import { createSignal } from "solid-js";
 
 export type AntdThemeMode = "light" | "dark";
+export type AntdThemeSetting = AntdThemeMode | "system";
 
 export interface AntdTheme {
   mode: AntdThemeMode;
@@ -312,13 +314,23 @@ export function createAntdTheme(mode: AntdThemeMode = "light", overrides: Partia
 }
 
 const [antdTheme, setSignal] = createSignal<AntdTheme>(lightAntdTheme);
+let followSystem = false;
 
 export { antdTheme };
 
-export function setAntdTheme(input: AntdThemeMode | Partial<AntdTheme>): void {
+function paletteFor(mode: AntdThemeMode): AntdTheme {
+  return mode === "dark" ? darkAntdTheme : lightAntdTheme;
+}
+
+export function setAntdTheme(input: AntdThemeSetting | Partial<AntdTheme>): void {
   if (typeof input === "string") {
-    setSignal(input === "dark" ? darkAntdTheme : lightAntdTheme);
+    followSystem = input === "system";
+    setSignal(paletteFor(input === "system" ? getSystemTheme() : input));
   } else {
     setSignal(createAntdTheme(antdTheme().mode, input));
   }
 }
+
+onSystemThemeChange(() => {
+  if (followSystem) setSignal(paletteFor(getSystemTheme()));
+});

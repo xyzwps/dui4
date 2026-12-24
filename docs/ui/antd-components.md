@@ -119,6 +119,7 @@
 import { antdTheme, setAntdTheme } from "@dui4/ui";
 
 setAntdTheme("dark"); // switch palette; all components re-render
+setAntdTheme("system"); // follow the OS light/dark appearance
 setAntdTheme({ primary: "#1677ff" }); // override individual tokens
 ```
 

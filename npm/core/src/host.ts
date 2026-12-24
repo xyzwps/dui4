@@ -2,7 +2,7 @@
 
 import { createNativeWindow, drainNativeEvents, sendCommand, setNativeListener, shutdownNative } from "./native";
 import type { Command, Outgoing, TreeOp } from "./protocol";
-import { setTheme, type ThemeInput } from "./theme";
+import { setSystemTheme, setTheme, type ThemeInput } from "./theme";
 
 export type CallbackHandler = (text: string) => void;
 
@@ -32,6 +32,8 @@ export class Host {
       setNativeListener(null);
       throw err;
     }
+    // The initial OS appearance is queued before the window reports ready, so drain it before applying the mount theme.
+    drainNativeEvents();
     if (options.theme !== undefined) setTheme(options.theme);
   }
 
@@ -114,6 +116,8 @@ export class Host {
             console.error("[dui4] 回调执行失败：", err);
           }
         }
+      } else if (ev.type === "themeChanged") {
+        setSystemTheme(ev.dark ? "dark" : "light");
       } else if (ev.type === "closed" && !this._closed) {
         this.handleClosed();
       }

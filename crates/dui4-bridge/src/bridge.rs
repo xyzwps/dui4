@@ -115,6 +115,14 @@ impl Bridge {
         out
     }
 
+    /// Queue an OS light/dark appearance change for the JS side.
+    pub fn theme_changed(&self, dark: bool) {
+        self.inner
+            .events
+            .borrow_mut()
+            .push(Event::ThemeChanged { dark });
+    }
+
     fn emit_unit(&self, id: u32) {
         self.inner
             .events

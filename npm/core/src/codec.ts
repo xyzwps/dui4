@@ -364,6 +364,7 @@ function decodeEvent(r: Reader): Event {
     return { type: "callback", id, text };
   }
   if (variant === 1) return { type: "closed" };
+  if (variant === 2) return { type: "themeChanged", dark: r.bool() };
   throw new Error(`未知 Event 变体：${variant}`);
 }
 

@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 6;
+pub const PROTOCOL_VERSION: u32 = 7;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -71,6 +71,8 @@ pub enum Event {
     /// Callbacks carry only the registration id; text payloads, when needed, go in `text`.
     Callback { id: u32, text: Option<String> },
     Closed,
+    /// The OS light/dark appearance changed; `dark` is true for a dark system theme.
+    ThemeChanged { dark: bool },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

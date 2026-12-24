@@ -2,7 +2,7 @@ import { AbortController, DOMException, decodeUtf8, fetch, URL } from "@dui4/fet
 import { listFonts, mount, setTheme } from "@dui4/solid";
 import {
   Alert,
-  type AntdThemeMode,
+  type AntdThemeSetting,
   antdTheme,
   Button,
   Card,
@@ -99,8 +99,8 @@ function statusColor(status: number): "success" | "info" | "warning" | "error" {
 }
 
 interface SettingsPageProps {
-  mode: AntdThemeMode;
-  onModeChange: (mode: AntdThemeMode) => void;
+  mode: AntdThemeSetting;
+  onModeChange: (mode: AntdThemeSetting) => void;
   fontFamily: string;
   fontOptions: SelectOption[];
   onFontFamilyChange: (fontFamily: string) => void;
@@ -117,7 +117,7 @@ function SettingsPage(props: SettingsPageProps) {
             主题
           </text>
           <text fontSize={12} color={t().textSecondary} lineHeight={18} wrap={true}>
-            切换亮色或暗色界面。
+            切换亮色、暗色或跟随系统。
           </text>
           <view direction="row" gap={8}>
             <Button type={props.mode === "light" ? "primary" : "default"} onClick={() => props.onModeChange("light")}>
@@ -125,6 +125,12 @@ function SettingsPage(props: SettingsPageProps) {
             </Button>
             <Button type={props.mode === "dark" ? "primary" : "default"} onClick={() => props.onModeChange("dark")}>
               暗色
+            </Button>
+            <Button
+              type={props.mode === "system" ? "primary" : "default"}
+              onClick={() => props.onModeChange("system")}
+            >
+              跟随系统
             </Button>
           </view>
         </view>
@@ -169,7 +175,7 @@ function SettingsPage(props: SettingsPageProps) {
 function App() {
   const t = () => antdTheme();
   const [page, setPage] = createSignal<"main" | "settings">("main");
-  const [mode, setMode] = createSignal<AntdThemeMode>("light");
+  const [mode, setMode] = createSignal<AntdThemeSetting>("system");
   const [fontFamily, setFontFamily] = createSignal("monospace");
   const fontOptions = buildFontOptions();
   const [method, setMethod] = createSignal("GET");
@@ -181,7 +187,7 @@ function App() {
   const [result, setResult] = createSignal<ResponseData | null>(null);
   const [tab, setTab] = createSignal<"body" | "headers">("body");
 
-  const changeMode = (next: AntdThemeMode) => {
+  const changeMode = (next: AntdThemeSetting) => {
     setMode(next);
     setTheme(next);
     setAntdTheme(next);
@@ -498,4 +504,6 @@ function App() {
   );
 }
 
-mount(App, { title: "dui4 Getman", width: 1100, height: 760, theme: "light" });
+setAntdTheme("system");
+
+mount(App, { title: "dui4 Getman", width: 1100, height: 760, theme: "system" });

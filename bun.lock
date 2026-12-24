@@ -42,13 +42,6 @@
         "@dui4/core": "0.0.1-alpha.9",
       },
     },
-    "examples/ts-theme": {
-      "name": "dui4-example-ts-theme",
-      "dependencies": {
-        "@dui4/solid": "0.0.1-alpha.9",
-        "solid-js": "2.0.6",
-      },
-    },
     "npm/core": {
       "name": "@dui4/core",
       "version": "0.0.1-alpha.9",
@@ -207,8 +200,6 @@
     "dui4-example-ts-hello-world": ["dui4-example-ts-hello-world@workspace:examples/ts-hello-world"],
 
     "dui4-example-ts-hello-world-no-tsx": ["dui4-example-ts-hello-world-no-tsx@workspace:examples/ts-hello-world-no-tsx"],
-
-    "dui4-example-ts-theme": ["dui4-example-ts-theme@workspace:examples/ts-theme"],
 
     "electron-to-chromium": ["electron-to-chromium@1.5.514", "https://registry.npmmirror.com/electron-to-chromium/-/electron-to-chromium-1.5.514.tgz", {}, "sha512-RXFaN3odEsS5dAlmZ2k3HJ506RnVpTNBDobgViNgEQ5oz2OFAgOvB1DNgbdz/uff65MD5ngGKF8s3m3anj9uSw=="],
 

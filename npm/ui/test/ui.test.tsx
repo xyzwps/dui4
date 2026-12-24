@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec, TreeOp } from "@dui4/core/protocol";
 import { toRgba } from "@dui4/core/spec";
+import { setSystemTheme } from "@dui4/core/theme";
 import { createSolidRenderer, type RendererSink, type SolidNode, type SolidRenderer } from "@dui4/solid/renderer";
 import { createRoot, createSignal, flush, type Element as SolidElement } from "solid-js";
 import {
@@ -10,6 +11,7 @@ import {
   Button,
   Card,
   Checkbox,
+  darkAntdTheme,
   Divider,
   Flex,
   Input,
@@ -78,6 +80,7 @@ function updates(ops: TreeOp[]): UpdateOp[] {
 }
 
 beforeEach(() => {
+  setSystemTheme("dark");
   setAntdTheme("light");
 });
 
@@ -91,6 +94,25 @@ test("theme signal switches between light and dark tokens", () => {
   setAntdTheme("light");
   flush();
   expect(antdTheme().bgContainer).toEqual(lightAntdTheme.bgContainer);
+});
+
+test("setAntdTheme system follows the OS appearance", () => {
+  setSystemTheme("light");
+  setAntdTheme("system");
+  flush();
+  expect(antdTheme().mode).toBe("light");
+  expect(antdTheme().bgContainer).toEqual(lightAntdTheme.bgContainer);
+
+  setSystemTheme("dark");
+  flush();
+  expect(antdTheme().mode).toBe("dark");
+  expect(antdTheme().bgContainer).toEqual(darkAntdTheme.bgContainer);
+
+  setAntdTheme("light");
+  setSystemTheme("light");
+  setSystemTheme("dark");
+  flush();
+  expect(antdTheme().mode).toBe("light");
 });
 
 test("Button renders one child, fires onClick, and blocks clicks when disabled", () => {

@@ -13,9 +13,10 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [x] Fonts
 - [x] Components library
 - [ ] Theme follow system
-- [ ] Radius
-- [ ] Native executables
+- [x] Radius
+- [x] Native executables
 - [ ] npm/ui has a lot of details to deal with
+     - [ ] weird icons
 - [x] sizePx is weird!!
 - [ ] Research router solution
 - [ ] Animation

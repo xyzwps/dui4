@@ -7,7 +7,7 @@ use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy};
 use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
-use winit::window::{Window, WindowId};
+use winit::window::{Theme, Window, WindowId};
 
 use crate::element::Element;
 use crate::runtime::{Key, Modifiers, Runtime};
@@ -29,6 +29,10 @@ pub trait HostHooks {
     fn started(&mut self, wake: Box<dyn Fn() + Send + Sync>, exit: Box<dyn Fn() + Send + Sync>);
     fn user_event(&mut self, runtime: &mut Runtime);
     fn after_event(&mut self, runtime: &mut Runtime);
+    /// Called once after the native window exists, before the host reports the window as ready.
+    fn window_created(&mut self) {}
+    /// Called when the OS light/dark appearance is first read or changes.
+    fn theme_changed(&mut self, _dark: bool) {}
 }
 
 /// winit host: feeds window events to the Runtime and renders a frame on Redraw.
@@ -44,9 +48,21 @@ struct Runner {
     hooks: Option<Box<dyn HostHooks>>,
     proxy: EventLoopProxy<HostSignal>,
     a11y: Option<Adapter>,
+    system_dark: Option<bool>,
 }
 
 impl Runner {
+    fn sync_system_theme(&mut self, theme: Theme) {
+        let dark = theme == Theme::Dark;
+        if self.system_dark == Some(dark) {
+            return;
+        }
+        self.system_dark = Some(dark);
+        if let Some(h) = &mut self.hooks {
+            h.theme_changed(dark);
+        }
+    }
+
     fn after(&mut self) {
         let Some(runtime) = &mut self.runtime else {
             return;
@@ -97,8 +113,16 @@ impl ApplicationHandler<HostSignal> for Runner {
             runtime.set_viewport([inner.width.max(1) as f32, inner.height.max(1) as f32]);
         }
         window.request_redraw();
+        let system_theme = window.theme();
         self.window = Some(window);
         self.renderer = Some(renderer);
+        if let Some(theme) = system_theme {
+            self.sync_system_theme(theme);
+        }
+        self.after();
+        if let Some(h) = &mut self.hooks {
+            h.window_created();
+        }
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: HostSignal) {
@@ -138,6 +162,9 @@ impl ApplicationHandler<HostSignal> for Runner {
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         if let (Some(adapter), Some(window)) = (self.a11y.as_mut(), self.window.as_ref()) {
             adapter.process_event(window, &event);
+        }
+        if let WindowEvent::ThemeChanged(theme) = &event {
+            self.sync_system_theme(*theme);
         }
         let Some(runtime) = &mut self.runtime else {
             return;
@@ -293,6 +320,7 @@ pub fn run(
         hooks: Some(hooks),
         proxy,
         a11y: None,
+        system_dark: None,
     };
     event_loop.run_app(&mut runner).map_err(|e| e.to_string())
 }

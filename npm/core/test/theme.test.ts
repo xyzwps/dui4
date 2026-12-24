@@ -1,11 +1,22 @@
 import { afterEach, expect, test } from "bun:test";
 import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec } from "../src/protocol";
 import { toRgba } from "../src/spec";
-import { createTheme, darkTheme, getTheme, lightTheme, onThemeChange, setTheme } from "../src/theme";
+import {
+  createTheme,
+  darkTheme,
+  getSystemTheme,
+  getTheme,
+  lightTheme,
+  onSystemThemeChange,
+  onThemeChange,
+  setSystemTheme,
+  setTheme,
+} from "../src/theme";
 import { Button, Input, Overlay, Text } from "../src/vdom";
 
 afterEach(() => {
   setTheme(darkTheme);
+  setSystemTheme("dark");
 });
 
 test("dark 主题默认值与原硬编码一致", () => {
@@ -154,4 +165,41 @@ test("createTheme 深合并覆盖，setTheme 通知订阅者", () => {
   stop();
   setTheme(darkTheme);
   expect(hits).toBe(1);
+});
+
+test("setTheme system 跟随系统外观变化", () => {
+  setSystemTheme("dark");
+  setTheme("system");
+  expect(getTheme()).toBe(darkTheme);
+
+  let themeHits = 0;
+  let systemHits = 0;
+  const stopTheme = onThemeChange(() => {
+    themeHits++;
+  });
+  const stopSystem = onSystemThemeChange(() => {
+    systemHits++;
+  });
+
+  setSystemTheme("light");
+  expect(getTheme()).toBe(lightTheme);
+  expect(getSystemTheme()).toBe("light");
+  expect(themeHits).toBe(1);
+  expect(systemHits).toBe(1);
+
+  setSystemTheme("light");
+  expect(systemHits).toBe(1);
+  stopTheme();
+  stopSystem();
+});
+
+test("显式主题不受系统变化影响，切回 system 后按当前系统解析", () => {
+  setSystemTheme("dark");
+  setTheme("light");
+  setSystemTheme("light");
+  expect(getTheme()).toBe(lightTheme);
+  setTheme("dark");
+  expect(getTheme()).toBe(darkTheme);
+  setTheme("system");
+  expect(getTheme()).toBe(lightTheme);
 });

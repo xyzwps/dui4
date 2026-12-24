@@ -48,7 +48,8 @@ export interface ThemeOverrides {
 }
 
 export type ThemeName = "dark" | "light";
-export type ThemeInput = Theme | ThemeName;
+export type ThemeMode = ThemeName | "system";
+export type ThemeInput = Theme | ThemeMode;
 
 export const darkTheme: Theme = {
   colors: {
@@ -89,7 +90,10 @@ export const lightTheme: Theme = {
 };
 
 let activeTheme: Theme = darkTheme;
+let selectedTheme: ThemeInput = darkTheme;
+let systemTheme: ThemeName = "dark";
 const listeners = new Set<() => void>();
+const systemListeners = new Set<() => void>();
 
 export function createTheme(overrides: ThemeOverrides = {}): Theme {
   return {
@@ -100,6 +104,7 @@ export function createTheme(overrides: ThemeOverrides = {}): Theme {
 }
 
 export function resolveTheme(theme: ThemeInput): Theme {
+  if (theme === "system") return systemTheme === "dark" ? darkTheme : lightTheme;
   return theme === "dark" ? darkTheme : theme === "light" ? lightTheme : theme;
 }
 
@@ -108,6 +113,7 @@ export function getTheme(): Theme {
 }
 
 export function setTheme(theme: ThemeInput): void {
+  selectedTheme = theme;
   const next = resolveTheme(theme);
   if (next === activeTheme) return;
   activeTheme = next;
@@ -119,4 +125,27 @@ export function onThemeChange(fn: () => void): () => void {
   return () => {
     listeners.delete(fn);
   };
+}
+
+export function getSystemTheme(): ThemeName {
+  return systemTheme;
+}
+
+export function onSystemThemeChange(fn: () => void): () => void {
+  systemListeners.add(fn);
+  return () => {
+    systemListeners.delete(fn);
+  };
+}
+
+// Host-driven: reflects the OS appearance; only changes the active theme while "system" is selected.
+export function setSystemTheme(mode: ThemeName): void {
+  if (systemTheme === mode) return;
+  systemTheme = mode;
+  for (const fn of [...systemListeners]) fn();
+  if (selectedTheme !== "system") return;
+  const next = resolveTheme("system");
+  if (next === activeTheme) return;
+  activeTheme = next;
+  for (const fn of [...listeners]) fn();
 }

@@ -69,6 +69,8 @@ fn push_outgoing(msg: Outgoing) {
 
 struct RuntimeHooks {
     ready: Option<Sender<Result<(Notify, Notify), String>>>,
+    wake: Option<Notify>,
+    exit: Option<Notify>,
     bridge: Bridge,
     cmd_rx: Receiver<Command>,
 }
@@ -87,9 +89,20 @@ impl RuntimeHooks {
 
 impl HostHooks for RuntimeHooks {
     fn started(&mut self, wake: Notify, exit: Notify) {
-        if let Some(tx) = self.ready.take() {
+        self.wake = Some(wake);
+        self.exit = Some(exit);
+    }
+
+    fn window_created(&mut self) {
+        if let (Some(tx), Some(wake), Some(exit)) =
+            (self.ready.take(), self.wake.take(), self.exit.take())
+        {
             let _ = tx.send(Ok((wake, exit)));
         }
+    }
+
+    fn theme_changed(&mut self, dark: bool) {
+        self.bridge.theme_changed(dark);
     }
 
     fn user_event(&mut self, runtime: &mut Runtime) {
@@ -115,6 +128,8 @@ fn ui_thread(
     let runtime = bridge.runtime();
     let hooks = RuntimeHooks {
         ready: Some(ready),
+        wake: None,
+        exit: None,
         bridge: bridge.clone(),
         cmd_rx,
     };

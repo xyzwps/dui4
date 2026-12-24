@@ -7,6 +7,7 @@ export type {
   ThemeColors,
   ThemeFont,
   ThemeInput,
+  ThemeMode,
   ThemeName,
   ThemeOverrides,
   ThemeSpace,
@@ -14,8 +15,10 @@ export type {
 export {
   createTheme,
   darkTheme,
+  getSystemTheme,
   getTheme,
   lightTheme,
+  onSystemThemeChange,
   onThemeChange,
   setTheme,
 } from "./theme";

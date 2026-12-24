@@ -42,7 +42,7 @@ export type {
   TypographyType,
 } from "./components/Typography";
 export { Typography } from "./components/Typography";
-export type { AntdTheme, AntdThemeMode } from "./theme";
+export type { AntdTheme, AntdThemeMode, AntdThemeSetting } from "./theme";
 export {
   antdTheme,
   createAntdTheme,
