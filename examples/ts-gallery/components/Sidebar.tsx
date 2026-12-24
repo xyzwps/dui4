@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from "@dui4/router";
-import { antdTheme, Button, Tag } from "@dui4/ui";
+import { antdTheme, Tag } from "@dui4/ui";
 import { For } from "solid-js";
 import { pageGroups } from "../pages";
 
-export function Sidebar(props: { dark: boolean; onToggleMode: () => void }) {
+export function Sidebar() {
   const t = () => antdTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -66,13 +66,6 @@ export function Sidebar(props: { dark: boolean; onToggleMode: () => void }) {
           )}
         </For>
       </scroll>
-
-      <view width="100%" height={1} background={t().borderSecondary} />
-      <view padding={12}>
-        <Button size="small" block onClick={props.onToggleMode}>
-          {props.dark ? "Switch to light" : "Switch to dark"}
-        </Button>
-      </view>
     </view>
   );
 }

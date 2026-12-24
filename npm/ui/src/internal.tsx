@@ -8,7 +8,10 @@ import blackCloseIcon from "./assets/icons/black/close.png";
 import blackDownIcon from "./assets/icons/black/down.png";
 import blackMaximizeIcon from "./assets/icons/black/maximize.png";
 import blackMinimizeIcon from "./assets/icons/black/minimize.png";
+import blackMoonIcon from "./assets/icons/black/moon.png";
 import blackRestoreIcon from "./assets/icons/black/restore.png";
+import blackSunIcon from "./assets/icons/black/sun.png";
+import blackSunMoonIcon from "./assets/icons/black/sun-moon.png";
 import whiteCheckIcon from "./assets/icons/white/check.png";
 import whiteCloseIcon from "./assets/icons/white/close.png";
 import whiteDownIcon from "./assets/icons/white/down.png";
@@ -16,8 +19,11 @@ import whiteErrorIcon from "./assets/icons/white/error.png";
 import whiteInfoIcon from "./assets/icons/white/info.png";
 import whiteMaximizeIcon from "./assets/icons/white/maximize.png";
 import whiteMinimizeIcon from "./assets/icons/white/minimize.png";
+import whiteMoonIcon from "./assets/icons/white/moon.png";
 import whiteRestoreIcon from "./assets/icons/white/restore.png";
 import whiteSuccessIcon from "./assets/icons/white/success.png";
+import whiteSunIcon from "./assets/icons/white/sun.png";
+import whiteSunMoonIcon from "./assets/icons/white/sun-moon.png";
 import whiteWarningIcon from "./assets/icons/white/warning.png";
 import { antdTheme } from "./theme";
 
@@ -38,7 +44,19 @@ export function resolveGap(gap: number | GapSize | undefined, fallback: number):
 }
 
 export type IconName =
-  "info" | "success" | "warning" | "error" | "check" | "down" | "close" | "minimize" | "maximize" | "restore";
+  | "info"
+  | "success"
+  | "warning"
+  | "error"
+  | "check"
+  | "down"
+  | "close"
+  | "minimize"
+  | "maximize"
+  | "restore"
+  | "sun"
+  | "moon"
+  | "sun-moon";
 
 export type IconTone = "theme" | "black" | "white";
 
@@ -56,6 +74,9 @@ const BLACK_ICON_SRC: Partial<Record<IconName, string>> = {
   minimize: blackMinimizeIcon,
   maximize: blackMaximizeIcon,
   restore: blackRestoreIcon,
+  sun: blackSunIcon,
+  moon: blackMoonIcon,
+  "sun-moon": blackSunMoonIcon,
 };
 
 const WHITE_ICON_SRC: Record<IconName, string> = {
@@ -69,6 +90,9 @@ const WHITE_ICON_SRC: Record<IconName, string> = {
   minimize: whiteMinimizeIcon,
   maximize: whiteMaximizeIcon,
   restore: whiteRestoreIcon,
+  sun: whiteSunIcon,
+  moon: whiteMoonIcon,
+  "sun-moon": whiteSunMoonIcon,
 };
 
 // Icons ship as black and white PNG sets so glyph geometry stays consistent across platforms

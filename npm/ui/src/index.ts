@@ -44,6 +44,8 @@ export type {
   TypographyType,
 } from "./components/Typography";
 export { Typography } from "./components/Typography";
+export type { IconName, IconProps, IconTone } from "./internal";
+export { Icon } from "./internal";
 export type { AntdTheme, AntdThemeMode, AntdThemeSetting } from "./theme";
 export {
   antdTheme,

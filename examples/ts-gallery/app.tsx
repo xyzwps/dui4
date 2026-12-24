@@ -1,9 +1,18 @@
 import { MemoryRouter, Navigate, Route, type RouteSectionProps } from "@dui4/router";
 import { setTheme } from "@dui4/solid";
-import { antdTheme, setAntdTheme, Tag, TitleBar } from "@dui4/ui";
+import { antdTheme, Icon, setAntdTheme, Tag, TitleBar } from "@dui4/ui";
 import { createSignal } from "solid-js";
 import { Sidebar } from "./components/Sidebar";
 import { allPages, type Page } from "./pages";
+
+type ThemeMode = "light" | "dark" | "system";
+
+const NEXT_MODE: Record<ThemeMode, ThemeMode> = { light: "dark", dark: "system", system: "light" };
+const MODE_ICON: Record<ThemeMode, "sun" | "moon" | "sun-moon"> = {
+  light: "sun",
+  dark: "moon",
+  system: "sun-moon",
+};
 
 function PageRoute(props: { page: Page }) {
   const t = () => antdTheme();
@@ -33,21 +42,40 @@ function PageRoute(props: { page: Page }) {
 
 function GalleryLayout(props: RouteSectionProps) {
   const t = () => antdTheme();
-  const [dark, setDark] = createSignal(false);
+  const [mode, setMode] = createSignal<ThemeMode>("light");
 
-  const toggleMode = () => {
-    const next = dark() ? "light" : "dark";
-    setDark(!dark());
+  const cycleMode = () => {
+    const next = NEXT_MODE[mode()];
+    setMode(next);
     setTheme(next);
     setAntdTheme(next);
   };
 
+  const themeToggle = () => (
+    <button
+      onPress={cycleMode}
+      width={36}
+      height={36}
+      padding={0}
+      margin={{ top: 0, right: 4, bottom: 0, left: 0 }}
+      radius={6}
+      justify="center"
+      background={{
+        normal: t().bgContainer,
+        hover: t().fillSecondary,
+        active: t().fillTertiary,
+      }}
+    >
+      <Icon name={MODE_ICON[mode()]} size={16} />
+    </button>
+  );
+
   // A tiny explicit basis keeps wide page content from shrinking the sidebar.
   return (
     <view direction="column" width="100%" height="100%" background={t().bgLayout}>
-      <TitleBar title="dui4 · Ant Design Gallery" />
+      <TitleBar title="dui4 · Ant Design Gallery" extra={themeToggle()} />
       <view direction="row" grow={1} width="100%" height={1} background={t().bgLayout}>
-        <Sidebar dark={dark()} onToggleMode={toggleMode} />
+        <Sidebar />
         <view width={1} height="100%" background={t().borderSecondary} />
         <view direction="column" grow={1} width={1} height="100%">
           {props.children}

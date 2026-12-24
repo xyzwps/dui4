@@ -59,7 +59,6 @@ export function TitleBar(props: TitleBarProps): SolidElement {
           direction="row"
           windowRole="drag"
           align="center"
-          justify="space-between"
           gap={8}
           grow={1}
           width={1}
@@ -74,8 +73,9 @@ export function TitleBar(props: TitleBarProps): SolidElement {
               </Label>
             </Show>
           </view>
-          <Show when={props.extra}>{props.extra}</Show>
         </view>
+        {/* Extra actions live outside the drag region so their clicks reach the app. */}
+        <Show when={props.extra}>{props.extra}</Show>
         <CaptionButton windowRole="minimize" icon="minimize" height={height()} onPress={minimizeWindow} />
         <CaptionButton
           windowRole="maximize"
