@@ -196,8 +196,4 @@ export const pageGroups: PageGroup[] = [
   },
 ];
 
-const allPages = pageGroups.flatMap((group) => group.pages);
-
-export function findPage(key: string): Page {
-  return allPages.find((page) => page.key === key) ?? allPages[0];
-}
+export const allPages = pageGroups.flatMap((group) => group.pages);

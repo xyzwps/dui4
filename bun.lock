@@ -13,6 +13,7 @@
       "name": "dui4-example-ts-gallery",
       "dependencies": {
         "@dui4/core": "0.0.1-alpha.9",
+        "@dui4/router": "0.0.1-alpha.9",
         "@dui4/solid": "0.0.1-alpha.9",
         "@dui4/ui": "0.0.1-alpha.9",
         "solid-js": "2.0.6",
@@ -23,6 +24,7 @@
       "dependencies": {
         "@dui4/core": "0.0.1-alpha.9",
         "@dui4/fetch": "0.0.1-alpha.9",
+        "@dui4/router": "0.0.1-alpha.9",
         "@dui4/solid": "0.0.1-alpha.9",
         "@dui4/ui": "0.0.1-alpha.9",
         "solid-js": "2.0.6",
@@ -49,6 +51,16 @@
     "npm/fetch": {
       "name": "@dui4/fetch",
       "version": "0.0.1-alpha.9",
+    },
+    "npm/router": {
+      "name": "@dui4/router",
+      "version": "0.0.1-alpha.9",
+      "dependencies": {
+        "@dui4/solid": "0.0.1-alpha.9",
+      },
+      "peerDependencies": {
+        "solid-js": "^2.0.6",
+      },
     },
     "npm/solid": {
       "name": "@dui4/solid",
@@ -156,6 +168,8 @@
     "@dui4/core": ["@dui4/core@workspace:npm/core"],
 
     "@dui4/fetch": ["@dui4/fetch@workspace:npm/fetch"],
+
+    "@dui4/router": ["@dui4/router@workspace:npm/router"],
 
     "@dui4/solid": ["@dui4/solid@workspace:npm/solid"],
 

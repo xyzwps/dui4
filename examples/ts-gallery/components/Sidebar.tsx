@@ -1,14 +1,12 @@
+import { useLocation, useNavigate } from "@dui4/router";
 import { antdTheme, Button, Tag } from "@dui4/ui";
 import { For } from "solid-js";
 import { pageGroups } from "../pages";
 
-export function Sidebar(props: {
-  active: string;
-  dark: boolean;
-  onSelect: (key: string) => void;
-  onToggleMode: () => void;
-}) {
+export function Sidebar(props: { dark: boolean; onToggleMode: () => void }) {
   const t = () => antdTheme();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   return (
     <view direction="column" width={224} height="100%" background={t().bgContainer}>
@@ -36,10 +34,10 @@ export function Sidebar(props: {
               </view>
               <For each={group.pages}>
                 {(page) => {
-                  const active = () => props.active === page.key;
+                  const active = () => location.pathname === `/${page.key}`;
                   return (
                     <button
-                      onPress={() => props.onSelect(page.key)}
+                      onPress={() => navigate(`/${page.key}`)}
                       width="100%"
                       height={32}
                       justify="start"

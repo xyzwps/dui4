@@ -11,7 +11,7 @@ install:
 # Remove all build artifacts so the next build starts from scratch
 clean:
     cargo clean
-    rm -rf npm/core/dist npm/solid/dist npm/ui/dist npm/fetch/dist
+    rm -rf npm/core/dist npm/solid/dist npm/ui/dist npm/fetch/dist npm/router/dist
 
 # Build the TS surface to npm/core/dist
 build-ts:
@@ -25,6 +25,11 @@ build-ts-solid: build-ts
 build-ts-ui: build-ts-solid
     bun node_modules/typescript/bin/tsc -p npm/ui/tsconfig.json
     bun npm/ui/scripts/build.ts
+
+# Build @dui4/router to npm/router/dist
+build-ts-router: build-ts-solid
+    bun node_modules/typescript/bin/tsc -p npm/router/tsconfig.json
+    bun npm/router/scripts/build.ts
 
 # Check TS/JSON formatting and lint with Biome
 lint:
@@ -54,8 +59,12 @@ test-solid: build-ts-solid
 test-ui: build-ts-ui
     cd npm/ui && bun test --conditions=browser test
 
+# Router tests
+test-router: build-ts-router
+    cd npm/router && bun test --conditions=browser test
+
 # Bundle an example's JS and assets into target/bundles/<name>/
-bundle name: build-ts-ui build-ts-fetch
+bundle name: build-ts-ui build-ts-fetch build-ts-router
     rm -rf "target/bundles/{{name}}"
     if [ -f "examples/{{name}}/index.tsx" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.tsx target/bundles/{{name}}/index.js; elif [ -f "examples/{{name}}/index.ts" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.ts target/bundles/{{name}}/index.js; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
 

@@ -1,0 +1,2 @@
+[test]
+preload = ["@dui4/solid/plugin"]

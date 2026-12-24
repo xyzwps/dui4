@@ -1,0 +1,23 @@
+{
+  "name": "@dui4/router",
+  "version": "0.0.1-alpha.9",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "dependencies": {
+    "@dui4/solid": "0.0.1-alpha.9"
+  },
+  "peerDependencies": {
+    "solid-js": "^2.0.6"
+  }
+}

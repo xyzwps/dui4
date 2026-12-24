@@ -1,4 +1,5 @@
 import { AbortController, DOMException, decodeUtf8, fetch, URL } from "@dui4/fetch";
+import { MemoryRouter, Route, type RouteSectionProps, useLocation, useNavigate } from "@dui4/router";
 import { listFonts, mount, setTheme } from "@dui4/solid";
 import {
   Alert,
@@ -126,10 +127,7 @@ function SettingsPage(props: SettingsPageProps) {
             <Button type={props.mode === "dark" ? "primary" : "default"} onClick={() => props.onModeChange("dark")}>
               暗色
             </Button>
-            <Button
-              type={props.mode === "system" ? "primary" : "default"}
-              onClick={() => props.onModeChange("system")}
-            >
+            <Button type={props.mode === "system" ? "primary" : "default"} onClick={() => props.onModeChange("system")}>
               跟随系统
             </Button>
           </view>
@@ -173,9 +171,44 @@ function SettingsPage(props: SettingsPageProps) {
   );
 }
 
+function GetmanShell(props: RouteSectionProps) {
+  const t = () => antdTheme();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isSettings = () => location.pathname === "/settings";
+
+  return (
+    <view
+      direction="column"
+      width="100%"
+      height="100%"
+      background={t().bgLayout}
+      padding={{ top: 20, right: 24, bottom: 20, left: 24 }}
+      gap={14}
+    >
+      <view direction="row" align="center" justify="space-between" width="100%">
+        <view direction="column" gap={2}>
+          <text fontSize={22} fontWeight={700} color={t().heading} lineHeight={30} wrap={false}>
+            {isSettings() ? "设置" : "dui4 Getman"}
+          </text>
+          <text fontSize={13} color={t().textSecondary} lineHeight={20} wrap={false}>
+            {isSettings() ? "主题与输入输出字体" : "简易 Postman 替代 · 专注发送 HTTP 请求，不保存历史记录"}
+          </text>
+        </view>
+        <view direction="row" align="center" gap={8}>
+          <Tag color="primary">@dui4/fetch</Tag>
+          <Button size="small" onClick={() => navigate(isSettings() ? "/" : "/settings")}>
+            {isSettings() ? "返回主页面" : "设置"}
+          </Button>
+        </view>
+      </view>
+      {props.children}
+    </view>
+  );
+}
+
 function App() {
   const t = () => antdTheme();
-  const [page, setPage] = createSignal<"main" | "settings">("main");
   const [mode, setMode] = createSignal<AntdThemeSetting>("system");
   const [fontFamily, setFontFamily] = createSignal("monospace");
   const fontOptions = buildFontOptions();
@@ -282,226 +315,204 @@ function App() {
     controller?.abort();
   };
 
-  return (
-    <view
-      direction="column"
-      width="100%"
-      height="100%"
-      background={t().bgLayout}
-      padding={{ top: 20, right: 24, bottom: 20, left: 24 }}
-      gap={14}
-    >
-      <view direction="row" align="center" justify="space-between" width="100%">
-        <view direction="column" gap={2}>
-          <text fontSize={22} fontWeight={700} color={t().heading} lineHeight={30} wrap={false}>
-            {page() === "main" ? "dui4 Getman" : "设置"}
-          </text>
-          <text fontSize={13} color={t().textSecondary} lineHeight={20} wrap={false}>
-            {page() === "main" ? "简易 Postman 替代 · 专注发送 HTTP 请求，不保存历史记录" : "主题与输入输出字体"}
-          </text>
-        </view>
-        <view direction="row" align="center" gap={8}>
-          <Tag color="primary">@dui4/fetch</Tag>
-          <Button size="small" onClick={() => setPage(page() === "main" ? "settings" : "main")}>
-            {page() === "main" ? "设置" : "返回主页面"}
-          </Button>
-        </view>
-      </view>
-
-      <Show
-        when={page() === "main"}
-        fallback={
-          <SettingsPage
-            mode={mode()}
-            onModeChange={changeMode}
-            fontFamily={fontFamily()}
-            fontOptions={fontOptions}
-            onFontFamilyChange={setFontFamily}
-          />
-        }
-      >
-        <view direction="column" grow={1} width="100%" gap={14}>
-          <Card width="100%" padding={16}>
-            <view direction="column" gap={12} width="100%">
-              <view direction="row" align="center" gap={8} width="100%">
-                <Select
-                  value={method()}
-                  options={METHODS}
-                  onChange={(value) => setMethod(String(value))}
-                  width={112}
-                  size="large"
-                  disabled={loading()}
-                />
-                <Input
-                  value={url()}
-                  onChange={setUrl}
-                  onSubmit={(text) => {
-                    void send(text);
-                  }}
-                  placeholder="https://httpbin.org/get"
-                  size="large"
-                  grow={1}
-                  fontFamily={fontFamily()}
-                />
-                <Button
-                  type="primary"
-                  size="large"
-                  disabled={loading() || url().trim() === ""}
-                  onClick={() => {
-                    void send();
-                  }}
-                >
-                  {loading() ? "发送中…" : "发送"}
-                </Button>
-                <Show when={loading()}>
-                  <Button size="large" danger onClick={cancel}>
-                    取消
-                  </Button>
-                </Show>
-              </view>
-
-              <view direction="row" gap={12} width="100%" align="start">
-                <view direction="column" gap={4} grow={1} width={1}>
-                  <text fontSize={12} color={t().textSecondary} lineHeight={18} wrap={false}>
-                    请求头（每行一个 Key: Value，# 开头为注释）
-                  </text>
-                  <Input.TextArea
-                    value={headersText()}
-                    onChange={setHeadersText}
-                    placeholder={"Content-Type: application/json\nAuthorization: Bearer ..."}
-                    size="small"
-                    height={88}
-                    width="100%"
-                    fontFamily={fontFamily()}
-                  />
-                </view>
-                <view direction="column" gap={4} grow={1} width={1}>
-                  <text fontSize={12} color={t().textSecondary} lineHeight={18} wrap={false}>
-                    {canSendBody() ? "请求体（JSON 自动带上 Content-Type）" : "请求体（GET / HEAD 不发送请求体）"}
-                  </text>
-                  <Input.TextArea
-                    value={bodyText()}
-                    onChange={setBodyText}
-                    placeholder={
-                      canSendBody() ? '{\n  "hello": "dui4"\n}' : "切换为 POST / PUT / PATCH 等方法后可填写请求体"
-                    }
-                    size="small"
-                    height={88}
-                    width="100%"
-                    fontFamily={fontFamily()}
-                  />
-                </view>
-              </view>
-
-              <text fontSize={12} color={t().textTertiary} lineHeight={18} wrap={true}>
-                支持 http(s) 地址，省略协议时默认补全 https://；按 Enter 或点击发送，不记录历史请求。
-              </text>
-            </view>
-          </Card>
-
-          <view
-            direction="column"
-            grow={1}
-            width="100%"
-            background={t().bgContainer}
-            radius={t().borderRadiusLG}
-            border={{ width: 1, color: t().borderSecondary }}
-            padding={16}
-            gap={10}
-          >
-            <text fontSize={16} fontWeight={600} color={t().heading} lineHeight={24} wrap={false}>
-              响应
-            </text>
-
-            <Show when={result() !== null}>
-              <view direction="row" align="center" gap={8} width="100%">
-                <Tag color={statusColor(result()!.status)}>{`${result()!.status} ${result()!.statusText}`.trim()}</Tag>
-                <view direction="column" grow={1} width={1}>
-                  <text fontSize={12} color={t().textSecondary} lineHeight={18} wrap={true}>
-                    {`${result()!.durationMs} ms · ${formatSize(result()!.size)} · ${result()!.url}`}
-                  </text>
-                </view>
-              </view>
-
-              <view direction="row" align="center" gap={6} width="100%">
-                <Button type={tab() === "body" ? "primary" : "text"} size="small" onClick={() => setTab("body")}>
-                  响应体
-                </Button>
-                <Button type={tab() === "headers" ? "primary" : "text"} size="small" onClick={() => setTab("headers")}>
-                  {`响应头 (${result()!.headers.length})`}
-                </Button>
-              </view>
-
-              <scroll
-                grow={1}
-                height={1}
-                width="100%"
-                background={t().fillAlter}
-                radius={t().borderRadius}
-                padding={12}
-                gap={4}
-              >
-                <Show when={tab() === "body"}>
-                  <text fontSize={13} color={t().text} lineHeight={20} wrap={true} fontFamily={fontFamily()}>
-                    {result()!.body === "" ? "(空响应体)" : result()!.body}
-                  </text>
-                </Show>
-                <Show when={tab() === "headers"}>
-                  <For each={result()!.headers}>
-                    {([name, value]) => (
-                      <view direction="row" gap={8} width="100%" align="start">
-                        <text
-                          fontSize={12}
-                          color={t().textSecondary}
-                          lineHeight={18}
-                          wrap={false}
-                          fontFamily={fontFamily()}
-                        >
-                          {`${name}:`}
-                        </text>
-                        <view direction="column" grow={1} width={1}>
-                          <text fontSize={12} color={t().text} lineHeight={18} wrap={true} fontFamily={fontFamily()}>
-                            {value}
-                          </text>
-                        </view>
-                      </view>
-                    )}
-                  </For>
-                  <Show when={result()!.headers.length === 0}>
-                    <text fontSize={13} color={t().textSecondary} lineHeight={20} wrap={true}>
-                      (无响应头)
-                    </text>
-                  </Show>
-                </Show>
-              </scroll>
-            </Show>
-
-            <Show when={error() !== ""}>
-              <Alert type="error" showIcon message="请求失败" description={error()} />
-            </Show>
-
-            <Show when={!loading() && error() === "" && result() === null}>
-              <view direction="column" grow={1} width="100%" align="center" justify="center" gap={6}>
-                <text fontSize={15} color={t().textSecondary} lineHeight={22} wrap={false}>
-                  响应内容会显示在这里
-                </text>
-                <text fontSize={12} color={t().textTertiary} lineHeight={18} wrap={false}>
-                  输入 URL 后按 Enter 或点击“发送”
-                </text>
-              </view>
-            </Show>
-
-            <Show when={loading() && result() === null}>
-              <view direction="column" grow={1} width="100%" align="center" justify="center" gap={6}>
-                <text fontSize={15} color={t().textSecondary} lineHeight={22} wrap={false}>
-                  正在发送请求，等待响应…
-                </text>
-              </view>
+  const MainPage = () => (
+    <view direction="column" grow={1} width="100%" gap={14}>
+      <Card width="100%" padding={16}>
+        <view direction="column" gap={12} width="100%">
+          <view direction="row" align="center" gap={8} width="100%">
+            <Select
+              value={method()}
+              options={METHODS}
+              onChange={(value) => setMethod(String(value))}
+              width={112}
+              size="large"
+              disabled={loading()}
+            />
+            <Input
+              value={url()}
+              onChange={setUrl}
+              onSubmit={(text) => {
+                void send(text);
+              }}
+              placeholder="https://httpbin.org/get"
+              size="large"
+              grow={1}
+              fontFamily={fontFamily()}
+            />
+            <Button
+              type="primary"
+              size="large"
+              disabled={loading() || url().trim() === ""}
+              onClick={() => {
+                void send();
+              }}
+            >
+              {loading() ? "发送中…" : "发送"}
+            </Button>
+            <Show when={loading()}>
+              <Button size="large" danger onClick={cancel}>
+                取消
+              </Button>
             </Show>
           </view>
+
+          <view direction="row" gap={12} width="100%" align="start">
+            <view direction="column" gap={4} grow={1} width={1}>
+              <text fontSize={12} color={t().textSecondary} lineHeight={18} wrap={false}>
+                请求头（每行一个 Key: Value，# 开头为注释）
+              </text>
+              <Input.TextArea
+                value={headersText()}
+                onChange={setHeadersText}
+                placeholder={"Content-Type: application/json\nAuthorization: Bearer ..."}
+                size="small"
+                height={88}
+                width="100%"
+                fontFamily={fontFamily()}
+              />
+            </view>
+            <view direction="column" gap={4} grow={1} width={1}>
+              <text fontSize={12} color={t().textSecondary} lineHeight={18} wrap={false}>
+                {canSendBody() ? "请求体（JSON 自动带上 Content-Type）" : "请求体（GET / HEAD 不发送请求体）"}
+              </text>
+              <Input.TextArea
+                value={bodyText()}
+                onChange={setBodyText}
+                placeholder={
+                  canSendBody() ? '{\n  "hello": "dui4"\n}' : "切换为 POST / PUT / PATCH 等方法后可填写请求体"
+                }
+                size="small"
+                height={88}
+                width="100%"
+                fontFamily={fontFamily()}
+              />
+            </view>
+          </view>
+
+          <text fontSize={12} color={t().textTertiary} lineHeight={18} wrap={true}>
+            支持 http(s) 地址，省略协议时默认补全 https://；按 Enter 或点击发送，不记录历史请求。
+          </text>
         </view>
-      </Show>
+      </Card>
+
+      <view
+        direction="column"
+        grow={1}
+        width="100%"
+        background={t().bgContainer}
+        radius={t().borderRadiusLG}
+        border={{ width: 1, color: t().borderSecondary }}
+        padding={16}
+        gap={10}
+      >
+        <text fontSize={16} fontWeight={600} color={t().heading} lineHeight={24} wrap={false}>
+          响应
+        </text>
+
+        <Show when={result() !== null}>
+          <view direction="row" align="center" gap={8} width="100%">
+            <Tag color={statusColor(result()!.status)}>{`${result()!.status} ${result()!.statusText}`.trim()}</Tag>
+            <view direction="column" grow={1} width={1}>
+              <text fontSize={12} color={t().textSecondary} lineHeight={18} wrap={true}>
+                {`${result()!.durationMs} ms · ${formatSize(result()!.size)} · ${result()!.url}`}
+              </text>
+            </view>
+          </view>
+
+          <view direction="row" align="center" gap={6} width="100%">
+            <Button type={tab() === "body" ? "primary" : "text"} size="small" onClick={() => setTab("body")}>
+              响应体
+            </Button>
+            <Button type={tab() === "headers" ? "primary" : "text"} size="small" onClick={() => setTab("headers")}>
+              {`响应头 (${result()!.headers.length})`}
+            </Button>
+          </view>
+
+          <scroll
+            grow={1}
+            height={1}
+            width="100%"
+            background={t().fillAlter}
+            radius={t().borderRadius}
+            padding={12}
+            gap={4}
+          >
+            <Show when={tab() === "body"}>
+              <text fontSize={13} color={t().text} lineHeight={20} wrap={true} fontFamily={fontFamily()}>
+                {result()!.body === "" ? "(空响应体)" : result()!.body}
+              </text>
+            </Show>
+            <Show when={tab() === "headers"}>
+              <For each={result()!.headers}>
+                {([name, value]) => (
+                  <view direction="row" gap={8} width="100%" align="start">
+                    <text
+                      fontSize={12}
+                      color={t().textSecondary}
+                      lineHeight={18}
+                      wrap={false}
+                      fontFamily={fontFamily()}
+                    >
+                      {`${name}:`}
+                    </text>
+                    <view direction="column" grow={1} width={1}>
+                      <text fontSize={12} color={t().text} lineHeight={18} wrap={true} fontFamily={fontFamily()}>
+                        {value}
+                      </text>
+                    </view>
+                  </view>
+                )}
+              </For>
+              <Show when={result()!.headers.length === 0}>
+                <text fontSize={13} color={t().textSecondary} lineHeight={20} wrap={true}>
+                  (无响应头)
+                </text>
+              </Show>
+            </Show>
+          </scroll>
+        </Show>
+
+        <Show when={error() !== ""}>
+          <Alert type="error" showIcon message="请求失败" description={error()} />
+        </Show>
+
+        <Show when={!loading() && error() === "" && result() === null}>
+          <view direction="column" grow={1} width="100%" align="center" justify="center" gap={6}>
+            <text fontSize={15} color={t().textSecondary} lineHeight={22} wrap={false}>
+              响应内容会显示在这里
+            </text>
+            <text fontSize={12} color={t().textTertiary} lineHeight={18} wrap={false}>
+              输入 URL 后按 Enter 或点击“发送”
+            </text>
+          </view>
+        </Show>
+
+        <Show when={loading() && result() === null}>
+          <view direction="column" grow={1} width="100%" align="center" justify="center" gap={6}>
+            <text fontSize={15} color={t().textSecondary} lineHeight={22} wrap={false}>
+              正在发送请求，等待响应…
+            </text>
+          </view>
+        </Show>
+      </view>
     </view>
+  );
+
+  const SettingsRoute = () => (
+    <SettingsPage
+      mode={mode()}
+      onModeChange={changeMode}
+      fontFamily={fontFamily()}
+      fontOptions={fontOptions}
+      onFontFamilyChange={setFontFamily}
+    />
+  );
+
+  return (
+    <MemoryRouter root={GetmanShell}>
+      <Route path="/" component={MainPage} />
+      <Route path="/settings" component={SettingsRoute} />
+    </MemoryRouter>
   );
 }
 

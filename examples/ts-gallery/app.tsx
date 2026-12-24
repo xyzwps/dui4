@@ -1,18 +1,39 @@
+import { MemoryRouter, Navigate, Route, type RouteSectionProps } from "@dui4/router";
 import { setTheme } from "@dui4/solid";
 import { antdTheme, setAntdTheme, Tag } from "@dui4/ui";
-import { createSignal, For } from "solid-js";
+import { createSignal } from "solid-js";
 import { Sidebar } from "./components/Sidebar";
-import { findPage, type Page } from "./pages";
+import { allPages, type Page } from "./pages";
 
-function PageOutlet(props: { page: Page }) {
-  return props.page.content();
+function PageRoute(props: { page: Page }) {
+  const t = () => antdTheme();
+  return (
+    <scroll
+      grow={1}
+      width="100%"
+      padding={{ top: 28, right: 32, bottom: 32, left: 32 }}
+      gap={20}
+      background={t().bgLayout}
+    >
+      <view direction="column" gap={6} width="100%">
+        <view direction="row" align="center" gap={10}>
+          <text fontSize={24} fontWeight={600} color={t().heading} lineHeight={32} wrap={false}>
+            {props.page.title}
+          </text>
+          <Tag color="info">{props.page.group}</Tag>
+        </view>
+        <text fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
+          {props.page.description}
+        </text>
+      </view>
+      {props.page.content()}
+    </scroll>
+  );
 }
 
-export function App() {
+function GalleryLayout(props: RouteSectionProps) {
   const t = () => antdTheme();
   const [dark, setDark] = createSignal(false);
-  const [activeKey, setActiveKey] = createSignal("primitives");
-  const activePage = () => findPage(activeKey());
 
   const toggleMode = () => {
     const next = dark() ? "light" : "dark";
@@ -24,34 +45,27 @@ export function App() {
   // A tiny explicit basis keeps wide page content from shrinking the sidebar.
   return (
     <view direction="row" width="100%" height="100%" background={t().bgLayout}>
-      <Sidebar active={activeKey()} dark={dark()} onSelect={setActiveKey} onToggleMode={toggleMode} />
+      <Sidebar dark={dark()} onToggleMode={toggleMode} />
       <view width={1} height="100%" background={t().borderSecondary} />
       <view direction="column" grow={1} width={1} height="100%">
-        <For each={[activePage()]}>
-          {(page) => (
-            <scroll
-              grow={1}
-              width="100%"
-              padding={{ top: 28, right: 32, bottom: 32, left: 32 }}
-              gap={20}
-              background={t().bgLayout}
-            >
-              <view direction="column" gap={6} width="100%">
-                <view direction="row" align="center" gap={10}>
-                  <text fontSize={24} fontWeight={600} color={t().heading} lineHeight={32} wrap={false}>
-                    {page.title}
-                  </text>
-                  <Tag color="info">{page.group}</Tag>
-                </view>
-                <text fontSize={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
-                  {page.description}
-                </text>
-              </view>
-              <PageOutlet page={page} />
-            </scroll>
-          )}
-        </For>
+        {props.children}
       </view>
     </view>
+  );
+}
+
+function RedirectToPrimitives() {
+  return <Navigate href="/primitives" />;
+}
+
+export function App() {
+  return (
+    <MemoryRouter root={GalleryLayout}>
+      <Route path="/" component={RedirectToPrimitives} />
+      {allPages.map((page) => (
+        <Route path={`/${page.key}`} component={() => <PageRoute page={page} />} />
+      ))}
+      <Route path="/*" component={RedirectToPrimitives} />
+    </MemoryRouter>
   );
 }

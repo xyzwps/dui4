@@ -5,6 +5,7 @@
   "dependencies": {
     "@dui4/core": "0.0.1-alpha.9",
     "@dui4/fetch": "0.0.1-alpha.9",
+    "@dui4/router": "0.0.1-alpha.9",
     "@dui4/solid": "0.0.1-alpha.9",
     "@dui4/ui": "0.0.1-alpha.9",
     "solid-js": "2.0.6"
