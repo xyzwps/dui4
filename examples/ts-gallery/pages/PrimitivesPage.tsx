@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
 import { For, createSignal } from "solid-js";
 import type { SolidNode } from "@nui/solid";
 import { Flex, antdTheme } from "@nui/ui";
 import { Panel } from "../components/Panel";
 
-const imageSrc =
-  ["assets/nui-demo.png", "examples/ts-gallery/assets/nui-demo.png"].find((p) => existsSync(p)) ??
-  "assets/nui-demo.png";
+const imageSrc = "assets/nui-demo.png";
 
 export function PrimitivesPage() {
   const t = () => antdTheme();

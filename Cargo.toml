@@ -7,7 +7,7 @@ members = [
     "crates/nui-core",
     "crates/nui-widgets",
     "crates/nui-bridge",
-    "crates/nui-ffi",
+    "crates/nui-qjs",
 ]
 
 [workspace.package]
@@ -16,3 +16,10 @@ edition = "2024"
 
 [profile.dev]
 opt-level = 1
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

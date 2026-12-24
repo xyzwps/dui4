@@ -29,8 +29,5 @@
   "files": [
     "dist",
     "src"
-  ],
-  "optionalDependencies": {
-    "@nui/core-win32-x64": "0.0.1-alpha.5"
-  }
+  ]
 }

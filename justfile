@@ -12,8 +12,6 @@ install:
 clean:
     cargo clean
     rm -rf npm/nui/dist npm/solid/dist npm/ui/dist
-    rm -f npm/nui-win32-x64/nui_ffi.dll
-    rm -rf examples/*/.nui-build
 
 # Build the TS surface to npm/nui/dist
 build-ts:
@@ -28,11 +26,6 @@ build-ts-ui: build-ts-solid
     bun node_modules/typescript/bin/tsc -p npm/ui/tsconfig.json
     bun npm/ui/scripts/build.ts
 
-# Build the FFI dynamic library and place it in the platform package
-build-ffi:
-    cargo build -p nui-ffi
-    cp target/debug/nui_ffi.dll npm/nui-win32-x64/nui_ffi.dll
-
 # Protocol codec tests for the TS side
 test-ts:
     bun test npm/nui/test
@@ -45,14 +38,17 @@ test-solid: build-ts-solid
 test-ui: build-ts-ui
     cd npm/ui && bun test --conditions=browser test
 
+# Bundle an example's JS into target/bundles/<name>.js
+bundle name: build-ts-ui
+    if [ -f "examples/{{name}}/index.tsx" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.tsx target/bundles/{{name}}.js; elif [ -f "examples/{{name}}/index.ts" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.ts target/bundles/{{name}}.js; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
+
 # Run an example from examples/ in development mode
-e name: build-ts-ui build-ffi
-    if [ -f "examples/{{name}}/index.tsx" ]; then cd "examples/{{name}}" && bun --conditions=browser index.tsx; elif [ -f "examples/{{name}}/index.ts" ]; then bun "examples/{{name}}/index.ts"; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
+e name: (bundle name)
+    cd "examples/{{name}}" && cargo run --manifest-path ../../Cargo.toml -p nui-qjs -- ../../target/bundles/{{name}}.js
 
-# Compile an example into a single native executable (requires Bun >= 1.5)
-ec name: build-ts-ui build-ffi
-    cd examples/{{name}} && bun run compile
+# Package an example into a single native executable (QuickJS runtime + embedded bundle)
+pack example: (bundle example)
+    cargo run --release -p nui-qjs -- pack target/bundles/{{example}}.js target/{{example}}.exe
 
-# Compile an example into a single native executable (requires Bun >= 1.5)
-pack example: build-ts-ui build-ffi
-    cd examples/{{example}} && bun run compile
+# Alias for packing an example
+ec name: (pack name)

@@ -41,13 +41,6 @@
     "npm/nui": {
       "name": "@nui/core",
       "version": "0.0.1-alpha.5",
-      "optionalDependencies": {
-        "@nui/core-win32-x64": "0.0.1-alpha.5",
-      },
-    },
-    "npm/nui-win32-x64": {
-      "name": "@nui/core-win32-x64",
-      "version": "0.0.1-alpha.5",
     },
     "npm/solid": {
       "name": "@nui/solid",
@@ -143,8 +136,6 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "https://registry.npmmirror.com/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@nui/core": ["@nui/core@workspace:npm/nui"],
-
-    "@nui/core-win32-x64": ["@nui/core-win32-x64@workspace:npm/nui-win32-x64"],
 
     "@nui/solid": ["@nui/solid@workspace:npm/solid"],
 

@@ -19,7 +19,6 @@ let activeHost: Host | null = null;
 export class Host {
   readonly windowId: number;
   private callbacks = new Map<number, CallbackHandler>();
-  private keepalive: ReturnType<typeof setInterval> | null = null;
   private _closed = false;
   private readonly options: HostOptions;
 
@@ -34,7 +33,6 @@ export class Host {
       throw err;
     }
     if (options.theme !== undefined) setTheme(options.theme);
-    this.keepalive = setInterval(() => {}, 1 << 30);
   }
 
   static open(options: HostOptions): Host {
@@ -90,10 +88,6 @@ export class Host {
   private handleClosed(): void {
     if (this._closed) return;
     this._closed = true;
-    if (this.keepalive !== null) {
-      clearInterval(this.keepalive);
-      this.keepalive = null;
-    }
     try {
       shutdownNative();
     } catch (err) {

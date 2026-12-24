@@ -260,7 +260,7 @@ pub fn run(
     let event_loop = {
         let mut builder = EventLoop::<HostSignal>::with_user_event();
         // Windows / Linux allow creating the event loop on a non-main thread; Bun's JS owns the main thread, so the UI thread runs separately.
-        // macOS requires the main thread, which the current threading model does not support (nui-ffi refuses window creation on macOS).
+        // macOS requires the main thread, which the current threading model does not support (nui-qjs refuses window creation on macOS).
         #[cfg(windows)]
         {
             use winit::platform::windows::EventLoopBuilderExtWindows;

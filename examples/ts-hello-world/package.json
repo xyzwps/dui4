@@ -2,11 +2,6 @@
   "name": "nui-example-ts-hello-world",
   "private": true,
   "type": "module",
-  "scripts": {
-    "precompile": "bun ../../npm/solid/scripts/transform.ts . .nui-build",
-    "compile": "bun build --compile --aot --trim --conditions=browser .nui-build/index.js --outfile ../../target/ts-hello-world",
-    "postcompile": "bun ../../npm/solid/scripts/transform.ts --clean .nui-build"
-  },
   "dependencies": {
     "@nui/core": "0.0.1-alpha.5",
     "@nui/solid": "0.0.1-alpha.5",
