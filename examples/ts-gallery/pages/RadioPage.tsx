@@ -1,5 +1,5 @@
-import { createSignal } from "solid-js";
 import { Flex, Radio, Typography } from "@dui4/ui";
+import { createSignal } from "solid-js";
 import { Panel } from "../components/Panel";
 
 export function RadioPage() {

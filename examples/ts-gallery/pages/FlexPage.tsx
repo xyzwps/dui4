@@ -67,13 +67,7 @@ export function FlexPage() {
             gap = 12
           </text>
         </Flex>
-        <Flex
-          vertical
-          gap={6}
-          padding={12}
-          background={t().fillQuaternary}
-          radius={t().borderRadius}
-        >
+        <Flex vertical gap={6} padding={12} background={t().fillQuaternary} radius={t().borderRadius}>
           <text sizePx={t().fontSize} color={t().text}>
             Vertical flex item 1
           </text>

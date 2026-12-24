@@ -1,6 +1,6 @@
-import { For, createSignal } from "solid-js";
 import type { SolidNode } from "@dui4/solid";
-import { Flex, antdTheme } from "@dui4/ui";
+import { antdTheme, Flex } from "@dui4/ui";
+import { createSignal, For } from "solid-js";
 import { Panel } from "../components/Panel";
 
 const imageSrc = "assets/dui4-demo.png";
@@ -135,13 +135,7 @@ export function PrimitivesPage() {
           <text sizePx={t().fontSizeSM} color={t().textSecondary} lineHeight={t().lineHeightSM}>
             scroll (vertical)
           </text>
-          <scroll
-            height={96}
-            padding={8}
-            gap={4}
-            background={t().fillQuaternary}
-            radius={t().borderRadius}
-          >
+          <scroll height={96} padding={8} gap={4} background={t().fillQuaternary} radius={t().borderRadius}>
             <For each={[1, 2, 3, 4, 5, 6, 7]}>
               {(i) => (
                 <text sizePx={t().fontSizeSM} color={t().text} lineHeight={t().lineHeightSM}>

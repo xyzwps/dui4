@@ -1,10 +1,10 @@
 // Ant Design style Breadcrumb.
 
-import { For, Show } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { DimInput, InsetsInput } from "@dui4/core/spec";
-import { antdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
+import { For, Show } from "solid-js";
 import { transparent } from "../internal";
+import { antdTheme } from "../theme";
 
 export interface BreadcrumbItem {
   title: string;
@@ -29,24 +29,14 @@ export function Breadcrumb(props: BreadcrumbProps): SolidElement {
           return (
             <view direction="row" align="center" gap={8}>
               <Show when={index() > 0}>
-                <text
-                  sizePx={t().fontSize}
-                  color={t().textTertiary}
-                  lineHeight={t().lineHeight}
-                  wrap={false}
-                >
+                <text sizePx={t().fontSize} color={t().textTertiary} lineHeight={t().lineHeight} wrap={false}>
                   {props.separator ?? "/"}
                 </text>
               </Show>
               <Show
                 when={item.onClick}
                 fallback={
-                  <text
-                    sizePx={t().fontSize}
-                    color={color()}
-                    lineHeight={t().lineHeight}
-                    wrap={false}
-                  >
+                  <text sizePx={t().fontSize} color={color()} lineHeight={t().lineHeight} wrap={false}>
                     {item.title}
                   </text>
                 }
@@ -65,13 +55,7 @@ export function Breadcrumb(props: BreadcrumbProps): SolidElement {
                   justify="start"
                   onPress={item.onClick}
                 >
-                  <text
-                    sizePx={t().fontSize}
-                    color={color()}
-                    weight={400}
-                    lineHeight={t().lineHeight}
-                    wrap={false}
-                  >
+                  <text sizePx={t().fontSize} color={color()} weight={400} lineHeight={t().lineHeight} wrap={false}>
                     {item.title}
                   </text>
                 </button>

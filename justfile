@@ -26,6 +26,14 @@ build-ts-ui: build-ts-solid
     bun node_modules/typescript/bin/tsc -p npm/ui/tsconfig.json
     bun npm/ui/scripts/build.ts
 
+# Check TS/JSON formatting and lint with Biome
+lint:
+    bunx biome check npm examples
+
+# Format TS/JSON and apply safe Biome fixes
+fmt:
+    bunx biome check --write npm examples
+
 # Build @dui4/fetch to npm/fetch/dist
 build-ts-fetch:
     bun node_modules/typescript/bin/tsc -p npm/fetch/tsconfig.json

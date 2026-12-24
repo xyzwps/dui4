@@ -2,14 +2,14 @@
 // Mirrors the golden vectors in crates/dui4-bridge/src/protocol.rs; any format change must be made on both sides.
 
 import {
-  PROTOCOL_VERSION,
-  type Command,
   type BorderSpec,
+  type Command,
   type Dim,
   type Event,
   type Insets,
   type NodeKind,
   type Outgoing,
+  PROTOCOL_VERSION,
   type Rgba,
   type TreeOp,
 } from "./protocol";

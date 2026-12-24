@@ -1,7 +1,7 @@
-import { For, Show, createSignal } from "solid-js";
+import { AbortController, DOMException, decodeUtf8, fetch, URL } from "@dui4/fetch";
 import { mount } from "@dui4/solid";
-import { AbortController, DOMException, URL, decodeUtf8, fetch } from "@dui4/fetch";
-import { Alert, Button, Card, Input, Select, Tag, antdTheme, type SelectOption } from "@dui4/ui";
+import { Alert, antdTheme, Button, Card, Input, Select, type SelectOption, Tag } from "@dui4/ui";
+import { createSignal, For, Show } from "solid-js";
 
 const METHODS: SelectOption[] = [
   { label: "GET", value: "GET" },
@@ -243,17 +243,13 @@ function App() {
             </view>
             <view direction="column" gap={4} grow={1} width={1}>
               <text sizePx={12} color={t().textSecondary} lineHeight={18} wrap={false}>
-                {canSendBody()
-                  ? "请求体（JSON 自动带上 Content-Type）"
-                  : "请求体（GET / HEAD 不发送请求体）"}
+                {canSendBody() ? "请求体（JSON 自动带上 Content-Type）" : "请求体（GET / HEAD 不发送请求体）"}
               </text>
               <Input.TextArea
                 value={bodyText()}
                 onChange={setBodyText}
                 placeholder={
-                  canSendBody()
-                    ? '{\n  "hello": "dui4"\n}'
-                    : "切换为 POST / PUT / PATCH 等方法后可填写请求体"
+                  canSendBody() ? '{\n  "hello": "dui4"\n}' : "切换为 POST / PUT / PATCH 等方法后可填写请求体"
                 }
                 size="small"
                 height={88}
@@ -284,9 +280,7 @@ function App() {
 
         <Show when={result() !== null}>
           <view direction="row" align="center" gap={8} width="100%">
-            <Tag color={statusColor(result()!.status)}>
-              {`${result()!.status} ${result()!.statusText}`.trim()}
-            </Tag>
+            <Tag color={statusColor(result()!.status)}>{`${result()!.status} ${result()!.statusText}`.trim()}</Tag>
             <view direction="column" grow={1} width={1}>
               <text sizePx={12} color={t().textSecondary} lineHeight={18} wrap={true}>
                 {`${result()!.durationMs} ms · ${formatSize(result()!.size)} · ${result()!.url}`}
@@ -295,18 +289,10 @@ function App() {
           </view>
 
           <view direction="row" align="center" gap={6} width="100%">
-            <Button
-              type={tab() === "body" ? "primary" : "text"}
-              size="small"
-              onClick={() => setTab("body")}
-            >
+            <Button type={tab() === "body" ? "primary" : "text"} size="small" onClick={() => setTab("body")}>
               响应体
             </Button>
-            <Button
-              type={tab() === "headers" ? "primary" : "text"}
-              size="small"
-              onClick={() => setTab("headers")}
-            >
+            <Button type={tab() === "headers" ? "primary" : "text"} size="small" onClick={() => setTab("headers")}>
               {`响应头 (${result()!.headers.length})`}
             </Button>
           </view>

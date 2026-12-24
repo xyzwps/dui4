@@ -4,8 +4,28 @@
   "workspaces": {
     "": {
       "devDependencies": {
+        "@biomejs/biome": "^2.6.12",
         "@types/bun": "1.5.0",
         "typescript": "5.9.3",
+      },
+    },
+    "examples/ts-gallery": {
+      "name": "dui4-example-ts-gallery",
+      "dependencies": {
+        "@dui4/core": "0.0.1-alpha.7",
+        "@dui4/solid": "0.0.1-alpha.7",
+        "@dui4/ui": "0.0.1-alpha.7",
+        "solid-js": "2.0.6",
+      },
+    },
+    "examples/ts-getman": {
+      "name": "dui4-example-ts-getman",
+      "dependencies": {
+        "@dui4/core": "0.0.1-alpha.7",
+        "@dui4/fetch": "0.0.1-alpha.7",
+        "@dui4/solid": "0.0.1-alpha.7",
+        "@dui4/ui": "0.0.1-alpha.7",
+        "solid-js": "2.0.6",
       },
     },
     "examples/ts-hello-world": {
@@ -20,25 +40,6 @@
       "name": "dui4-example-ts-hello-world-no-tsx",
       "dependencies": {
         "@dui4/core": "0.0.1-alpha.7",
-      },
-    },
-    "examples/ts-getman": {
-      "name": "dui4-example-ts-getman",
-      "dependencies": {
-        "@dui4/core": "0.0.1-alpha.7",
-        "@dui4/fetch": "0.0.1-alpha.7",
-        "@dui4/solid": "0.0.1-alpha.7",
-        "@dui4/ui": "0.0.1-alpha.7",
-        "solid-js": "2.0.6",
-      },
-    },
-    "examples/ts-gallery": {
-      "name": "dui4-example-ts-gallery",
-      "dependencies": {
-        "@dui4/core": "0.0.1-alpha.7",
-        "@dui4/solid": "0.0.1-alpha.7",
-        "@dui4/ui": "0.0.1-alpha.7",
-        "solid-js": "2.0.6",
       },
     },
     "examples/ts-theme": {
@@ -139,6 +140,34 @@
 
     "@babel/types": ["@babel/types@7.29.20", "https://registry.npmmirror.com/@babel/types/-/types-7.29.20.tgz", { "dependencies": { "@babel/helper-string-parser": "^7.29.20", "@babel/helper-validator-identifier": "^7.29.20" } }, "sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg=="],
 
+    "@biomejs/biome": ["@biomejs/biome@2.6.12", "https://registry.npmmirror.com/@biomejs/biome/-/biome-2.6.12.tgz", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.12", "@biomejs/cli-android-x64": "2.6.12", "@biomejs/cli-darwin-arm64": "2.6.12", "@biomejs/cli-darwin-x64": "2.6.12", "@biomejs/cli-linux-arm64": "2.6.12", "@biomejs/cli-linux-arm64-musl": "2.6.12", "@biomejs/cli-linux-x64": "2.6.12", "@biomejs/cli-linux-x64-musl": "2.6.12", "@biomejs/cli-win32-arm64": "2.6.12", "@biomejs/cli-win32-x64": "2.6.12" }, "bin": { "biome": "bin/biome" } }, "sha512-gOBoblH1yDwGDBlg0uk8lc+Gwynfcj38FzUljRRR+6bG8m+ehK+FjRf3NbrcwRR90v3/4lBs09/Whmfzx+viRA=="],
+
+    "@biomejs/cli-android-arm64": ["@biomejs/cli-android-arm64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-android-arm64/-/cli-android-arm64-2.6.12.tgz", { "os": "android", "cpu": "arm64" }, "sha512-IomsLUHUkuYpYpouD7AYqECfCM46xsyXemo7xjkd5C+zlcSJvjIPPa0wzzGfTfmCBUiC+rKuW9sXYn0Vfk8tpw=="],
+
+    "@biomejs/cli-darwin-arm64": ["@biomejs/cli-darwin-arm64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-darwin-arm64/-/cli-darwin-arm64-2.6.12.tgz", { "os": "darwin", "cpu": "arm64" }, "sha512-vr6zQkC+ZFPbKWaoO4PKNPy/mW/zRT+OoEj4GiZhWuRQqZKECen+VY9RVeWYl6gTkiuOIQFsrjOA1M9jtimF9A=="],
+
+    "@biomejs/cli-darwin-x64": ["@biomejs/cli-darwin-x64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-darwin-x64/-/cli-darwin-x64-2.6.12.tgz", { "os": "darwin", "cpu": "x64" }, "sha512-+BJVm/dCeYKnWnlsnM1NKt1Gaix31R3NN9BP9T9gTIxJe81nLmeqmtRoaD2EVdcUzmf24y5HltNxStKZA+KUGQ=="],
+
+    "@biomejs/cli-linux-arm64": ["@biomejs/cli-linux-arm64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-linux-arm64/-/cli-linux-arm64-2.6.12.tgz", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-svID4XcOK/+/UHp6g0zdxoomMs2lNKFBVq3/92w95FGUV3AWfcA6Oi/Rl8pqT6h0kUPFqlZTtd/oSlyXQIuIBQ=="],
+
+    "@biomejs/cli-linux-arm64-musl": ["@biomejs/cli-linux-arm64-musl@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-linux-arm64-musl/-/cli-linux-arm64-musl-2.6.12.tgz", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-Bb+f8G090Id/nwU0JZ5wim/B5yvc8WneKrvKuSkHhBjohMhPPLB470HkcZFXMVUHo9+wDafyCwA7JdARsNTkqQ=="],
+
+    "@biomejs/cli-linux-x64": ["@biomejs/cli-linux-x64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-linux-x64/-/cli-linux-x64-2.6.12.tgz", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-EcrU1ZkYOeGu6lzA5SGqtb2VwJlU3oYg9s5e5X8stKwcPO6KnOT4pZnMAxq6T9iTUbOgT1v5TG2jLjKkM3dTAg=="],
+
+    "@biomejs/cli-linux-x64-musl": ["@biomejs/cli-linux-x64-musl@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-linux-x64-musl/-/cli-linux-x64-musl-2.6.12.tgz", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-VJfiN8dhl4X3OIqFPEArb4mDpZIkXZIQ87QuldjNgECPm7qJBYTpWxzGKHK+e5dTEYf7VxMgObzASAUZiQK2DA=="],
+
+    "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-win32-arm64/-/cli-win32-arm64-2.6.12.tgz", { "os": "win32", "cpu": "arm64" }, "sha512-1vENcqyuHk6T7BhHofv5WwEjqJe4l2GFYEsSuWdLPqeliWMuS4/DLJ7tE759KlVukKcX9W1+u22Wngfr/7w5lQ=="],
+
+    "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.12", "https://registry.npmmirror.com/@biomejs/cli-win32-x64/-/cli-win32-x64-2.6.12.tgz", { "os": "win32", "cpu": "x64" }, "sha512-qhKrlRlhBo0gnkcWEgewBMBnq9Czv79vZvywR6PtVPO72KLdLF5pjsL+tOSSxXeCtHCCjObsEg+RLjF3L33sNw=="],
+
+    "@dui4/core": ["@dui4/core@workspace:npm/core"],
+
+    "@dui4/fetch": ["@dui4/fetch@workspace:npm/fetch"],
+
+    "@dui4/solid": ["@dui4/solid@workspace:npm/solid"],
+
+    "@dui4/ui": ["@dui4/ui@workspace:npm/ui"],
+
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "https://registry.npmmirror.com/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
     "@jridgewell/remapping": ["@jridgewell/remapping@2.3.5", "https://registry.npmmirror.com/@jridgewell/remapping/-/remapping-2.3.5.tgz", { "dependencies": { "@jridgewell/gen-mapping": "^0.3.5", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ=="],
@@ -148,14 +177,6 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "https://registry.npmmirror.com/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "https://registry.npmmirror.com/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
-
-    "@dui4/core": ["@dui4/core@workspace:npm/core"],
-
-    "@dui4/fetch": ["@dui4/fetch@workspace:npm/fetch"],
-
-    "@dui4/solid": ["@dui4/solid@workspace:npm/solid"],
-
-    "@dui4/ui": ["@dui4/ui@workspace:npm/ui"],
 
     "@solidjs/babel-plugin": ["@solidjs/babel-plugin@2.0.5", "https://registry.npmmirror.com/@solidjs/babel-plugin/-/babel-plugin-2.0.5.tgz", { "dependencies": { "@babel/helper-module-imports": "7.18.6", "@babel/plugin-syntax-jsx": "^7.18.6", "@babel/types": "^7.20.7", "html-entities": "2.3.3", "parse5": "^7.1.2" }, "peerDependencies": { "@babel/core": "^7.20.12 || ^8.0.0", "@tsrx/core": "0.1.63" }, "optionalPeers": ["@tsrx/core"] }, "sha512-KM1UmWsJJI+1ldYPsJpbrxyUEf7VlUUjflx93Gzqqo+Y+FReNsVzg/5I5sI3rPe5zILKhC3GpS/JJZxsXHG98g=="],
 
@@ -179,6 +200,16 @@
 
     "debug": ["debug@4.4.3", "https://registry.npmmirror.com/debug/-/debug-4.4.3.tgz", { "dependencies": { "ms": "^2.1.3" } }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
 
+    "dui4-example-ts-gallery": ["dui4-example-ts-gallery@workspace:examples/ts-gallery"],
+
+    "dui4-example-ts-getman": ["dui4-example-ts-getman@workspace:examples/ts-getman"],
+
+    "dui4-example-ts-hello-world": ["dui4-example-ts-hello-world@workspace:examples/ts-hello-world"],
+
+    "dui4-example-ts-hello-world-no-tsx": ["dui4-example-ts-hello-world-no-tsx@workspace:examples/ts-hello-world-no-tsx"],
+
+    "dui4-example-ts-theme": ["dui4-example-ts-theme@workspace:examples/ts-theme"],
+
     "electron-to-chromium": ["electron-to-chromium@1.5.514", "https://registry.npmmirror.com/electron-to-chromium/-/electron-to-chromium-1.5.514.tgz", {}, "sha512-RXFaN3odEsS5dAlmZ2k3HJ506RnVpTNBDobgViNgEQ5oz2OFAgOvB1DNgbdz/uff65MD5ngGKF8s3m3anj9uSw=="],
 
     "entities": ["entities@6.0.1", "https://registry.npmmirror.com/entities/-/entities-6.0.1.tgz", {}, "sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g=="],
@@ -200,14 +231,6 @@
     "ms": ["ms@2.1.3", "https://registry.npmmirror.com/ms/-/ms-2.1.3.tgz", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
 
     "node-releases": ["node-releases@2.0.70", "https://registry.npmmirror.com/node-releases/-/node-releases-2.0.70.tgz", {}, "sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA=="],
-
-    "dui4-example-ts-hello-world": ["dui4-example-ts-hello-world@workspace:examples/ts-hello-world"],
-
-    "dui4-example-ts-hello-world-no-tsx": ["dui4-example-ts-hello-world-no-tsx@workspace:examples/ts-hello-world-no-tsx"],
-
-    "dui4-example-ts-gallery": ["dui4-example-ts-gallery@workspace:examples/ts-gallery"],
-
-    "dui4-example-ts-theme": ["dui4-example-ts-theme@workspace:examples/ts-theme"],
 
     "parse5": ["parse5@7.3.0", "https://registry.npmmirror.com/parse5/-/parse5-7.3.0.tgz", { "dependencies": { "entities": "^6.0.0" } }, "sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw=="],
 

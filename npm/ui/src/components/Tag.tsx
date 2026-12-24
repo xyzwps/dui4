@@ -1,10 +1,10 @@
 // Ant Design style Tag.
 
-import { Show } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { Color, InsetsInput } from "@dui4/core/spec";
-import { antdTheme, type AntdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
+import { Show } from "solid-js";
 import { Label, transparent } from "../internal";
+import { type AntdTheme, antdTheme } from "../theme";
 
 export type TagColor = "default" | "primary" | "success" | "warning" | "error" | "info";
 
@@ -55,12 +55,7 @@ export function Tag(props: TagProps): SolidElement {
       border={{ width: 1, color: palette().border }}
       margin={props.margin}
     >
-      <Label
-        sizePx={t().fontSizeSM}
-        color={palette().text}
-        lineHeight={t().lineHeightSM}
-        wrap={false}
-      >
+      <Label sizePx={t().fontSizeSM} color={palette().text} lineHeight={t().lineHeightSM} wrap={false}>
         {props.children}
       </Label>
       <Show when={props.closable}>

@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
+import { encodeHttpRequest, type HttpRequestWire } from "../src/codec";
 import {
   AbortController,
   AbortSignal,
@@ -6,16 +7,15 @@ import {
   DOMException,
   File,
   FormData,
+  fetch,
   Headers,
   installFetch,
   Request,
+  type RequestInit,
   Response,
   URL,
   URLSearchParams,
-  fetch,
-  type RequestInit,
 } from "../src/index";
-import { encodeHttpRequest, type HttpRequestWire } from "../src/codec";
 
 interface CapturedRequest extends Omit<HttpRequestWire, "body"> {
   id: number;
@@ -305,7 +305,7 @@ test("Blob, File, and FormData expose expected buffered behavior", async () => {
   expect(blob.size).toBe(5);
   expect(await blob.text()).toBe("hello");
   expect(await blob.slice(1, 4).text()).toBe("ell");
-  expect([...await blob.bytes()]).toEqual([104, 101, 108, 108, 111]);
+  expect([...(await blob.bytes())]).toEqual([104, 101, 108, 108, 111]);
 
   const file = new File(["data"], "note.txt", { type: "text/plain", lastModified: 123 });
   expect(file.name).toBe("note.txt");
@@ -422,10 +422,12 @@ test("fetch POST supports string, URLSearchParams, Blob, and FormData bodies", a
 test("Request methods, validation, cloning, and body reuse", async () => {
   await expect(fetch("https://example.com/", { method: "GET", body: "x" })).rejects.toBeInstanceOf(TypeError);
   expect(() => new Request("https://example.com/", { method: "GET", body: "x" })).toThrow(TypeError);
-  await expect(fetch("https://example.com/", { method: "POST", body: "x", redirect: "nope" as never })).rejects.toBeInstanceOf(
+  await expect(
+    fetch("https://example.com/", { method: "POST", body: "x", redirect: "nope" as never }),
+  ).rejects.toBeInstanceOf(TypeError);
+  await expect(fetch("https://example.com/", { method: "POST", body: "x", timeoutMs: 0 })).rejects.toBeInstanceOf(
     TypeError,
   );
-  await expect(fetch("https://example.com/", { method: "POST", body: "x", timeoutMs: 0 })).rejects.toBeInstanceOf(TypeError);
 
   const request = new Request("https://example.com/a", {
     method: "patch",
@@ -548,7 +550,7 @@ test("Response body helpers, clone, and validation", async () => {
   const blobResponse = new Response(new Blob([new Uint8Array([1, 2, 3])], { type: "application/octet-stream" }));
   const out = await blobResponse.blob();
   expect(out.type).toBe("application/octet-stream");
-  expect([...await out.bytes()]).toEqual([1, 2, 3]);
+  expect([...(await out.bytes())]).toEqual([1, 2, 3]);
 });
 
 test("installFetch fills only missing globals", () => {

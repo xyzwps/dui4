@@ -16,37 +16,27 @@ import type {
   TextSpec,
   ViewSpec,
 } from "./protocol";
-
-import { getTheme } from "./theme";
 import {
   ALIGN,
-  AXIS,
-  FIT,
-  JUSTIFY,
-  toBorder,
-  toDim,
-  toInsets,
-  toRgba,
   type AlignInput,
+  AXIS,
   type AxisInput,
   type BorderInput,
   type Color,
   type DimInput,
+  FIT,
   type ImageFitInput,
   type InsetsInput,
+  JUSTIFY,
   type JustifyInput,
+  toBorder,
+  toDim,
+  toInsets,
+  toRgba,
 } from "./spec";
+import { getTheme } from "./theme";
 
-export type {
-  AlignInput,
-  AxisInput,
-  BorderInput,
-  Color,
-  DimInput,
-  ImageFitInput,
-  InsetsInput,
-  JustifyInput,
-};
+export type { AlignInput, AxisInput, BorderInput, Color, DimInput, ImageFitInput, InsetsInput, JustifyInput };
 
 export interface NodeRef {
   current: number | null;
@@ -69,11 +59,7 @@ export interface VNode {
   _wire?: NodeKind;
 }
 
-export type RegisterFn = (
-  nodeId: number,
-  slot: number,
-  handler: ((text: string) => void) | null,
-) => number | null;
+export type RegisterFn = (nodeId: number, slot: number, handler: ((text: string) => void) | null) => number | null;
 
 interface BaseOptions {
   key?: string;
@@ -343,9 +329,7 @@ export function Input(props: InputOptions): VNode {
     placeholder: props.placeholder ?? "",
     size_px: props.sizePx ?? theme.font.input,
     color: props.color ? toRgba(props.color) : toRgba(theme.colors.text),
-    placeholder_color: props.placeholderColor
-      ? toRgba(props.placeholderColor)
-      : toRgba(theme.colors.placeholder),
+    placeholder_color: props.placeholderColor ? toRgba(props.placeholderColor) : toRgba(theme.colors.placeholder),
     background: props.background ? toRgba(props.background) : toRgba(theme.colors.inputBackground),
     caret_color: props.caretColor ? toRgba(props.caretColor) : toRgba(theme.colors.caret),
     selection_color: props.selectionColor ? toRgba(props.selectionColor) : toRgba(theme.colors.selection),

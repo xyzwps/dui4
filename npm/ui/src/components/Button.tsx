@@ -1,10 +1,10 @@
 // Ant Design style Button built on the dui4 button primitive.
 
-import { Show, createMemo } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
-import { antdTheme, type AntdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
+import { createMemo, Show } from "solid-js";
 import { transparent } from "../internal";
+import { type AntdTheme, antdTheme } from "../theme";
 
 export type ButtonType = "primary" | "default" | "dashed" | "text" | "link";
 export type ButtonSize = "small" | "middle" | "large";
@@ -74,8 +74,7 @@ function paletteFor(t: AntdTheme, type: ButtonType, danger: boolean, disabled: b
         activeBorder: null,
       };
     }
-    const color =
-      type === "link" ? (danger ? t.error : t.link) : danger ? t.error : t.text;
+    const color = type === "link" ? (danger ? t.error : t.link) : danger ? t.error : t.text;
     return {
       background: transparent,
       hoverBackground: type === "text" ? t.bgTextHover : transparent,

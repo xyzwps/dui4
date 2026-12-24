@@ -149,9 +149,7 @@ export type Command =
   | { type: "eventReply"; callback: number; handled: boolean }
   | { type: "queryLayout"; node: number };
 
-export type Event =
-  | { type: "callback"; id: number; text: string | null }
-  | { type: "closed" };
+export type Event = { type: "callback"; id: number; text: string | null } | { type: "closed" };
 
 export interface EventBatch {
   window: number;
@@ -166,6 +164,4 @@ export interface LayoutResult {
   h: number;
 }
 
-export type Outgoing =
-  | { type: "eventBatch"; batch: EventBatch }
-  | { type: "layoutResult"; layout: LayoutResult };
+export type Outgoing = { type: "eventBatch"; batch: EventBatch } | { type: "layoutResult"; layout: LayoutResult };

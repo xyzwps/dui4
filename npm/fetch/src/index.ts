@@ -1,11 +1,11 @@
 // @dui4/fetch: WHATWG-style fetch built on the dui4 host HTTP capability (buffered bodies).
 
-export { AbortController, AbortSignal, abortError, type AbortEvent } from "./abort";
-export { Blob, File, blobPartToBytes, type BlobPart } from "./blob";
-export { Body, decodeUtf8, extractBody, type BodyInit, type ExtractedBody } from "./body";
+export { AbortController, type AbortEvent, AbortSignal, abortError } from "./abort";
+export { Blob, type BlobPart, blobPartToBytes, File } from "./blob";
+export { Body, type BodyInit, decodeUtf8, type ExtractedBody, extractBody } from "./body";
 export { DOMException } from "./dom-exception";
-export { fetch, type FetchInput } from "./fetch";
-export { FormData, encodeMultipart, type FormDataValue, type MultipartBody } from "./form-data";
+export { type FetchInput, fetch } from "./fetch";
+export { encodeMultipart, FormData, type FormDataValue, type MultipartBody } from "./form-data";
 export { Headers, type HeadersInit } from "./headers";
 export {
   DEFAULT_MAX_REDIRECTS,
@@ -15,7 +15,7 @@ export {
   type RequestInit,
   type RequestRedirect,
 } from "./request";
-export { Response, type HostResponseMeta, type ResponseInit } from "./response";
+export { type HostResponseMeta, Response, type ResponseInit } from "./response";
 export { URL, URLSearchParams, type URLSearchParamsInit } from "./url";
 
 import { AbortController, AbortSignal } from "./abort";

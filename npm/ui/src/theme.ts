@@ -1,7 +1,7 @@
 // Ant Design v6 design tokens (light and dark) exposed as a reactive Solid signal.
 
-import { createSignal } from "solid-js";
 import type { Color } from "@dui4/core/spec";
+import { createSignal } from "solid-js";
 
 export type AntdThemeMode = "light" | "dark";
 
@@ -307,10 +307,7 @@ export const darkAntdTheme: AntdTheme = {
   ...shape,
 };
 
-export function createAntdTheme(
-  mode: AntdThemeMode = "light",
-  overrides: Partial<AntdTheme> = {},
-): AntdTheme {
+export function createAntdTheme(mode: AntdThemeMode = "light", overrides: Partial<AntdTheme> = {}): AntdTheme {
   return { ...(mode === "dark" ? darkAntdTheme : lightAntdTheme), ...overrides, mode };
 }
 

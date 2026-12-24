@@ -15,6 +15,7 @@ export namespace JSX {
   export interface ArrayElement extends Array<Element> {}
 
   export interface ElementChildrenAttribute {
+    // biome-ignore lint/complexity/noBannedTypes: Solid JSX marker type convention
     children: {};
   }
 

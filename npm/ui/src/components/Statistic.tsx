@@ -1,10 +1,10 @@
 // Ant Design style Statistic.
 
-import { Show } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
-import { antdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
+import { Show } from "solid-js";
 import { Label } from "../internal";
+import { antdTheme } from "../theme";
 
 export interface StatisticProps {
   title?: SolidElement;
@@ -39,12 +39,7 @@ export function Statistic(props: StatisticProps): SolidElement {
   return (
     <view direction="column" gap={4} width={props.width} grow={props.grow ?? 0} margin={props.margin}>
       <Show when={props.title !== undefined && props.title !== null}>
-        <Label
-          sizePx={t().fontSize}
-          color={t().textSecondary}
-          lineHeight={t().lineHeight}
-          wrap={false}
-        >
+        <Label sizePx={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight} wrap={false}>
           {props.title}
         </Label>
       </Show>
@@ -70,12 +65,7 @@ export function Statistic(props: StatisticProps): SolidElement {
           {formatted()}
         </Label>
         <Show when={props.suffix !== undefined && props.suffix !== null}>
-          <Label
-            sizePx={t().fontSize}
-            color={t().text}
-            lineHeight={t().lineHeight}
-            wrap={false}
-          >
+          <Label sizePx={t().fontSize} color={t().text} lineHeight={t().lineHeight} wrap={false}>
             {props.suffix}
           </Label>
         </Show>

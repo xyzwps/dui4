@@ -1,6 +1,5 @@
 // JSX prop types for built-in components; built-in tags are lowercase in TSX (<view>, <text>, etc.), while custom components are capitalized.
 
-import type { Element as SolidElement, Ref as SolidRef } from "solid-js";
 import type {
   AlignInput,
   AxisInput,
@@ -11,16 +10,12 @@ import type {
   InsetsInput,
   JustifyInput,
 } from "@dui4/core/spec";
+import type { Element as SolidElement, Ref as SolidRef } from "solid-js";
 import type { SolidNode } from "./renderer";
 
 export type RefInput = SolidRef<SolidNode>;
 
-export type AnchorInput =
-  | SolidNode
-  | number
-  | null
-  | undefined
-  | (() => SolidNode | number | null | undefined);
+export type AnchorInput = SolidNode | number | null | undefined | (() => SolidNode | number | null | undefined);
 
 interface BaseProps {
   ref?: RefInput;

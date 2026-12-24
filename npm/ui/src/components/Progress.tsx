@@ -1,8 +1,8 @@
 // Ant Design style line Progress.
 
-import { Show } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
+import type { Element as SolidElement } from "solid-js";
+import { Show } from "solid-js";
 import { antdTheme } from "../theme";
 
 export type ProgressStatus = "normal" | "active" | "success" | "exception";
@@ -34,10 +34,8 @@ export function Progress(props: ProgressProps): SolidElement {
     if (status() === "exception") return t().error;
     return t().primary;
   };
-  const infoText = () =>
-    status() === "success" ? "✓" : status() === "exception" ? "×" : `${Math.round(clamped())}%`;
-  const infoColor = () =>
-    status() === "success" ? t().success : status() === "exception" ? t().error : t().text;
+  const infoText = () => (status() === "success" ? "✓" : status() === "exception" ? "×" : `${Math.round(clamped())}%`);
+  const infoColor = () => (status() === "success" ? t().success : status() === "exception" ? t().error : t().text);
   const infoWeight = () => (status() === "success" || status() === "exception" ? 600 : 400);
 
   return (
@@ -57,22 +55,11 @@ export function Progress(props: ProgressProps): SolidElement {
         background={props.trailColor ?? t().fillSecondary}
       >
         <Show when={clamped() > 0}>
-          <view
-            width={`${clamped()}%`}
-            height={barHeight()}
-            radius={t().borderRadiusFull}
-            background={barColor()}
-          />
+          <view width={`${clamped()}%`} height={barHeight()} radius={t().borderRadiusFull} background={barColor()} />
         </Show>
       </view>
       <Show when={props.showInfo ?? true}>
-        <text
-          sizePx={t().fontSize}
-          color={infoColor()}
-          weight={infoWeight()}
-          lineHeight={t().lineHeight}
-          wrap={false}
-        >
+        <text sizePx={t().fontSize} color={infoColor()} weight={infoWeight()} lineHeight={t().lineHeight} wrap={false}>
           {infoText()}
         </text>
       </Show>

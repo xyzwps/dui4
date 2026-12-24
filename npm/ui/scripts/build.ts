@@ -10,14 +10,7 @@ const result = await Bun.build({
   format: "esm",
   conditions: ["browser"],
   plugins: [dui4SolidPlugin],
-  external: [
-    "@dui4/solid",
-    "@dui4/solid/*",
-    "@dui4/core",
-    "@dui4/core/*",
-    "solid-js",
-    "solid-js/*",
-  ],
+  external: ["@dui4/solid", "@dui4/solid/*", "@dui4/core", "@dui4/core/*", "solid-js", "solid-js/*"],
 });
 
 if (!result.success) {

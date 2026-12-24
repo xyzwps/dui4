@@ -1,6 +1,6 @@
-import { For, createSignal } from "solid-js";
 import { setTheme } from "@dui4/solid";
 import { antdTheme, setAntdTheme, Tag } from "@dui4/ui";
+import { createSignal, For } from "solid-js";
 import { Sidebar } from "./components/Sidebar";
 import { findPage, type Page } from "./pages";
 
@@ -24,12 +24,7 @@ export function App() {
   // A tiny explicit basis keeps wide page content from shrinking the sidebar.
   return (
     <view direction="row" width="100%" height="100%" background={t().bgLayout}>
-      <Sidebar
-        active={activeKey()}
-        dark={dark()}
-        onSelect={setActiveKey}
-        onToggleMode={toggleMode}
-      />
+      <Sidebar active={activeKey()} dark={dark()} onSelect={setActiveKey} onToggleMode={toggleMode} />
       <view width={1} height="100%" background={t().borderSecondary} />
       <view direction="column" grow={1} width={1} height="100%">
         <For each={[activePage()]}>
@@ -48,11 +43,7 @@ export function App() {
                   </text>
                   <Tag color="info">{page.group}</Tag>
                 </view>
-                <text
-                  sizePx={t().fontSize}
-                  color={t().textSecondary}
-                  lineHeight={t().lineHeight}
-                >
+                <text sizePx={t().fontSize} color={t().textSecondary} lineHeight={t().lineHeight}>
                   {page.description}
                 </text>
               </view>

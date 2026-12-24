@@ -83,11 +83,7 @@ export function mount(component: Component, options: MountOptions): App {
     });
   };
 
-  function register(
-    nodeId: number,
-    slot: number,
-    handler: ((text: string) => void) | null,
-  ): number | null {
+  function register(nodeId: number, slot: number, handler: ((text: string) => void) | null): number | null {
     return host.registerCallback(nodeId, slot, handler);
   }
 
@@ -98,7 +94,9 @@ export function mount(component: Component, options: MountOptions): App {
     const wire = buildNodeKind(child, id, register);
     child._wire = wire;
     ops.push({ type: "insert", id, parent, index, node: wire });
-    child.children.forEach((c, i) => insertNewNode(id, c, i, ops));
+    child.children.forEach((c, i) => {
+      insertNewNode(id, c, i, ops);
+    });
   }
 
   function releaseSubtree(node: VNode): void {
@@ -173,7 +171,9 @@ export function mount(component: Component, options: MountOptions): App {
         n._wire = wire;
         list.splice(i, 0, id);
         ops.push({ type: "insert", id, parent: parentId, index: i, node: wire });
-        n.children.forEach((c, j) => insertNewNode(id, c, j, ops));
+        n.children.forEach((c, j) => {
+          insertNewNode(id, c, j, ops);
+        });
         result.push(n);
       }
     }
@@ -191,7 +191,9 @@ export function mount(component: Component, options: MountOptions): App {
     const wire = buildNodeKind(next, id, register);
     next._wire = wire;
     ops.push({ type: "insert", id, parent: null, index: 0, node: wire });
-    next.children.forEach((c, i) => insertNewNode(id, c, i, ops));
+    next.children.forEach((c, i) => {
+      insertNewNode(id, c, i, ops);
+    });
     return next;
   }
 

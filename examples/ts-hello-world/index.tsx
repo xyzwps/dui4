@@ -1,5 +1,5 @@
-import { createSignal } from "solid-js";
 import { mount, theme } from "@dui4/solid";
+import { createSignal } from "solid-js";
 
 function Counter() {
   const [count, setCount] = createSignal(0);
@@ -17,11 +17,7 @@ function Counter() {
       <text sizePx={22} color={theme().colors.text}>
         点击 {count()} 次
       </text>
-      <button
-        padding={{ top: 12, right: 22, bottom: 12, left: 22 }}
-        sizePx={18}
-        onPress={() => setCount((n) => n + 1)}
-      >
+      <button padding={{ top: 12, right: 22, bottom: 12, left: 22 }} sizePx={18} onPress={() => setCount((n) => n + 1)}>
         点我 +1
       </button>
       <button

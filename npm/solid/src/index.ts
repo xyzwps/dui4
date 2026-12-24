@@ -1,12 +1,22 @@
 // @dui4/solid public entry: mounts the runtime, theme, and the host primitives required by the Solid compiler; built-in components use lowercase JSX tags.
 
-import { createMemo, createRenderEffect, getOwner, untrack } from "solid-js";
 import type { RendererEffectOptions } from "@solidjs/universal";
-import type { SolidNode } from "./renderer";
+import { createMemo, createRenderEffect, getOwner, untrack } from "solid-js";
 import { getActiveRenderer } from "./instance";
+import type { SolidNode } from "./renderer";
 
-export { mount } from "./runtime";
-export type { App, Component, MountOptions } from "./runtime";
+export {
+  createComponent,
+  Errored,
+  For,
+  Loading,
+  Match,
+  merge as mergeProps,
+  Repeat,
+  Reveal,
+  Show,
+  Switch,
+} from "solid-js";
 export type {
   AnchorInput,
   ButtonProps,
@@ -18,13 +28,9 @@ export type {
   TextProps,
   ViewProps,
 } from "./components";
-export {
-  createTheme,
-  darkTheme,
-  lightTheme,
-  setTheme,
-  theme,
-} from "./theme";
+export type { HostKind, SolidNode } from "./renderer";
+export type { App, Component, MountOptions } from "./runtime";
+export { mount } from "./runtime";
 export type {
   Theme,
   ThemeColors,
@@ -34,10 +40,13 @@ export type {
   ThemeOverrides,
   ThemeSpace,
 } from "./theme";
-export type { HostKind, SolidNode } from "./renderer";
-
-export { createComponent, For, Loading, Match, Repeat, Reveal, Show, Switch, Errored } from "solid-js";
-export { merge as mergeProps } from "solid-js";
+export {
+  createTheme,
+  darkTheme,
+  lightTheme,
+  setTheme,
+  theme,
+} from "./theme";
 
 const effectOptions = { transparent: true, sync: true } as const;
 const syncMemoOptions = { sync: true } as const;

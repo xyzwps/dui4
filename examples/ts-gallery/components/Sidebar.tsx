@@ -1,5 +1,5 @@
-import { For } from "solid-js";
 import { antdTheme, Button, Tag } from "@dui4/ui";
+import { For } from "solid-js";
 import { pageGroups } from "../pages";
 
 export function Sidebar(props: {
@@ -25,23 +25,12 @@ export function Sidebar(props: {
       </view>
       <view width="100%" height={1} background={t().borderSecondary} />
 
-      <scroll
-        grow={1}
-        width="100%"
-        padding={{ top: 8, right: 10, bottom: 8, left: 10 }}
-        background={t().bgContainer}
-      >
+      <scroll grow={1} width="100%" padding={{ top: 8, right: 10, bottom: 8, left: 10 }} background={t().bgContainer}>
         <For each={pageGroups}>
           {(group) => (
             <view direction="column" gap={4} margin={{ top: 6, bottom: 6 }}>
               <view padding={{ top: 4, right: 8, bottom: 4, left: 8 }}>
-                <text
-                  sizePx={12}
-                  weight={600}
-                  color={t().textTertiary}
-                  lineHeight={18}
-                  wrap={false}
-                >
+                <text sizePx={12} weight={600} color={t().textTertiary} lineHeight={18} wrap={false}>
                   {group.label}
                 </text>
               </view>

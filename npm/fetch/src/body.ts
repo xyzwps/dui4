@@ -1,7 +1,7 @@
 // Body extraction, buffered Body mixin, and text helpers shared by Request and Response.
 
 import { Blob } from "./blob";
-import { FormData, encodeMultipart } from "./form-data";
+import { encodeMultipart, FormData } from "./form-data";
 import { URLSearchParams } from "./url";
 
 export type BodyInit = string | URLSearchParams | Blob | FormData | ArrayBuffer | ArrayBufferView;

@@ -1,8 +1,8 @@
 // Solid binding runtime: mounts the component tree into a dui4 native window and syncs theme changes to the renderer.
 
-import { createComponent, createRoot, type Component as SolidComponent } from "solid-js";
 import { Host } from "@dui4/core/host";
 import type { ThemeInput } from "@dui4/core/theme";
+import { createComponent, createRoot, type Component as SolidComponent } from "solid-js";
 import { createSolidRenderer, type SolidNode, type SolidRenderer } from "./renderer";
 import { theme } from "./theme";
 
@@ -74,10 +74,7 @@ export function mount(App: Component, options: MountOptions): App {
   try {
     const instance = createSolidRenderer({ sink: host });
     inst = instance;
-    disposeApp = instance.renderer.render(
-      () => createComponent(App, {}) as unknown as SolidNode,
-      instance.root,
-    );
+    disposeApp = instance.renderer.render(() => createComponent(App, {}) as unknown as SolidNode, instance.root);
     disposeTheme = createRoot((dispose) => {
       instance.renderer.effect(
         () => theme(),

@@ -1,9 +1,9 @@
 // Ant Design style Checkbox.
 
-import { Show } from "solid-js";
 import type { Element as SolidElement } from "solid-js";
-import { antdTheme } from "../theme";
+import { Show } from "solid-js";
 import { Label, transparent } from "../internal";
+import { antdTheme } from "../theme";
 
 export interface CheckboxProps {
   checked?: boolean;

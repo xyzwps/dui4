@@ -1,15 +1,11 @@
 import { beforeEach, expect, test } from "bun:test";
-import { createRoot, createSignal, flush, type Element as SolidElement } from "solid-js";
 import type { ButtonSpec, InputSpec, OverlaySpec, TreeOp } from "@dui4/core/protocol";
 import { toRgba } from "@dui4/core/spec";
-import {
-  createSolidRenderer,
-  type RendererSink,
-  type SolidNode,
-  type SolidRenderer,
-} from "@dui4/solid/renderer";
+import { createSolidRenderer, type RendererSink, type SolidNode, type SolidRenderer } from "@dui4/solid/renderer";
+import { createRoot, createSignal, flush, type Element as SolidElement } from "solid-js";
 import {
   Alert,
+  antdTheme,
   Breadcrumb,
   Button,
   Card,
@@ -17,18 +13,17 @@ import {
   Divider,
   Flex,
   Input,
+  lightAntdTheme,
   Progress,
   Radio,
   Select,
   Space,
   Statistic,
   Switch,
+  setAntdTheme,
   Tabs,
   Tag,
   Typography,
-  antdTheme,
-  lightAntdTheme,
-  setAntdTheme,
 } from "../src/index";
 
 function makeSink() {

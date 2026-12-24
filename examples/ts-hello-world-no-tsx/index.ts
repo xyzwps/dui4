@@ -1,4 +1,4 @@
-import { Button, Text, View, getTheme, mount, signal } from "@dui4/core";
+import { Button, getTheme, mount, signal, Text, View } from "@dui4/core";
 
 function Counter() {
   const t = getTheme();

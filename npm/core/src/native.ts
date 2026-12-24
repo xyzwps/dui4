@@ -2,7 +2,7 @@
 // calls globalThis.__dui4Pump whenever native events may be queued, keeping @dui4/core host-agnostic.
 
 import { decodeOutgoing, encodeCommand } from "./codec";
-import { PROTOCOL_VERSION, type Command, type Outgoing } from "./protocol";
+import { type Command, type Outgoing, PROTOCOL_VERSION } from "./protocol";
 
 export interface Dui4Host {
   protocolVersion(): number;

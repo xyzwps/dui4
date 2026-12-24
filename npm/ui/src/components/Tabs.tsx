@@ -1,10 +1,10 @@
 // Ant Design style Tabs.
 
-import { For, Show, createSignal } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { DimInput, InsetsInput } from "@dui4/core/spec";
-import { antdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { Label, transparent } from "../internal";
+import { antdTheme } from "../theme";
 
 export interface TabItem {
   key: string;
@@ -75,12 +75,7 @@ export function Tabs(props: TabsProps): SolidElement {
                   >
                     {item.label}
                   </Label>
-                  <view
-                    width="100%"
-                    height={2}
-                    radius={1}
-                    background={isActive() ? t().primary : transparent}
-                  />
+                  <view width="100%" height={2} radius={1} background={isActive() ? t().primary : transparent} />
                 </view>
               </button>
             );

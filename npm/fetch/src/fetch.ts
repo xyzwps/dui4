@@ -2,16 +2,16 @@
 
 import { abortError } from "./abort";
 import {
-  encodeHttpRequest,
   ERROR_TIMEOUT,
+  encodeHttpRequest,
+  type HttpResponseWire,
   REDIRECT_ERROR,
   REDIRECT_FOLLOW,
   REDIRECT_MANUAL,
-  type HttpResponseWire,
 } from "./codec";
 import { DOMException } from "./dom-exception";
-import { getFetchHost, trackPending, untrackPending, type Dui4FetchHost } from "./host";
-import { Request, type RequestInit, type RequestInfo, type RequestRedirect } from "./request";
+import { type Dui4FetchHost, getFetchHost, trackPending, untrackPending } from "./host";
+import { Request, type RequestInfo, type RequestInit, type RequestRedirect } from "./request";
 import { Response } from "./response";
 
 export type FetchInput = RequestInfo;

@@ -1,9 +1,8 @@
+import { Flex, Space, Typography } from "@dui4/ui";
 import { createSignal } from "solid-js";
-import { antdTheme, Flex, Space, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function TypographyPage() {
-  const t = () => antdTheme();
   const [links, setLinks] = createSignal(0);
 
   return (
@@ -13,8 +12,8 @@ export function TypographyPage() {
         <Typography.Title level={3}>Heading 3</Typography.Title>
         <Typography.Title level={4}>Heading 4</Typography.Title>
         <Typography.Paragraph>
-          Paragraph text uses the default body style and wraps inside the available width. Build
-          interfaces with Ant Design tokens for colors, spacing, radius, and typography.
+          Paragraph text uses the default body style and wraps inside the available width. Build interfaces with Ant
+          Design tokens for colors, spacing, radius, and typography.
         </Typography.Paragraph>
         <Space>
           <Typography.Text>Default text</Typography.Text>

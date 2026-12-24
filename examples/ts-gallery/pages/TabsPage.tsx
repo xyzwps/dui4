@@ -1,5 +1,5 @@
-import { createSignal } from "solid-js";
 import { antdTheme, Space, Tabs, Tag, Typography } from "@dui4/ui";
+import { createSignal } from "solid-js";
 import { Panel } from "../components/Panel";
 
 export function TabsPage() {
@@ -17,8 +17,7 @@ export function TabsPage() {
             label: "Overview",
             children: (
               <Typography.Paragraph>
-                Tabs switch panels locally without leaving the page. The header underline tracks the
-                active key.
+                Tabs switch panels locally without leaving the page. The header underline tracks the active key.
               </Typography.Paragraph>
             ),
           },
@@ -39,8 +38,8 @@ export function TabsPage() {
             label: "API",
             children: (
               <Typography.Paragraph>
-                Components are exported from @dui4/ui and accept Ant Design style props while
-                rendering to dui4 primitives.
+                Components are exported from @dui4/ui and accept Ant Design style props while rendering to dui4
+                primitives.
               </Typography.Paragraph>
             ),
           },

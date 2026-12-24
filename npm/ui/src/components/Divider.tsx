@@ -1,10 +1,10 @@
 // Ant Design style Divider.
 
-import { Show } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { Color, InsetsInput } from "@dui4/core/spec";
-import { antdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
+import { Show } from "solid-js";
 import { Label } from "../internal";
+import { antdTheme } from "../theme";
 
 export interface DividerProps {
   type?: "horizontal" | "vertical";
@@ -19,8 +19,7 @@ export interface DividerProps {
 export function Divider(props: DividerProps): SolidElement {
   const isVertical = () => props.type === "vertical" || props.vertical === true;
   const lineColor = () => props.color ?? antdTheme().split;
-  const horizontalMargin = (): InsetsInput | number =>
-    props.margin ?? { top: 16, right: 0, bottom: 16, left: 0 };
+  const horizontalMargin = (): InsetsInput | number => props.margin ?? { top: 16, right: 0, bottom: 16, left: 0 };
 
   return (
     <Show
@@ -28,22 +27,9 @@ export function Divider(props: DividerProps): SolidElement {
       fallback={
         <Show
           when={props.children !== undefined && props.children !== null}
-          fallback={
-            <view
-              width="100%"
-              height={1}
-              background={lineColor()}
-              margin={horizontalMargin()}
-            />
-          }
+          fallback={<view width="100%" height={1} background={lineColor()} margin={horizontalMargin()} />}
         >
-          <view
-            direction="row"
-            align="center"
-            gap={12}
-            width="100%"
-            margin={horizontalMargin()}
-          >
+          <view direction="row" align="center" gap={12} width="100%" margin={horizontalMargin()}>
             <Show when={(props.orientation ?? "center") !== "left"}>
               <view grow={1} height={1} background={lineColor()} />
             </Show>

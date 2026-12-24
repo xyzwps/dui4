@@ -1,10 +1,10 @@
 // Ant Design style Radio and Radio.Group.
 
-import { For, Show } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
 import type { DimInput, InsetsInput } from "@dui4/core/spec";
-import { antdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
+import { For, Show } from "solid-js";
 import { Label, transparent } from "../internal";
+import { antdTheme } from "../theme";
 
 export interface RadioProps {
   checked?: boolean;

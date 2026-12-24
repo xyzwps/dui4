@@ -1,9 +1,9 @@
 // Ant Design style Input and Input.TextArea built on the dui4 input primitive.
 
-import type { Element as SolidElement } from "solid-js";
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
-import { antdTheme, type AntdTheme } from "../theme";
+import type { Element as SolidElement } from "solid-js";
 import { withAlpha } from "../internal";
+import { type AntdTheme, antdTheme } from "../theme";
 
 export type InputSize = "small" | "middle" | "large";
 export type InputStatus = "error" | "warning";

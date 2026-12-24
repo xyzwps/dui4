@@ -6,7 +6,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 function hexByte(byte: number): string {
-  return "%" + byte.toString(16).toUpperCase().padStart(2, "0");
+  return `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
 }
 
 function isUnreserved(byte: number): boolean {
@@ -69,11 +69,7 @@ function parseQuery(input: string): [string, string][] {
   return out;
 }
 
-export type URLSearchParamsInit =
-  | string
-  | URLSearchParams
-  | [string, string][]
-  | Record<string, string | string[]>;
+export type URLSearchParamsInit = string | URLSearchParams | [string, string][] | Record<string, string | string[]>;
 
 export class URLSearchParams {
   private list: [string, string][] = [];
@@ -277,13 +273,9 @@ export class URL {
     this._apply(parsed);
   }
 
-  private get userInfo(): string {
-    if (!this.data.username && !this.data.password) return "";
-    const password = this.data.password ? `:${this.data.password}` : "";
-    return `${this.data.username}${password}@`;
-  }
-
-  private _rebuild(parts: Partial<Pick<ParsedUrl, "protocol" | "username" | "password" | "host" | "pathname" | "search" | "hash">>): void {
+  private _rebuild(
+    parts: Partial<Pick<ParsedUrl, "protocol" | "username" | "password" | "host" | "pathname" | "search" | "hash">>,
+  ): void {
     const protocol = parts.protocol ?? this.data.protocol;
     const username = parts.username ?? this.data.username;
     const password = parts.password ?? this.data.password;

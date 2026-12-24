@@ -1,11 +1,11 @@
 // Ant Design style Select with an anchored dropdown overlay.
 
-import { For, Show, createSignal } from "solid-js";
-import type { Element as SolidElement } from "solid-js";
-import type { SolidNode } from "@dui4/solid";
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
-import { antdTheme, type AntdTheme } from "../theme";
+import type { SolidNode } from "@dui4/solid";
+import type { Element as SolidElement } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { transparent } from "../internal";
+import { type AntdTheme, antdTheme } from "../theme";
 import type { InputSize, InputStatus } from "./Input";
 
 export type SelectValue = string | number;

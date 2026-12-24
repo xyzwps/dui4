@@ -1,5 +1,5 @@
-import { createSignal } from "solid-js";
 import { createTheme, mount, setTheme, theme } from "@dui4/solid";
+import { createSignal } from "solid-js";
 
 const custom = createTheme({
   colors: {
@@ -16,20 +16,12 @@ function App() {
   const [name, setName] = createSignal("dui4");
 
   return (
-    <view
-      direction="column"
-      gap={14}
-      padding={24}
-      width="100%"
-      height="100%"
-      background={theme().colors.background}
-    >
+    <view direction="column" gap={14} padding={24} width="100%" height="100%" background={theme().colors.background}>
       <text sizePx={26} color={theme().colors.text}>
         dui4 P5 · 主题体系
       </text>
       <text sizePx={theme().font.base} color={theme().colors.textMuted}>
-        当前主色按钮点击 {clicks()} 次 · 名字：{name()} · 字号 {theme().font.button}/
-        {theme().font.base}
+        当前主色按钮点击 {clicks()} 次 · 名字：{name()} · 字号 {theme().font.button}/{theme().font.base}
       </text>
       <view direction="row" gap={10}>
         <button onPress={() => setClicks((n) => n + 1)}>默认主按钮 +1</button>
@@ -38,12 +30,7 @@ function App() {
         <button onPress={() => setTheme(custom)}>自定义</button>
       </view>
       <view direction="row" gap={10} padding={12} background={theme().colors.surface}>
-        <input
-          value={name()}
-          placeholder="输入名字…"
-          grow={1}
-          onChange={(v) => setName(v)}
-        />
+        <input value={name()} placeholder="输入名字…" grow={1} onChange={(v) => setName(v)} />
         <text sizePx={theme().font.small} color={theme().colors.textMuted}>
           默认按钮
         </text>

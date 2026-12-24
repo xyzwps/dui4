@@ -1,6 +1,6 @@
 // Response: buffered HTTP response with status, headers, and body helpers.
 
-import { Body, extractBody, type BodyInit, type ExtractedBody } from "./body";
+import { Body, type BodyInit, type ExtractedBody, extractBody } from "./body";
 import { Headers, type HeadersInit } from "./headers";
 
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);

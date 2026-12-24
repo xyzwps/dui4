@@ -1,5 +1,5 @@
-import { createSignal } from "solid-js";
 import { Flex, Select, Typography } from "@dui4/ui";
+import { createSignal } from "solid-js";
 import { Panel } from "../components/Panel";
 
 export function SelectPage() {
@@ -28,12 +28,7 @@ export function SelectPage() {
           ]}
           onChange={(value) => setPlane(String(value))}
         />
-        <Select
-          value={null}
-          placeholder="Disabled select"
-          disabled
-          options={[{ label: "Unavailable", value: "x" }]}
-        />
+        <Select value={null} placeholder="Disabled select" disabled options={[{ label: "Unavailable", value: "x" }]} />
         <Typography.Text type="secondary">{`Selected: ${plane() ?? "none"}`}</Typography.Text>
       </Flex>
     </Panel>

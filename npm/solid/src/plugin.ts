@@ -2,8 +2,8 @@
 // Note: solid-js's reactive build requires `bun --conditions=browser` (Bun defaults to the node condition and loads the non-reactive server build).
 
 import { transformSync } from "@babel/core";
-import solidPlugin from "@solidjs/babel-plugin";
 import tsPreset from "@babel/preset-typescript";
+import solidPlugin from "@solidjs/babel-plugin";
 
 export function transformSolid(source: string, filename: string): string {
   const result = transformSync(source, {

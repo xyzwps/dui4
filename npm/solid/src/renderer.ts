@@ -1,27 +1,5 @@
 // Solid universal renderer adapter: translates compiled node primitives into dui4 TreeOp batches and maintains a JS-side tree mirror.
 
-import { flush as flushSolid, untrack } from "solid-js";
-import { createRenderer } from "@solidjs/universal";
-import type { Renderer } from "@solidjs/universal";
-import type { Theme } from "@dui4/core/theme";
-import {
-  ALIGN,
-  AXIS,
-  FIT,
-  JUSTIFY,
-  toBorder,
-  toDim,
-  toInsets,
-  toRgba,
-  type AlignInput,
-  type AxisInput,
-  type BorderInput,
-  type Color,
-  type DimInput,
-  type ImageFitInput,
-  type InsetsInput,
-  type JustifyInput,
-} from "@dui4/core/spec";
 import type {
   ButtonSpec,
   ImageSpec,
@@ -33,6 +11,28 @@ import type {
   TreeOp,
   ViewSpec,
 } from "@dui4/core/protocol";
+import {
+  ALIGN,
+  type AlignInput,
+  AXIS,
+  type AxisInput,
+  type BorderInput,
+  type Color,
+  type DimInput,
+  FIT,
+  type ImageFitInput,
+  type InsetsInput,
+  JUSTIFY,
+  type JustifyInput,
+  toBorder,
+  toDim,
+  toInsets,
+  toRgba,
+} from "@dui4/core/spec";
+import type { Theme } from "@dui4/core/theme";
+import type { Renderer } from "@solidjs/universal";
+import { createRenderer } from "@solidjs/universal";
+import { flush as flushSolid, untrack } from "solid-js";
 import { setActiveRenderer } from "./instance";
 import { theme } from "./theme";
 
@@ -389,7 +389,10 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           const bp = underButton ? parent!.props : {};
           const spec: TextSpec = {
             content: String(p.content ?? ""),
-            size_px: (p.sizePx as number | undefined) ?? (bp.sizePx as number | undefined) ?? (underButton ? t.font.button : t.font.base),
+            size_px:
+              (p.sizePx as number | undefined) ??
+              (bp.sizePx as number | undefined) ??
+              (underButton ? t.font.button : t.font.base),
             color: toRgba(
               (p.color as Color | undefined) ??
                 (bp.color as Color | undefined) ??

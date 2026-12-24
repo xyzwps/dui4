@@ -1,4 +1,3 @@
-import { createSignal } from "solid-js";
 import {
   createTheme,
   darkTheme,
@@ -14,12 +13,13 @@ import {
   type ThemeOverrides,
   type ThemeSpace,
 } from "@dui4/core/theme";
+import { createSignal } from "solid-js";
 
 const [theme, applyTheme] = createSignal<Theme>(getTheme());
 onThemeChange(() => applyTheme(getTheme()));
 
-export { createTheme, darkTheme, lightTheme, theme };
 export type { Theme, ThemeColors, ThemeFont, ThemeInput, ThemeName, ThemeOverrides, ThemeSpace };
+export { createTheme, darkTheme, lightTheme, theme };
 
 export function setTheme(input: ThemeInput): void {
   setCoreTheme(input);

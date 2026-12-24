@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
-import { Button, Input, Overlay, Text } from "../src/vdom";
+import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec } from "../src/protocol";
 import { toRgba } from "../src/spec";
 import { createTheme, darkTheme, getTheme, lightTheme, onThemeChange, setTheme } from "../src/theme";
-import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec } from "../src/protocol";
+import { Button, Input, Overlay, Text } from "../src/vdom";
 
 afterEach(() => {
   setTheme(darkTheme);

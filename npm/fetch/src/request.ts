@@ -74,11 +74,15 @@ export class Request extends Body {
     }
 
     const method = normalizeMethod(init?.method ?? source?.method ?? "GET");
-    const headers = init?.headers !== undefined ? new Headers(init.headers) : source ? new Headers(source.headers) : new Headers();
-    const redirect = init?.redirect !== undefined ? normalizeRedirect(init.redirect) : source?.redirect ?? "follow";
-    const timeoutMs = init?.timeoutMs !== undefined ? normalizeTimeout(init.timeoutMs) : source?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const headers =
+      init?.headers !== undefined ? new Headers(init.headers) : source ? new Headers(source.headers) : new Headers();
+    const redirect = init?.redirect !== undefined ? normalizeRedirect(init.redirect) : (source?.redirect ?? "follow");
+    const timeoutMs =
+      init?.timeoutMs !== undefined ? normalizeTimeout(init.timeoutMs) : (source?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     const maxRedirects =
-      init?.maxRedirects !== undefined ? normalizeMaxRedirects(init.maxRedirects) : source?.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
+      init?.maxRedirects !== undefined
+        ? normalizeMaxRedirects(init.maxRedirects)
+        : (source?.maxRedirects ?? DEFAULT_MAX_REDIRECTS);
 
     let signal: AbortSignal;
     if (init?.signal !== undefined) {

@@ -42,11 +42,7 @@ export class AbortSignal {
     if (this._aborted) throw this._reason;
   }
 
-  addEventListener(
-    type: string,
-    listener: AbortListener | null,
-    options?: boolean | { once?: boolean },
-  ): void {
+  addEventListener(type: string, listener: AbortListener | null, options?: boolean | { once?: boolean }): void {
     if (type !== "abort" || !listener) return;
     const once = typeof options === "object" && options !== null ? !!options.once : false;
     this.listeners.add({ listener, fn: wrapListener(listener), once });

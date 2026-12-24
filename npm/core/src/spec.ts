@@ -1,7 +1,7 @@
 // Protocol spec conversion helpers: normalize ergonomic camelCase input into the protocol's enums/structs.
 
-import type { Axis, BorderSpec, CrossAlign, Dim, ImageFit, Insets, MainAlign, Rgba } from "./protocol";
 import { namedColorHex } from "./colors";
+import type { Axis, BorderSpec, CrossAlign, Dim, ImageFit, Insets, MainAlign, Rgba } from "./protocol";
 import type { Color } from "./theme";
 
 export type { Color };
@@ -74,7 +74,8 @@ export function toInsets(v: InsetsInput | number | undefined): Insets {
   return { top: v.top ?? 0, right: v.right ?? 0, bottom: v.bottom ?? 0, left: v.left ?? 0 };
 }
 
-export function toDim(v: DimInput | undefined): Dim {  if (v === undefined || v === "auto") return { t: 0 };
+export function toDim(v: DimInput | undefined): Dim {
+  if (v === undefined || v === "auto") return { t: 0 };
   if (typeof v === "number") return { t: 1, v };
   const s = v.trim();
   if (s.endsWith("%")) return { t: 2, v: Number.parseFloat(s) / 100 };

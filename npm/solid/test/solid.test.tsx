@@ -1,13 +1,8 @@
 import { expect, test } from "bun:test";
-import { For, Show, createRoot, createSignal, type Element as SolidElement } from "solid-js";
 import type { ButtonSpec, InputSpec, TextSpec, TreeOp } from "@dui4/core/protocol";
 import { setTheme } from "@dui4/core/theme";
-import {
-  createSolidRenderer,
-  type RendererSink,
-  type SolidNode,
-  type SolidRenderer,
-} from "../src/renderer";
+import { createRoot, createSignal, For, Show, type Element as SolidElement } from "solid-js";
+import { createSolidRenderer, type RendererSink, type SolidNode, type SolidRenderer } from "../src/renderer";
 
 function makeSink() {
   const ops: TreeOp[] = [];
@@ -92,9 +87,7 @@ test("文本默认换行，按钮内文本默认不换行且可显式覆盖", ()
   const { cap, inst, dispose } = mountTree(() => (
     <view direction="column">
       <text>auto wrap</text>
-      <text wrap={false}>
-        no wrap
-      </text>
+      <text wrap={false}>no wrap</text>
       <button>button label</button>
       <button>
         <text>button text node</text>
@@ -157,8 +150,7 @@ test("input 回调触发信号更新并回写 value", () => {
   ));
 
   const inputOp = cap.ops.find(
-    (o): o is Extract<TreeOp, { type: "insert" }> =>
-      o.type === "insert" && o.node.type === "input",
+    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "input",
   )!;
   const spec = (inputOp.node as { type: "input"; spec: InputSpec }).spec;
   expect(spec.value).toBe("dui4");
@@ -189,8 +181,7 @@ test("image 节点支持 src/width/fit 并随属性更新", () => {
   ));
 
   const imageOps = cap.ops.filter(
-    (o): o is Extract<TreeOp, { type: "insert" }> =>
-      o.type === "insert" && o.node.type === "image",
+    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "image",
   );
   expect(imageOps).toHaveLength(2);
   expect(imageOps[0]!.node).toEqual({
@@ -279,12 +270,10 @@ test("主题切换让默认颜色节点发出 update", () => {
   ));
 
   const textOp = cap.ops.find(
-    (o): o is Extract<TreeOp, { type: "insert" }> =>
-      o.type === "insert" && o.node.type === "text" && o.parent !== null,
+    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "text" && o.parent !== null,
   )!;
   const buttonOp = cap.ops.find(
-    (o): o is Extract<TreeOp, { type: "insert" }> =>
-      o.type === "insert" && o.node.type === "button",
+    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "button",
   )!;
   const labelOp = cap.ops.find(
     (o): o is Extract<TreeOp, { type: "insert" }> =>
@@ -321,9 +310,7 @@ test("ref 写入节点 id，overlay anchor 解析到对应节点", () => {
     </view>
   ));
 
-  const inserts = cap.ops.filter(
-    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert",
-  );
+  const inserts = cap.ops.filter((o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert");
   const childrenOfRoot = inserts.filter((o) => o.parent === inserts[0]!.id);
   const anchorView = childrenOfRoot[0]!;
   expect(anchor?.id).toBe(anchorView.id);

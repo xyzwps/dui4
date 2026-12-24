@@ -1,22 +1,22 @@
 import type { Element as SolidElement } from "solid-js";
-import { PrimitivesPage } from "./PrimitivesPage";
-import { ButtonPage } from "./ButtonPage";
-import { TypographyPage } from "./TypographyPage";
-import { FlexPage } from "./FlexPage";
-import { SpacePage } from "./SpacePage";
-import { DividerPage } from "./DividerPage";
+import { AlertPage } from "./AlertPage";
 import { BreadcrumbPage } from "./BreadcrumbPage";
-import { TabsPage } from "./TabsPage";
+import { ButtonPage } from "./ButtonPage";
+import { CardPage } from "./CardPage";
 import { CheckboxPage } from "./CheckboxPage";
+import { DividerPage } from "./DividerPage";
+import { FlexPage } from "./FlexPage";
 import { InputPage } from "./InputPage";
+import { PrimitivesPage } from "./PrimitivesPage";
+import { ProgressPage } from "./ProgressPage";
 import { RadioPage } from "./RadioPage";
 import { SelectPage } from "./SelectPage";
-import { SwitchPage } from "./SwitchPage";
-import { CardPage } from "./CardPage";
+import { SpacePage } from "./SpacePage";
 import { StatisticPage } from "./StatisticPage";
+import { SwitchPage } from "./SwitchPage";
+import { TabsPage } from "./TabsPage";
 import { TagPage } from "./TagPage";
-import { AlertPage } from "./AlertPage";
-import { ProgressPage } from "./ProgressPage";
+import { TypographyPage } from "./TypographyPage";
 
 export type Page = {
   key: string;
@@ -52,8 +52,7 @@ export const pageGroups: PageGroup[] = [
         key: "button",
         title: "Button",
         group: "General",
-        description:
-          "Trigger actions with primary, default, dashed, text, and link styles across sizes and states.",
+        description: "Trigger actions with primary, default, dashed, text, and link styles across sizes and states.",
         content: () => <ButtonPage />,
       },
       {
@@ -105,8 +104,7 @@ export const pageGroups: PageGroup[] = [
         key: "tabs",
         title: "Tabs",
         group: "Navigation",
-        description:
-          "Switch between local panels while keeping the surrounding page in place.",
+        description: "Switch between local panels while keeping the surrounding page in place.",
         content: () => <TabsPage />,
       },
     ],

@@ -1,5 +1,5 @@
-import { For, createSignal } from "solid-js";
 import { Button, Flex, Tag } from "@dui4/ui";
+import { createSignal, For } from "solid-js";
 import { Panel } from "../components/Panel";
 
 export function TagPage() {

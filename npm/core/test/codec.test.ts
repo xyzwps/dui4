@@ -226,9 +226,9 @@ test("其余命令编码", () => {
   expect(toHex(encodeCommand({ type: "blur", node: 9 }))).toBe("050309");
   expect(toHex(encodeCommand({ type: "queryLayout", node: 9 }))).toBe("050509");
   expect(toHex(encodeCommand({ type: "eventReply", callback: 5, handled: true }))).toBe("05040501");
-  expect(
-    toHex(encodeCommand({ type: "createWindow", title: "hi", width: 400, height: 300 })),
-  ).toBe("05000268690000c84300009643");
+  expect(toHex(encodeCommand({ type: "createWindow", title: "hi", width: 400, height: 300 }))).toBe(
+    "05000268690000c84300009643",
+  );
 });
 
 test("解码 Rust 发来的 EventBatch", () => {
@@ -237,11 +237,7 @@ test("解码 Rust 发来的 EventBatch", () => {
     type: "eventBatch",
     batch: {
       window: 0,
-      events: [
-        { type: "callback", id: 12, text: "abc" },
-        { type: "callback", id: 4, text: null },
-        { type: "closed" },
-      ],
+      events: [{ type: "callback", id: 12, text: "abc" }, { type: "callback", id: 4, text: null }, { type: "closed" }],
     },
   });
 });

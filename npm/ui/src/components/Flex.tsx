@@ -1,27 +1,13 @@
 // Ant Design style Flex layout container.
 
-import type { Element as SolidElement } from "solid-js";
 import type { AlignInput, BorderInput, Color, DimInput, InsetsInput, JustifyInput } from "@dui4/core/spec";
-import { resolveGap, type GapSize } from "../internal";
+import type { Element as SolidElement } from "solid-js";
+import { type GapSize, resolveGap } from "../internal";
 
 export type FlexJustify =
-  | "start"
-  | "end"
-  | "center"
-  | "space-between"
-  | "space-around"
-  | "space-evenly"
-  | "flex-start"
-  | "flex-end";
+  "start" | "end" | "center" | "space-between" | "space-around" | "space-evenly" | "flex-start" | "flex-end";
 
-export type FlexAlign =
-  | "start"
-  | "end"
-  | "center"
-  | "baseline"
-  | "stretch"
-  | "flex-start"
-  | "flex-end";
+export type FlexAlign = "start" | "end" | "center" | "baseline" | "stretch" | "flex-start" | "flex-end";
 
 export interface FlexProps {
   vertical?: boolean;
