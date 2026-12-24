@@ -15,7 +15,7 @@ export function Sidebar(props: { dark: boolean; onToggleMode: () => void }) {
           <text fontSize={16} fontWeight={600} color={t().heading} lineHeight={24} wrap={false}>
             dui4 · UI
           </text>
-          <Tag color="primary">alpha.9</Tag>
+          <Tag color="primary">alpha.10</Tag>
         </view>
         <text fontSize={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
           Ant Design Gallery
