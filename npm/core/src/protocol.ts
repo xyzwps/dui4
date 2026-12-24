@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/dui4-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 export interface Insets {
   top: number;
@@ -114,6 +114,7 @@ export interface ScrollSpec {
   background: Rgba | null;
   radius: number;
   border: BorderSpec | null;
+  on_scroll: number | null;
 }
 
 export interface OverlaySpec {
@@ -163,7 +164,8 @@ export type Command =
 export type Event =
   | { type: "callback"; id: number; text: string | null }
   | { type: "closed" }
-  | { type: "themeChanged"; dark: boolean };
+  | { type: "themeChanged"; dark: boolean }
+  | { type: "scroll"; id: number; x: number; y: number };
 
 export interface EventBatch {
   window: number;

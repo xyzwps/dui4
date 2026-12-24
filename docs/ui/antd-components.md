@@ -59,7 +59,7 @@
 - [ ] Mentions
 - [x] Radio — `Radio`, `Radio.Group`
 - [ ] Rate
-- [x] Select — `Select`
+- [x] Select — `Select` (dropdown; opt-in virtualization with `virtual`)
 - [ ] Slider
 - [x] Switch — `Switch`
 - [ ] TimePicker

@@ -357,6 +357,11 @@ impl Runtime {
         };
         self.tree.set_scrollable(node, true);
         self.scrolls.insert(node);
+        if let Some(cb) = &props.on_scroll {
+            self.scroll_callbacks.insert(node, cb.clone());
+        } else {
+            self.scroll_callbacks.remove(&node);
+        }
         let node_ref = self.bind_ref(old_ref, el.node_ref.as_ref(), node);
 
         let (content_node, old_inner) = match old_children.into_iter().next() {
@@ -510,6 +515,7 @@ impl Runtime {
             self.drag_input = None;
         }
         self.scrolls.remove(&node);
+        self.scroll_callbacks.remove(&node);
         self.overlay_meta.remove(&node);
         if self.hovered == Some(node) {
             self.hovered = None;

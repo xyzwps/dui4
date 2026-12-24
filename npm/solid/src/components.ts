@@ -113,6 +113,7 @@ export interface ScrollProps extends BaseProps {
   background?: Color | null;
   radius?: number;
   border?: BorderInput;
+  onScroll?: (x: number, y: number) => void;
 }
 
 export interface OverlayProps extends BaseProps {

@@ -4,7 +4,7 @@ import { createNativeWindow, drainNativeEvents, sendCommand, setNativeListener, 
 import type { Command, Outgoing, TreeOp } from "./protocol";
 import { setSystemTheme, setTheme, type ThemeInput } from "./theme";
 
-export type CallbackHandler = (text: string) => void;
+export type CallbackHandler = (text: string, x?: number, y?: number) => void;
 
 export interface HostOptions {
   title: string;
@@ -107,11 +107,12 @@ export class Host {
   private handleOutgoing(msg: Outgoing): void {
     if (msg.type !== "eventBatch") return;
     for (const ev of msg.batch.events) {
-      if (ev.type === "callback") {
+      if (ev.type === "callback" || ev.type === "scroll") {
         const handler = this.callbacks.get(ev.id);
         if (handler) {
           try {
-            handler(ev.text ?? "");
+            if (ev.type === "callback") handler(ev.text ?? "");
+            else handler("", ev.x, ev.y);
           } catch (err) {
             console.error("[dui4] 回调执行失败：", err);
           }

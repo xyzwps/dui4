@@ -2,11 +2,12 @@ use dui4_bridge::*;
 use dui4_widgets::Key;
 
 // Byte-for-byte identical to the golden vectors in npm/core/test/codec.test.ts (locks the wire format across languages)
-const PATCH_HEX: &str = "070100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f00020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
-const BATCH_HEX: &str = "07000003000c010361626300040001";
-const LAYOUT_HEX: &str = "0701070000c03f000000400000f24100000041";
-const THEME_BATCH_HEX: &str = "070000010201";
-const ALL_NODES_HEX: &str = "07010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f0000c04001000000420000803f000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000000011501160000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f01cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
+const PATCH_HEX: &str = "080100050001000000000003000000000000000000000000000000000000000000000000000000000000000000000000010000803e0000003f0000403f0000803f00000000010000c8420000008040010000803f0000803e0000803e0000803e0000803f00020101000102686900007041eceb6b3fedec6c3ff5f4743f0000803f019003000000000000000000000001020106e4bda0e5a5bd00007041eceb6b3fedec6c3ff5f4743f0000803f00d8040000a04101057365726966010000c03f0103020101000202";
+const BATCH_HEX: &str = "08000003000c010361626300040001";
+const LAYOUT_HEX: &str = "0801070000c03f000000400000f24100000041";
+const THEME_BATCH_HEX: &str = "080000010201";
+const SCROLL_BATCH_HEX: &str = "08000001030c0000000000004042";
+const ALL_NODES_HEX: &str = "08010006000a0000000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041010000803f0000003f0000003f0000003f0000803f000b010a00020000803e6666e63e6666663f0000803ff6f5753ff6f5753ffbfa7a3f0000803f000080410000004100008041000000410000804100000000000000000000000000000000020000003f010114019a99993e0000003f3333333f0000803f01cdcc4c3e9a99993ecdcccc3e0000803f010000803fcdcccc3ecdcccc3ecdcccc3e0000803f010000003f0000003f0000003f0000803f019a99993e9a99993e9a99993e0000803f0000c04001000000420000803f000c010a01030176017000007041eceb6b3fedec6c3ff5f4743f0000803ff1f0f03efdfcfc3e8f8e0e3f0000803fae47e13d1f85eb3d295c0f3e0000803fec51383fe17a543f0000803f0000803f9a99993e8fc2f53e6666663f6666e63e00000041000020410000004100002041000000000000000000000000000000000001000018420000000000011501160000c040010000803fcdcccc3ecdcccc3ecdcccc3e0000803f01cdcccc3dcdcccc3e0000803f0000803ff40301096d6f6e6f7370616365020000003f02000d010a0204000100004843000000000000000000000000000000000000000000008040010000003f0000003f0000003f0000803f00000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f0118000e010a030501010b010000c0400117017b142e3eec51383eae47613e48e17a3f00000041000000410000004100000041000080400000000041010000803fcdcccc3ecdcccc3ecdcccc3e0000803f000f010a040605612e706e6701000080420001";
 
 fn text_node(s: &str) -> NodeKind {
     NodeKind::Text(TextSpec {
@@ -56,10 +57,234 @@ fn protocol_version_prefix_and_roundtrip() {
                 text: Some("你好".into()),
             },
             Event::ThemeChanged { dark: true },
+            Event::Scroll {
+                id: 9,
+                x: 0.0,
+                y: 48.0,
+            },
         ],
     });
     let bytes = encode_outgoing(&msg);
     assert_eq!(decode_outgoing(&bytes).unwrap(), msg);
+}
+
+#[test]
+fn bridge_scroll_reports_offset() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(1.0);
+    runtime.set_viewport([300.0, 300.0]);
+
+    let mut ops = vec![
+        TreeOp::Insert {
+            id: 1,
+            parent: None,
+            index: 0,
+            node: NodeKind::View(ViewSpec {
+                direction: Axis::Column,
+                width: Dim::Px(200.0),
+                height: Dim::Px(100.0),
+                ..Default::default()
+            }),
+        },
+        TreeOp::Insert {
+            id: 2,
+            parent: Some(1),
+            index: 0,
+            node: NodeKind::Scroll(ScrollSpec {
+                width: Dim::Px(200.0),
+                height: Dim::Px(100.0),
+                on_scroll: Some(80),
+                ..Default::default()
+            }),
+        },
+    ];
+    for i in 0..4 {
+        ops.push(TreeOp::Insert {
+            id: 3 + i,
+            parent: Some(2),
+            index: i,
+            node: NodeKind::View(ViewSpec {
+                width: Dim::Px(200.0),
+                height: Dim::Px(40.0),
+                ..Default::default()
+            }),
+        });
+    }
+    bridge.handle_command(&mut runtime, Command::Patch(Patch { window: 0, ops }));
+
+    let rect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
+    let pos = [rect.x + rect.w / 2.0, rect.y + rect.h / 2.0];
+    runtime.wheel(pos, [0.0, -48.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Scroll {
+            id: 80,
+            x: 0.0,
+            y: 48.0,
+        }]
+    );
+    runtime.wheel(pos, [0.0, -48.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Scroll {
+            id: 80,
+            x: 0.0,
+            y: 60.0,
+        }]
+    );
+}
+
+#[test]
+fn bridge_scroll_reports_logical_offset_at_scale() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(2.0);
+    runtime.set_viewport([600.0, 600.0]);
+
+    let mut ops = vec![
+        TreeOp::Insert {
+            id: 1,
+            parent: None,
+            index: 0,
+            node: NodeKind::View(ViewSpec {
+                direction: Axis::Column,
+                width: Dim::Px(200.0),
+                height: Dim::Px(100.0),
+                ..Default::default()
+            }),
+        },
+        TreeOp::Insert {
+            id: 2,
+            parent: Some(1),
+            index: 0,
+            node: NodeKind::Scroll(ScrollSpec {
+                width: Dim::Px(200.0),
+                height: Dim::Px(100.0),
+                on_scroll: Some(82),
+                ..Default::default()
+            }),
+        },
+    ];
+    for i in 0..4 {
+        ops.push(TreeOp::Insert {
+            id: 3 + i,
+            parent: Some(2),
+            index: i,
+            node: NodeKind::View(ViewSpec {
+                width: Dim::Px(200.0),
+                height: Dim::Px(60.0),
+                ..Default::default()
+            }),
+        });
+    }
+    bridge.handle_command(&mut runtime, Command::Patch(Patch { window: 0, ops }));
+
+    let rect = layout(&bridge.handle_command(&mut runtime, Command::QueryLayout { node: 2 }));
+    let pos = [rect.x + rect.w / 2.0, rect.y + rect.h / 2.0];
+    runtime.wheel(pos, [0.0, -96.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Scroll {
+            id: 82,
+            x: 0.0,
+            y: 48.0,
+        }]
+    );
+    runtime.wheel(pos, [0.0, -96.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Scroll {
+            id: 82,
+            x: 0.0,
+            y: 96.0,
+        }]
+    );
+    runtime.wheel(pos, [0.0, -96.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Scroll {
+            id: 82,
+            x: 0.0,
+            y: 140.0,
+        }]
+    );
+}
+
+#[test]
+fn bridge_overlay_scroll_reports_offset() {
+    let bridge = Bridge::new();
+    let mut runtime = bridge.runtime();
+    runtime.set_scale(1.0);
+    runtime.set_viewport([300.0, 300.0]);
+
+    let mut ops = vec![
+        TreeOp::Insert {
+            id: 1,
+            parent: None,
+            index: 0,
+            node: NodeKind::View(ViewSpec {
+                direction: Axis::Column,
+                width: Dim::Px(300.0),
+                height: Dim::Px(300.0),
+                ..Default::default()
+            }),
+        },
+        TreeOp::Insert {
+            id: 2,
+            parent: Some(1),
+            index: 0,
+            node: NodeKind::Overlay(OverlaySpec {
+                open: false,
+                width: Dim::Px(220.0),
+                ..Default::default()
+            }),
+        },
+        TreeOp::Insert {
+            id: 3,
+            parent: Some(2),
+            index: 0,
+            node: NodeKind::Scroll(ScrollSpec {
+                width: Dim::Px(200.0),
+                height: Dim::Px(100.0),
+                on_scroll: Some(81),
+                ..Default::default()
+            }),
+        },
+    ];
+    for i in 0..4 {
+        ops.push(TreeOp::Insert {
+            id: 4 + i,
+            parent: Some(3),
+            index: i,
+            node: NodeKind::View(ViewSpec {
+                width: Dim::Px(200.0),
+                height: Dim::Px(40.0),
+                ..Default::default()
+            }),
+        });
+    }
+    bridge.handle_command(&mut runtime, Command::Patch(Patch { window: 0, ops }));
+
+    let open = vec![TreeOp::Update {
+        id: 2,
+        node: NodeKind::Overlay(OverlaySpec {
+            open: true,
+            width: Dim::Px(220.0),
+            ..Default::default()
+        }),
+    }];
+    bridge.handle_command(&mut runtime, Command::Patch(Patch { window: 0, ops: open }));
+
+    runtime.wheel([100.0, 60.0], [0.0, -48.0]);
+    assert_eq!(
+        bridge.take_events(),
+        vec![Event::Scroll {
+            id: 81,
+            x: 0.0,
+            y: 48.0,
+        }]
+    );
 }
 
 #[test]
@@ -492,6 +717,7 @@ fn protocol_golden_hex() {
                         width: 1.0,
                         color: Rgba::new(0.4, 0.4, 0.4, 1.0),
                     }),
+                    on_scroll: Some(24),
                     ..Default::default()
                 }),
             },
@@ -570,6 +796,24 @@ fn protocol_golden_hex() {
     assert_eq!(
         decode_outgoing(&encode_outgoing(&theme_batch)).unwrap(),
         theme_batch
+    );
+    let scroll_batch = Outgoing::EventBatch(EventBatch {
+        window: 0,
+        events: vec![Event::Scroll {
+            id: 12,
+            x: 0.0,
+            y: 48.0,
+        }],
+    });
+    let scroll_hex: String = encode_outgoing(&scroll_batch)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    println!("SCROLL_BATCH_HEX={scroll_hex}");
+    assert_eq!(scroll_hex, SCROLL_BATCH_HEX);
+    assert_eq!(
+        decode_outgoing(&encode_outgoing(&scroll_batch)).unwrap(),
+        scroll_batch
     );
     // Round-trip consistency
     assert_eq!(decode_command(&encode_command(&patch)).unwrap(), patch);

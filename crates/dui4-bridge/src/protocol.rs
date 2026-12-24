@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 7;
+pub const PROTOCOL_VERSION: u32 = 8;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -73,6 +73,9 @@ pub enum Event {
     Closed,
     /// The OS light/dark appearance changed; `dark` is true for a dark system theme.
     ThemeChanged { dark: bool },
+    /// A scroll node's offset changed; `id` is the `on_scroll` callback registration id.
+    /// `x` and `y` are in logical pixels.
+    Scroll { id: u32, x: f32, y: f32 },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -381,6 +384,7 @@ pub struct ScrollSpec {
     pub background: Option<Rgba>,
     pub radius: f32,
     pub border: Option<BorderSpec>,
+    pub on_scroll: Option<u32>,
 }
 
 impl Default for ScrollSpec {
@@ -394,6 +398,7 @@ impl Default for ScrollSpec {
             background: None,
             radius: 0.0,
             border: None,
+            on_scroll: None,
         }
     }
 }

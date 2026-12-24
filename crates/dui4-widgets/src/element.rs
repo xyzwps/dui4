@@ -880,7 +880,7 @@ pub(crate) fn input_style(props: &InputProps, focused: bool, s: f32) -> Style {
 
 // ---------- Scroll ----------
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct ScrollProps {
     pub width: Length,
     pub height: Length,
@@ -890,6 +890,7 @@ pub struct ScrollProps {
     pub background: Option<[f32; 4]>,
     pub radius: f32,
     pub border: Option<Border>,
+    pub on_scroll: Option<Callback<[f32; 2]>>,
 }
 
 impl Default for ScrollProps {
@@ -903,6 +904,7 @@ impl Default for ScrollProps {
             background: None,
             radius: 0.0,
             border: None,
+            on_scroll: None,
         }
     }
 }
@@ -949,6 +951,11 @@ impl ScrollProps {
 
     pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
         self.border = Some(Border { width, color });
+        self
+    }
+
+    pub fn on_scroll(mut self, cb: impl Fn([f32; 2]) + 'static) -> Self {
+        self.on_scroll = Some(Callback::new(cb));
         self
     }
 }

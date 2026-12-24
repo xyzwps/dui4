@@ -83,7 +83,11 @@ export function mount(component: Component, options: MountOptions): App {
     });
   };
 
-  function register(nodeId: number, slot: number, handler: ((text: string) => void) | null): number | null {
+  function register(
+    nodeId: number,
+    slot: number,
+    handler: ((text: string, x?: number, y?: number) => void) | null,
+  ): number | null {
     return host.registerCallback(nodeId, slot, handler);
   }
 

@@ -53,7 +53,7 @@ With `wrap = false` the input stays single-line: text and placeholder never wrap
 
 Vertical scrolling container; children are stacked vertically, clipped when overflowing, and scrollable. Solid form `<scroll>...</scroll>`.
 
-Props: `width`, `height` (default 200), `grow`, `padding`, `gap`, `background`, `radius`, `border`.
+Props: `width`, `height` (default 200), `grow`, `padding`, `gap`, `background`, `radius`, `border`, `onScroll`. `onScroll(x, y)` fires after a wheel scroll changes the offset, with the clamped offset in logical pixels; use it to virtualize long content by rendering only the visible slice plus spacer `view`s. Without `onScroll`, scrolling stays entirely on the Rust side.
 
 ### overlay
 

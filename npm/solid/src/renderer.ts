@@ -60,7 +60,11 @@ export interface SolidNode {
 }
 
 export interface RendererSink {
-  registerCallback(nodeId: number, slot: number, handler: ((text: string) => void) | null): number | null;
+  registerCallback(
+    nodeId: number,
+    slot: number,
+    handler: ((text: string, x?: number, y?: number) => void) | null,
+  ): number | null;
   releaseCallbacks(nodeId: number): void;
   patch(ops: TreeOp[]): void;
 }
@@ -165,7 +169,21 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
     clearAttachedFlags(node);
   }
 
-  function attachSubtree(node: SolidNode, parent: SolidNode, index: number): void {
+  function isRustChild(parent: SolidNode, node: SolidNode): boolean {
+    if (sentinels.has(node)) return false;
+    return !(isTextEl(parent) && node.raw);
+  }
+
+  function rustChildIndex(parent: SolidNode, node: SolidNode): number {
+    let index = 0;
+    for (const c of parent.children) {
+      if (c === node) break;
+      if (isRustChild(parent, c)) index++;
+    }
+    return index;
+  }
+
+  function attachSubtree(node: SolidNode, parent: SolidNode): void {
     if (sentinels.has(node)) {
       node.attached = false;
       return;
@@ -177,14 +195,13 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
       type: "insert",
       id: node.id,
       parent: parent.container ? null : parent.id,
-      index: parent.container ? 0 : index,
+      index: parent.container ? 0 : rustChildIndex(parent, node),
       node: wire,
     });
     schedule();
-    let realIndex = 0;
     for (const c of node.children) {
-      if (isTextEl(node) && c.raw) continue;
-      attachSubtree(c, node, realIndex++);
+      if (!isRustChild(node, c)) continue;
+      attachSubtree(c, node);
     }
   }
 
@@ -269,7 +286,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
       if (to < 0) to = parent.children.length;
       parent.children.splice(to, 0, node);
       if (!parent.container && from !== to && node.attached && parent.attached) {
-        pendingOps.push({ type: "move", id: node.id, parent: parent.id, index: to });
+        pendingOps.push({ type: "move", id: node.id, parent: parent.id, index: rustChildIndex(parent, node) });
         schedule();
       }
       return;
@@ -311,7 +328,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
         schedule();
       } else {
         node.attached = false;
-        attachSubtree(node, parent, 0);
+        attachSubtree(node, parent);
       }
       return;
     }
@@ -321,11 +338,11 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
     parent.children.splice(at, 0, node);
     node.parent = parent;
     if (moveFromAttached) {
-      pendingOps.push({ type: "move", id: node.id, parent: parent.id, index: at });
+      pendingOps.push({ type: "move", id: node.id, parent: parent.id, index: rustChildIndex(parent, node) });
       schedule();
     } else {
       node.attached = false;
-      if (parent.attached) attachSubtree(node, parent, at);
+      if (parent.attached) attachSubtree(node, parent);
     }
     if (node.raw) markDirty(node);
   }
@@ -508,6 +525,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
         return { type: "input", spec };
       }
       case "scroll": {
+        const onScroll = typeof p.onScroll === "function" ? (p.onScroll as (x: number, y: number) => void) : null;
         const spec: ScrollSpec = {
           width: toDim(p.width as DimInput | undefined),
           height: toDim((p.height as DimInput | undefined) ?? 200),
@@ -517,6 +535,11 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           background: p.background == null ? null : toRgba(p.background as Color),
           radius: (p.radius as number | undefined) ?? 0,
           border: toBorder(p.border as BorderInput | undefined),
+          on_scroll: sink.registerCallback(
+            node.id,
+            0,
+            onScroll ? (_text, x = 0, y = 0) => onScroll(x, y) : null,
+          ),
         };
         return { type: "scroll", spec };
       }

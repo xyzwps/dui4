@@ -77,7 +77,11 @@ export interface VNode {
   _wire?: NodeKind;
 }
 
-export type RegisterFn = (nodeId: number, slot: number, handler: ((text: string) => void) | null) => number | null;
+export type RegisterFn = (
+  nodeId: number,
+  slot: number,
+  handler: ((text: string, x?: number, y?: number) => void) | null,
+) => number | null;
 
 interface BaseOptions {
   key?: string;
@@ -173,6 +177,7 @@ export interface ScrollOptions extends BaseOptions {
   background?: Color | null;
   radius?: number;
   border?: BorderInput;
+  onScroll?: (x: number, y: number) => void;
 }
 
 export interface OverlayOptions extends BaseOptions {
@@ -233,6 +238,18 @@ interface InputPropsN {
   text_decoration: TextDecoration;
   onChange: ((text: string) => void) | null;
   onSubmit: ((text: string) => void) | null;
+}
+
+interface ScrollPropsN {
+  width: Dim;
+  height: Dim;
+  grow: number;
+  padding: Insets;
+  gap: number;
+  background: Rgba | null;
+  radius: number;
+  border: BorderSpec | null;
+  onScroll: ((x: number, y: number) => void) | null;
 }
 
 interface OverlayPropsN {
@@ -397,7 +414,7 @@ export function Input(props: InputOptions): VNode {
 }
 
 export function Scroll(props: ScrollOptions = {}, children?: Child | Child[]): VNode {
-  const spec: ScrollSpec = {
+  const norm: ScrollPropsN = {
     width: toDim(props.width),
     height: toDim(props.height ?? 200),
     grow: props.grow ?? 0,
@@ -406,8 +423,9 @@ export function Scroll(props: ScrollOptions = {}, children?: Child | Child[]): V
     background: props.background === undefined || props.background === null ? null : toRgba(props.background),
     radius: props.radius ?? 0,
     border: toBorder(props.border),
+    onScroll: props.onScroll ?? null,
   };
-  return makeNode("scroll", props.key ?? null, props.ref ?? null, spec, normalizeChildren(children));
+  return makeNode("scroll", props.key ?? null, props.ref ?? null, norm, normalizeChildren(children));
 }
 
 export function Overlay(props: OverlayOptions, children?: Child | Child[]): VNode {
@@ -493,8 +511,25 @@ export function buildNodeKind(node: VNode, id: number, register: RegisterFn): No
       };
       return { type: "input", spec };
     }
-    case "scroll":
-      return { type: "scroll", spec: node.props as ScrollSpec };
+    case "scroll": {
+      const p = node.props as ScrollPropsN;
+      const spec: ScrollSpec = {
+        width: p.width,
+        height: p.height,
+        grow: p.grow,
+        padding: p.padding,
+        gap: p.gap,
+        background: p.background,
+        radius: p.radius,
+        border: p.border,
+        on_scroll: register(
+          id,
+          0,
+          p.onScroll ? (_text, x = 0, y = 0) => p.onScroll!(x, y) : null,
+        ),
+      };
+      return { type: "scroll", spec };
+    }
     case "overlay": {
       const p = node.props as OverlayPropsN;
       const spec: OverlaySpec = {

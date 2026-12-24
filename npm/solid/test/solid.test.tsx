@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import type { ButtonSpec, InputSpec, TextSpec, TreeOp } from "@dui4/core/protocol";
+import type { ButtonSpec, InputSpec, ScrollSpec, TextSpec, TreeOp } from "@dui4/core/protocol";
 import { setTheme } from "@dui4/core/theme";
 import { createRoot, createSignal, For, Show, type Element as SolidElement } from "solid-js";
 import { createSolidRenderer, type RendererSink, type SolidNode, type SolidRenderer } from "../src/renderer";
 
 function makeSink() {
   const ops: TreeOp[] = [];
-  const callbacks = new Map<number, (text: string) => void>();
+  const callbacks = new Map<number, (text: string, x?: number, y?: number) => void>();
   const released: number[] = [];
   const sink: RendererSink = {
     registerCallback(nodeId, slot, handler) {
@@ -212,6 +212,27 @@ test("image 节点支持 src/width/fit 并随属性更新", () => {
   inst.dispose();
 });
 
+test("scroll 回调注册并传递滚动偏移", () => {
+  setTheme("dark");
+  const offsets: [number, number][] = [];
+  const { cap, inst, dispose } = mountTree(() => (
+    <scroll width={100} height={80} onScroll={(x, y) => offsets.push([x, y])}>
+      <text>row</text>
+    </scroll>
+  ));
+
+  const scrollOp = cap.ops.find(
+    (o): o is Extract<TreeOp, { type: "insert" }> => o.type === "insert" && o.node.type === "scroll",
+  )!;
+  const spec = (scrollOp.node as { type: "scroll"; spec: ScrollSpec }).spec;
+  expect(typeof spec.on_scroll).toBe("number");
+  cap.callbacks.get(spec.on_scroll!)!("", 0, 48);
+  expect(offsets).toEqual([[0, 48]]);
+
+  dispose();
+  inst.dispose();
+});
+
 test("For 重排发 move，Show 切换发 insert/remove", () => {
   setTheme("dark");
   const [items, setItems] = createSignal([1, 2, 3]);
@@ -255,6 +276,38 @@ test("For 重排发 move，Show 切换发 insert/remove", () => {
   setVisible(false);
   inst.flush();
   expect(cap.ops.slice(base).some((o) => o.type === "remove")).toBe(true);
+
+  dispose();
+  inst.dispose();
+});
+
+test("Show 的哨兵节点不参与 Rust 子节点索引", () => {
+  setTheme("dark");
+  const [items, setItems] = createSignal(["b", "c"]);
+  const [visible, setVisible] = createSignal(false);
+  const { cap, inst, dispose } = mountTree(() => (
+    <view>
+      <Show when={visible()}>
+        <text>top</text>
+      </Show>
+      <For each={items()}>{(x) => <text>{x}</text>}</For>
+    </view>
+  ));
+
+  const viewId = (cap.ops[0] as Extract<TreeOp, { type: "insert" }>).id;
+  const base = cap.ops.length;
+  setItems(["a", "b", "c"]);
+  inst.flush();
+  const inserted = cap.ops
+    .slice(base)
+    .find(
+      (o): o is Extract<TreeOp, { type: "insert" }> =>
+        o.type === "insert" &&
+        o.node.type === "text" &&
+        (o.node as { type: "text"; spec: { content: string } }).spec.content === "a",
+    )!;
+  expect(inserted.parent).toBe(viewId);
+  expect(inserted.index).toBe(0);
 
   dispose();
   inst.dispose();

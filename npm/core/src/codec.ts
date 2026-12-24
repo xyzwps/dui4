@@ -260,6 +260,7 @@ function encodeNodeKind(w: Writer, node: NodeKind): void {
       w.opt(s.background, (c) => encodeRgba(w, c));
       w.f32(s.radius);
       w.opt(s.border, (b) => encodeBorder(w, b));
+      w.opt(s.on_scroll, (id) => w.varint(id));
       break;
     }
     case "overlay": {
@@ -365,6 +366,12 @@ function decodeEvent(r: Reader): Event {
   }
   if (variant === 1) return { type: "closed" };
   if (variant === 2) return { type: "themeChanged", dark: r.bool() };
+  if (variant === 3) {
+    const id = r.varint();
+    const x = r.f32();
+    const y = r.f32();
+    return { type: "scroll", id, x, y };
+  }
   throw new Error(`未知 Event 变体：${variant}`);
 }
 

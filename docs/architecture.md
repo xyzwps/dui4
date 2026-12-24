@@ -202,14 +202,14 @@ QueryLayout { node }
 **Events (Rust → TS)**
 
 ```text
-EventBatch { window, events: [Press(node), Hover(node), Focus(node), TextChange(node, s), ...] }
+EventBatch { window, events: [Callback { id, text }, Closed, ThemeChanged { dark }, Scroll { id, x, y }] }
 LayoutResult { node, rect }
 ```
 
 - Callbacks are registered by id; when Rust triggers one it only carries the id, and TS looks up the function by id.
 - Encoding: `serde` + `postcard` (msgpack as fallback), with a protocol version number.
 - Scheduling: at the end of each round of JS execution, changes are accumulated into one batch and sent to Rust; Rust receives once per frame. Events are batched in the opposite direction too.
-- **Only interaction callbacks cross the bridge**: layout, painting, hit testing, scrolling, and caret movement all stay on the Rust side and never go through JS.
+- **Interaction stays on the Rust side**: layout, painting, hit testing, scrolling, and caret movement never go through JS; only registered callbacks cross the bridge. A scroll node with `onScroll` reports its post-wheel offset in logical pixels through the `Scroll { id, x, y }` event (added in protocol version 8), which virtualized lists use to render only the visible slice plus spacer views.
 
 Conceptual TS surface API:
 
@@ -266,7 +266,7 @@ mount(Counter, { title: "dui4 demo", width: 800, height: 600 });
 
 P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardware):
 
-- **Theme system**: on the TS side, `theme.ts` provides `darkTheme` / `lightTheme` / `createTheme` (override tokens deep-merged into dark) / `getTheme` / `setTheme`; when a component is constructed, current theme tokens are resolved into concrete colors, font sizes, and spacing before going over the v1 protocol, so the protocol is unchanged. `mount({ theme })` sets the theme before the first frame; `setTheme` immediately triggers a full-tree rerender. `setTheme("system")` (and `setAntdTheme("system")` in `@dui4/ui`) follows the OS light/dark appearance: the winit host reads the initial appearance at window creation and forwards `WindowEvent::ThemeChanged` as the `ThemeChanged { dark }` bridge event (protocol version 7), which `@dui4/core` feeds into `setSystemTheme`; the initial value is queued before window creation reports ready, so `mount({ theme: "system" })` resolves without a startup flash. On the Rust side, `Theme::dark()` / `Theme::light()` use the same token set as TS; `ButtonProps` / `InputProps` / `OverlayProps` provide `themed(&Theme)`, and `Default` aligns with dark.
+- **Theme system**: on the TS side, `theme.ts` provides `darkTheme` / `lightTheme` / `createTheme` (override tokens deep-merged into dark) / `getTheme` / `setTheme`; when a component is constructed, current theme tokens are resolved into concrete colors, font sizes, and spacing before going over the v1 protocol, so the protocol is unchanged. `mount({ theme })` sets the theme before the first frame; `setTheme` immediately triggers a full-tree rerender. `setTheme("system")` (and `setAntdTheme("system")` in `@dui4/ui`) follows the OS light/dark appearance: the winit host reads the initial appearance at window creation and forwards `WindowEvent::ThemeChanged` as the `ThemeChanged { dark }` bridge event (introduced in protocol version 7), which `@dui4/core` feeds into `setSystemTheme`; the initial value is queued before window creation reports ready, so `mount({ theme: "system" })` resolves without a startup flash. On the Rust side, `Theme::dark()` / `Theme::light()` use the same token set as TS; `ButtonProps` / `InputProps` / `OverlayProps` provide `themed(&Theme)`, and `Default` aligns with dark.
 - **Accessibility**: integrated `accesskit` + `accesskit_winit`. `Runtime` maps the node tree to an AccessKit tree (Window / Group / GenericContainer / Label / Button / TextInput, physical-pixel bounds, focused node); buttons and inputs expose Click / Focus / Blur / SetValue / ReplaceSelectedText; action requests return to Runtime to execute and trigger a repaint update. Verified on Windows with UI Automation: roles, names, values, and bounds are correct; Invoke on a button drives the TS callback and refreshes UI text; SetValue / SetFocus on an input updates the TS model, typed value, and focused node.
 - **devtools**: F12 toggles the built-in inspector panel (overlaid at the end of draw commands, not part of the node tree); it shows viewport, scale, node count, overlay count, layout/frame timings, draw-command count, focus, and the node tree with logical coordinates / focus and hover markers / text labels and font sizes. The panel area intercepts pointers so controls underneath cannot be clicked by accident; programmable access via `Runtime::stats()` / `devtools_open()` / `set_devtools()`.
 - **Theme switching and caching**: when a text node only changes `TextStyle` (e.g. font size), the taffy node is explicitly marked dirty, otherwise layout reuses stale measurements; a regression test has been added.

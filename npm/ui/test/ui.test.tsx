@@ -1,5 +1,13 @@
 import { beforeEach, expect, test } from "bun:test";
-import type { ButtonSpec, InputSpec, OverlaySpec, TextSpec, TreeOp } from "@dui4/core/protocol";
+import type {
+  ButtonSpec,
+  InputSpec,
+  NodeKind,
+  OverlaySpec,
+  ScrollSpec,
+  TextSpec,
+  TreeOp,
+} from "@dui4/core/protocol";
 import { toRgba } from "@dui4/core/spec";
 import { setSystemTheme } from "@dui4/core/theme";
 import { createSolidRenderer, type RendererSink, type SolidNode, type SolidRenderer } from "@dui4/solid/renderer";
@@ -30,7 +38,7 @@ import {
 
 function makeSink() {
   const ops: TreeOp[] = [];
-  const callbacks = new Map<number, (text: string) => void>();
+  const callbacks = new Map<number, (text: string, x?: number, y?: number) => void>();
   const sink: RendererSink = {
     registerCallback(nodeId, slot, handler) {
       const cid = (nodeId * 4 + slot) >>> 0;
@@ -77,6 +85,37 @@ function inserts(ops: TreeOp[]): InsertOp[] {
 
 function updates(ops: TreeOp[]): UpdateOp[] {
   return ops.filter((o): o is UpdateOp => o.type === "update");
+}
+
+function liveNodes(ops: TreeOp[]): Map<number, { parent: number | null; node: NodeKind }> {
+  const nodes = new Map<number, { parent: number | null; node: NodeKind }>();
+  const removeTree = (id: number): void => {
+    nodes.delete(id);
+    for (const [childId, entry] of [...nodes]) {
+      if (entry.parent === id) removeTree(childId);
+    }
+  };
+  for (const op of ops) {
+    if (op.type === "insert") nodes.set(op.id, { parent: op.parent, node: op.node });
+    else if (op.type === "update") {
+      const current = nodes.get(op.id);
+      if (current) nodes.set(op.id, { parent: current.parent, node: op.node });
+    } else if (op.type === "move") {
+      const current = nodes.get(op.id);
+      if (current) nodes.set(op.id, { parent: op.parent, node: current.node });
+    } else if (op.type === "remove") removeTree(op.id);
+  }
+  return nodes;
+}
+
+function liveTexts(ops: TreeOp[]): string[] {
+  return [...liveNodes(ops).values()].flatMap(({ node }) => (node.type === "text" ? [node.spec.content] : []));
+}
+
+function liveViewHeights(ops: TreeOp[]): number[] {
+  return [...liveNodes(ops).values()].flatMap(({ node }) =>
+    node.type === "view" && node.spec.height.t === 1 ? [node.spec.height.v] : [],
+  );
 }
 
 beforeEach(() => {
@@ -301,6 +340,57 @@ test("Select renders trigger and option labels with their fontFamily", () => {
   expect(byContent("Consolas").every((spec) => spec.font_family === "Consolas")).toBe(true);
   expect(byContent("Arial")[0]!.font_family).toBe("Arial");
   expect(byContent("Plain")[0]!.font_family).toBeNull();
+
+  dispose();
+  inst.dispose();
+});
+
+test("Select renders all options without virtualization by default", () => {
+  const options = Array.from({ length: 30 }, (_, index) => ({
+    label: `Option ${index}`,
+    value: `v${index}`,
+  }));
+  const { cap, inst, dispose } = mountTree(() => <Select placeholder="pick" options={options} />);
+
+  const scroll = inserts(cap.ops)
+    .filter((o) => o.node.type === "scroll")
+    .map((o) => o.node as { id: number; type: "scroll"; spec: ScrollSpec })[0]!;
+  expect(scroll.spec.on_scroll).toBeNull();
+  const optionTexts = liveTexts(cap.ops).filter((text) => text.startsWith("Option "));
+  expect(optionTexts).toHaveLength(30);
+  expect(optionTexts).toContain("Option 0");
+  expect(optionTexts).toContain("Option 29");
+
+  dispose();
+  inst.dispose();
+});
+
+test("Select virtualizes options when enabled and follows scroll offsets", () => {
+  const options = Array.from({ length: 30 }, (_, index) => ({
+    label: `Option ${index}`,
+    value: `v${index}`,
+  }));
+  const { cap, inst, dispose } = mountTree(() => <Select placeholder="pick" options={options} virtual />);
+
+  const scroll = inserts(cap.ops)
+    .filter((o) => o.node.type === "scroll")
+    .map((o) => o.node as { id: number; type: "scroll"; spec: ScrollSpec })[0]!;
+  expect(scroll.spec.on_scroll).not.toBeNull();
+  expect(liveTexts(cap.ops)).toContain("Option 0");
+  expect(liveTexts(cap.ops)).toContain("Option 9");
+  expect(liveTexts(cap.ops)).not.toContain("Option 10");
+  expect(liveViewHeights(cap.ops)).toContain(716);
+
+  cap.callbacks.get(scroll.spec.on_scroll!)!("", 0, 200);
+  inst.flush();
+  const texts = liveTexts(cap.ops);
+  expect(texts).not.toContain("Option 0");
+  expect(texts).toContain("Option 3");
+  expect(texts).toContain("Option 15");
+  expect(texts).not.toContain("Option 16");
+  const heights = liveViewHeights(cap.ops);
+  expect(heights).toContain(108);
+  expect(heights).toContain(500);
 
   dispose();
   inst.dispose();

@@ -137,6 +137,13 @@ impl Bridge {
             .push(Event::Callback { id, text: Some(text) });
     }
 
+    fn emit_scroll(&self, id: u32, x: f32, y: f32) {
+        self.inner
+            .events
+            .borrow_mut()
+            .push(Event::Scroll { id, x, y });
+    }
+
     fn unit_cb(&self, id: u32) -> Callback {
         let bridge = self.clone();
         Callback::new(move |_: ()| bridge.emit_unit(id))
@@ -145,6 +152,11 @@ impl Bridge {
     fn text_cb(&self, id: u32) -> Callback<String> {
         let bridge = self.clone();
         Callback::new(move |text: String| bridge.emit_text(id, text))
+    }
+
+    fn scroll_cb(&self, id: u32) -> Callback<[f32; 2]> {
+        let bridge = self.clone();
+        Callback::new(move |offset: [f32; 2]| bridge.emit_scroll(id, offset[0], offset[1]))
     }
 
     fn build_element(&self) -> Element {
@@ -187,7 +199,7 @@ impl Bridge {
                 button(button_props(spec, self), child)
             }
             NodeKind::Input(spec) => input(input_props(spec, self)),
-            NodeKind::Scroll(spec) => scroll(scroll_props(spec), children),
+            NodeKind::Scroll(spec) => scroll(scroll_props(spec, self), children),
             NodeKind::Overlay(spec) => {
                 let mut props = overlay_props(spec, self);
                 if let Some(anchor) = spec.anchor {
@@ -353,7 +365,7 @@ fn input_props(s: &InputSpec, bridge: &Bridge) -> InputProps {
     props
 }
 
-fn scroll_props(s: &ScrollSpec) -> ScrollProps {
+fn scroll_props(s: &ScrollSpec, bridge: &Bridge) -> ScrollProps {
     let mut props = ScrollProps::new()
         .width(length(s.width))
         .height(length(s.height))
@@ -365,6 +377,7 @@ fn scroll_props(s: &ScrollSpec) -> ScrollProps {
     if let Some(b) = border(s.border) {
         props = props.border(b.width, b.color);
     }
+    props.on_scroll = s.on_scroll.map(|id| bridge.scroll_cb(id));
     props
 }
 

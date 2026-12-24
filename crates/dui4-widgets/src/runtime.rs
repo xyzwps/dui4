@@ -71,6 +71,7 @@ pub struct Runtime {
     pub(crate) buttons: HashMap<NodeId, ButtonProps>,
     pub(crate) inputs: HashMap<NodeId, InputState>,
     pub(crate) scrolls: HashSet<NodeId>,
+    pub(crate) scroll_callbacks: HashMap<NodeId, Callback<[f32; 2]>>,
     pub(crate) overlay_meta: HashMap<NodeId, OverlayMeta>,
     pub(crate) focus: FocusManager,
     pub(crate) hovered: Option<NodeId>,
@@ -103,6 +104,7 @@ impl Runtime {
             buttons: HashMap::new(),
             inputs: HashMap::new(),
             scrolls: HashSet::new(),
+            scroll_callbacks: HashMap::new(),
             overlay_meta: HashMap::new(),
             focus: FocusManager::default(),
             hovered: None,
@@ -613,6 +615,11 @@ impl Runtime {
             self.layout();
             self.hovered = self.hover_at(pos);
             self.mark_dirty();
+            let cb = self.scroll_callbacks.get(&scroll_node).cloned();
+            if let Some(cb) = cb {
+                // Scroll offsets are physical internally; the bridge works in logical pixels.
+                cb.call([old[0] / self.scale, ny / self.scale]);
+            }
         }
     }
 

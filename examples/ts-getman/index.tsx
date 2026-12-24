@@ -149,6 +149,7 @@ function SettingsPage(props: SettingsPageProps) {
             options={props.fontOptions}
             onChange={(value) => props.onFontFamilyChange(String(value))}
             width={240}
+            virtual
           />
           <view
             direction="column"

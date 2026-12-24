@@ -3,12 +3,14 @@
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import type { SolidNode } from "@dui4/solid";
 import type { Element as SolidElement } from "solid-js";
-import { createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { transparent } from "../internal";
 import { type AntdTheme, antdTheme } from "../theme";
 import type { InputSize, InputStatus } from "./Input";
 
 const MAX_VISIBLE_OPTIONS = 8;
+const OPTION_GAP = 4;
+const OVERSCAN = 2;
 
 export type SelectValue = string | number;
 
@@ -30,6 +32,8 @@ export interface SelectProps {
   width?: DimInput;
   margin?: InsetsInput | number;
   grow?: number;
+  /** Render only the visible option slice; intended for very long lists. Defaults to false. */
+  virtual?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
@@ -72,6 +76,7 @@ function statusActive(t: AntdTheme, status: InputStatus | undefined): Color {
 
 export function Select(props: SelectProps): SolidElement {
   const [open, setOpen] = createSignal(false);
+  const [scrollTop, setScrollTop] = createSignal(0);
   let anchorNode: SolidNode | undefined;
   const t = () => antdTheme();
   const metrics = () => metricsFor(props.size);
@@ -83,9 +88,29 @@ export function Select(props: SelectProps): SolidElement {
     return selected() ? theme.text : theme.textPlaceholder;
   };
   const controlWidth = () => props.width ?? 180;
+  const virtual = () => Boolean(props.virtual);
+  const rowHeight = () => metrics().height;
+  const rowStride = () => rowHeight() + OPTION_GAP;
   const listHeight = () => {
     const rows = Math.min(Math.max(props.options.length, 1), MAX_VISIBLE_OPTIONS);
-    return rows * metrics().height + (rows - 1) * 4;
+    return rows * rowHeight() + (rows - 1) * OPTION_GAP;
+  };
+  const range = createMemo(() => {
+    const total = props.options.length;
+    if (!virtual() || total === 0) return { start: 0, end: total };
+    const stride = rowStride();
+    const viewport = listHeight();
+    const maxTop = Math.max(0, total * stride - OPTION_GAP - viewport);
+    const top = Math.min(Math.max(0, scrollTop()), maxTop);
+    const start = Math.max(0, Math.floor(top / stride) - OVERSCAN);
+    const end = Math.min(total, Math.ceil((top + viewport) / stride) + OVERSCAN);
+    return { start, end: Math.max(start, end) };
+  });
+  const visibleOptions = createMemo(() => props.options.slice(range().start, range().end));
+  const topSpacerHeight = () => range().start * rowStride();
+  const bottomSpacerHeight = () => {
+    const remaining = props.options.length - range().end;
+    return remaining > 0 ? remaining * rowStride() - OPTION_GAP : 0;
   };
 
   const baseBorder = () => {
@@ -96,6 +121,7 @@ export function Select(props: SelectProps): SolidElement {
   };
 
   const setOpenState = (next: boolean) => {
+    if (next && !open()) setScrollTop(0);
     setOpen(next);
     props.onOpenChange?.(next);
   };
@@ -168,9 +194,17 @@ export function Select(props: SelectProps): SolidElement {
         radius={t().borderRadiusLG}
         border={{ width: 1, color: t().borderSecondary }}
       >
-        <scroll width="100%" height={listHeight()} gap={4}>
-          <For each={props.options}>
-            {(option) => {
+        <scroll
+          width="100%"
+          height={listHeight()}
+          onScroll={virtual() ? (_x, y) => setScrollTop(y) : undefined}
+        >
+          <Show when={range().start > 0}>
+            <view width="100%" height={topSpacerHeight()} />
+          </Show>
+          <For each={visibleOptions()}>
+            {(option, index) => {
+              const absoluteIndex = () => range().start + index();
               const isSelected = () => option.value === props.value;
               const isDisabled = () => Boolean(props.disabled) || Boolean(option.disabled);
               const optionText = () => {
@@ -179,63 +213,72 @@ export function Select(props: SelectProps): SolidElement {
                 return isSelected() ? theme.primary : theme.text;
               };
               return (
-                <button
-                  background={isSelected() ? t().primaryBg : transparent}
-                  hoverBackground={
-                    isDisabled()
-                      ? isSelected()
-                        ? t().primaryBg
-                        : transparent
-                      : isSelected()
-                        ? t().primaryBgHover
-                        : t().fillTertiary
-                  }
-                  activeBackground={
-                    isDisabled()
-                      ? isSelected()
-                        ? t().primaryBg
-                        : transparent
-                      : isSelected()
-                        ? t().primaryBgHover
-                        : t().fillSecondary
-                  }
-                  color={optionText()}
-                  fontSize={metrics().fontSize}
-                  padding={{ top: 0, right: 12, bottom: 0, left: 12 }}
-                  margin={0}
+                <view
+                  direction="column"
                   width="100%"
-                  height={metrics().height}
-                  radius={t().borderRadiusSM}
-                  justify="start"
-                  onPress={isDisabled() ? undefined : () => choose(option)}
+                  height={absoluteIndex() === props.options.length - 1 ? rowHeight() : rowStride()}
                 >
-                  <view direction="row" width="100%" align="center" justify="space-between" gap={8}>
-                    <text
-                      fontSize={metrics().fontSize}
-                      fontFamily={option.fontFamily}
-                      color={optionText()}
-                      fontWeight={400}
-                      lineHeight={metrics().lineHeight}
-                      wrap={false}
-                    >
-                      {option.label}
-                    </text>
-                    <Show when={isSelected()}>
+                  <button
+                    background={isSelected() ? t().primaryBg : transparent}
+                    hoverBackground={
+                      isDisabled()
+                        ? isSelected()
+                          ? t().primaryBg
+                          : transparent
+                        : isSelected()
+                          ? t().primaryBgHover
+                          : t().fillTertiary
+                    }
+                    activeBackground={
+                      isDisabled()
+                        ? isSelected()
+                          ? t().primaryBg
+                          : transparent
+                        : isSelected()
+                          ? t().primaryBgHover
+                          : t().fillSecondary
+                    }
+                    color={optionText()}
+                    fontSize={metrics().fontSize}
+                    padding={{ top: 0, right: 12, bottom: 0, left: 12 }}
+                    margin={0}
+                    width="100%"
+                    height={rowHeight()}
+                    radius={t().borderRadiusSM}
+                    justify="start"
+                    onPress={isDisabled() ? undefined : () => choose(option)}
+                  >
+                    <view direction="row" width="100%" align="center" justify="space-between" gap={8}>
                       <text
-                        fontSize={12}
-                        color={isDisabled() ? t().textDisabled : t().primary}
+                        fontSize={metrics().fontSize}
+                        fontFamily={option.fontFamily}
+                        color={optionText()}
                         fontWeight={400}
                         lineHeight={metrics().lineHeight}
                         wrap={false}
                       >
-                        ✓
+                        {option.label}
                       </text>
-                    </Show>
-                  </view>
-                </button>
+                      <Show when={isSelected()}>
+                        <text
+                          fontSize={12}
+                          color={isDisabled() ? t().textDisabled : t().primary}
+                          fontWeight={400}
+                          lineHeight={metrics().lineHeight}
+                          wrap={false}
+                        >
+                          ✓
+                        </text>
+                      </Show>
+                    </view>
+                  </button>
+                </view>
               );
             }}
           </For>
+          <Show when={range().end < props.options.length}>
+            <view width="100%" height={bottomSpacerHeight()} />
+          </Show>
         </scroll>
       </overlay>
     </view>
