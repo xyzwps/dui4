@@ -12,58 +12,58 @@
     "examples/ts-gallery": {
       "name": "dui4-example-ts-gallery",
       "dependencies": {
-        "@dui4/core": "0.0.1-alpha.7",
-        "@dui4/solid": "0.0.1-alpha.7",
-        "@dui4/ui": "0.0.1-alpha.7",
+        "@dui4/core": "0.0.1-alpha.8",
+        "@dui4/solid": "0.0.1-alpha.8",
+        "@dui4/ui": "0.0.1-alpha.8",
         "solid-js": "2.0.6",
       },
     },
     "examples/ts-getman": {
       "name": "dui4-example-ts-getman",
       "dependencies": {
-        "@dui4/core": "0.0.1-alpha.7",
-        "@dui4/fetch": "0.0.1-alpha.7",
-        "@dui4/solid": "0.0.1-alpha.7",
-        "@dui4/ui": "0.0.1-alpha.7",
+        "@dui4/core": "0.0.1-alpha.8",
+        "@dui4/fetch": "0.0.1-alpha.8",
+        "@dui4/solid": "0.0.1-alpha.8",
+        "@dui4/ui": "0.0.1-alpha.8",
         "solid-js": "2.0.6",
       },
     },
     "examples/ts-hello-world": {
       "name": "dui4-example-ts-hello-world",
       "dependencies": {
-        "@dui4/core": "0.0.1-alpha.7",
-        "@dui4/solid": "0.0.1-alpha.7",
+        "@dui4/core": "0.0.1-alpha.8",
+        "@dui4/solid": "0.0.1-alpha.8",
         "solid-js": "2.0.6",
       },
     },
     "examples/ts-hello-world-no-tsx": {
       "name": "dui4-example-ts-hello-world-no-tsx",
       "dependencies": {
-        "@dui4/core": "0.0.1-alpha.7",
+        "@dui4/core": "0.0.1-alpha.8",
       },
     },
     "examples/ts-theme": {
       "name": "dui4-example-ts-theme",
       "dependencies": {
-        "@dui4/solid": "0.0.1-alpha.7",
+        "@dui4/solid": "0.0.1-alpha.8",
         "solid-js": "2.0.6",
       },
     },
     "npm/core": {
       "name": "@dui4/core",
-      "version": "0.0.1-alpha.7",
+      "version": "0.0.1-alpha.8",
     },
     "npm/fetch": {
       "name": "@dui4/fetch",
-      "version": "0.0.1-alpha.7",
+      "version": "0.0.1-alpha.8",
     },
     "npm/solid": {
       "name": "@dui4/solid",
-      "version": "0.0.1-alpha.7",
+      "version": "0.0.1-alpha.8",
       "dependencies": {
         "@babel/core": "7.29.21",
         "@babel/preset-typescript": "7.29.17",
-        "@dui4/core": "0.0.1-alpha.7",
+        "@dui4/core": "0.0.1-alpha.8",
         "@solidjs/babel-plugin": "2.0.5",
         "@solidjs/universal": "2.0.6",
       },
@@ -73,10 +73,10 @@
     },
     "npm/ui": {
       "name": "@dui4/ui",
-      "version": "0.0.1-alpha.7",
+      "version": "0.0.1-alpha.8",
       "dependencies": {
-        "@dui4/core": "0.0.1-alpha.7",
-        "@dui4/solid": "0.0.1-alpha.7",
+        "@dui4/core": "0.0.1-alpha.8",
+        "@dui4/solid": "0.0.1-alpha.8",
       },
       "peerDependencies": {
         "solid-js": "^2.0.6",

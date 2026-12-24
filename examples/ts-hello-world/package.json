@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@dui4/core": "0.0.1-alpha.7",
-    "@dui4/solid": "0.0.1-alpha.7",
+    "@dui4/core": "0.0.1-alpha.8",
+    "@dui4/solid": "0.0.1-alpha.8",
     "solid-js": "2.0.6"
   }
 }
