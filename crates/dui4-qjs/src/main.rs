@@ -450,6 +450,34 @@ fn copy_bundle_assets(bundle_path: &Path, out_path: &Path) -> Result<(), String>
     Ok(())
 }
 
+/// Flips the PE subsystem from console to GUI so packed apps launch without a console window.
+/// The console's conhost window shares the process taskbar group and its generic icon would
+/// otherwise override the window icon on the taskbar button.
+#[cfg(windows)]
+fn make_gui_subsystem(bytes: &mut [u8]) -> Result<(), String> {
+    if bytes.len() < 0x40 {
+        return Err("file too small to be a PE".into());
+    }
+    let pe = i32::from_le_bytes(bytes[0x3C..0x40].try_into().unwrap()) as usize;
+    if bytes.len() < pe + 24 + 70 || &bytes[pe..pe + 4] != b"PE\0\0" {
+        return Err("missing PE signature".into());
+    }
+    let magic = u16::from_le_bytes(bytes[pe + 24..pe + 26].try_into().unwrap());
+    if magic != 0x10B && magic != 0x20B {
+        return Err(format!("unexpected optional header magic {magic:#X}"));
+    }
+    let sub = pe + 24 + 68;
+    if u16::from_le_bytes(bytes[sub..sub + 2].try_into().unwrap()) == 3 {
+        bytes[sub..sub + 2].copy_from_slice(&2u16.to_le_bytes());
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn make_gui_subsystem(_bytes: &mut [u8]) -> Result<(), String> {
+    Ok(())
+}
+
 fn pack(bundle_path: &Path, out_path: &Path) -> Result<(), String> {
     let bundle = fs::read(bundle_path)
         .map_err(|err| format!("cannot read bundle {}: {err}", bundle_path.display()))?;
@@ -457,6 +485,8 @@ fn pack(bundle_path: &Path, out_path: &Path) -> Result<(), String> {
     let runtime = split_embedded(&self_bytes)
         .map(|(runtime, _)| runtime)
         .unwrap_or(&self_bytes);
+    let mut runtime = runtime.to_vec();
+    make_gui_subsystem(&mut runtime)?;
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)
@@ -465,7 +495,7 @@ fn pack(bundle_path: &Path, out_path: &Path) -> Result<(), String> {
     }
     let mut file = fs::File::create(out_path)
         .map_err(|err| format!("cannot create {}: {err}", out_path.display()))?;
-    file.write_all(runtime)
+    file.write_all(&runtime)
         .and_then(|_| file.write_all(&bundle))
         .and_then(|_| file.write_all(&(bundle.len() as u64).to_le_bytes()))
         .and_then(|_| file.write_all(TRAILER_MAGIC))

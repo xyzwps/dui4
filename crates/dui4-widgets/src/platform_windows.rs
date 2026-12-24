@@ -13,12 +13,14 @@ use windows_sys::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
 };
 use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     TrackMouseEvent, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT,
 };
 use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallWindowProcW, DefWindowProcW, GetClientRect, IsZoomed, PostMessageW, SC_MAXIMIZE,
+    CallWindowProcW, DefWindowProcW, GetClientRect, IsZoomed, LoadImageW, PostMessageW,
+    SetClassLongPtrW, GCLP_HICON, GCLP_HICONSM, IMAGE_ICON, LR_DEFAULTSIZE, LR_SHARED, SC_MAXIMIZE,
     SC_MINIMIZE, SC_RESTORE, SetWindowLongPtrW, GWLP_WNDPROC, HTBOTTOM, HTBOTTOMLEFT,
     HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTCLOSE, HTLEFT, HTMAXBUTTON, HTMINBUTTON, HTRIGHT,
     HTTOP, HTTOPLEFT, HTTOPRIGHT, WM_CLOSE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
@@ -39,13 +41,42 @@ thread_local! {
     static PROXY: RefCell<Option<EventLoopProxy<HostSignal>>> = const { RefCell::new(None) };
 }
 
-/// Without an explicit AppUserModelID the taskbar groups the window under the executable and
-/// shows the exe's (missing) icon; claiming one makes it use the window icon instead.
-/// The id must stay stable per release but be rotated when the icon story changes, because
-/// Explorer caches the taskbar button icon per AppUserModelID.
+/// Groups all windows of the process under one taskbar button. Explorer caches the button icon
+/// per AppUserModelID, so the id must stay stable per release but be rotated when the icon
+/// story changes.
 pub(crate) fn set_app_id() {
-    let app_id: Vec<u16> = "com.dui4.app\0".encode_utf16().collect();
+    let app_id: Vec<u16> = "com.dui4.app.v4\0".encode_utf16().collect();
     unsafe { SetCurrentProcessExplicitAppUserModelID(app_id.as_ptr()) };
+}
+
+/// The Windows 11 taskbar button reads the window class icon, not the per-window icons set by
+/// WM_SETICON (winit leaves the class icon null, so the button falls back to the generic app
+/// icon). Attach the exe's embedded icon to the class before the window is shown.
+pub(crate) fn set_class_icon(window: &Window) {
+    let Ok(handle) = window.window_handle() else {
+        return;
+    };
+    let RawWindowHandle::Win32(win32) = handle.as_raw() else {
+        return;
+    };
+    let hwnd = win32.hwnd.get();
+    let icon = unsafe {
+        LoadImageW(
+            GetModuleHandleW(std::ptr::null()),
+            1 as *const u16,
+            IMAGE_ICON,
+            0,
+            0,
+            LR_DEFAULTSIZE | LR_SHARED,
+        )
+    };
+    if icon == 0 {
+        return;
+    }
+    unsafe {
+        SetClassLongPtrW(hwnd, GCLP_HICONSM, icon);
+        SetClassLongPtrW(hwnd, GCLP_HICON, icon);
+    }
 }
 
 pub(crate) fn install(window: &Window, proxy: EventLoopProxy<HostSignal>) {

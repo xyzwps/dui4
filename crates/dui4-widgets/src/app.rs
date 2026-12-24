@@ -191,6 +191,8 @@ impl ApplicationHandler<HostSignal> for Runner {
         let attrs = attrs.with_taskbar_icon(icon);
         let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
         #[cfg(windows)]
+        crate::platform_windows::set_class_icon(&window);
+        #[cfg(windows)]
         if !self.decorations {
             crate::platform_windows::install(&window, self.proxy.clone());
         }
