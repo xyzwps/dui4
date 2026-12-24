@@ -1,4 +1,4 @@
-import { antdTheme, Divider, Flex, Typography } from "@nui/ui";
+import { antdTheme, Divider, Flex, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function DividerPage() {

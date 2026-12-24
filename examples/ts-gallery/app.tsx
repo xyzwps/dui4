@@ -1,6 +1,6 @@
 import { For, createSignal } from "solid-js";
-import { setTheme } from "@nui/solid";
-import { antdTheme, setAntdTheme, Tag } from "@nui/ui";
+import { setTheme } from "@dui4/solid";
+import { antdTheme, setAntdTheme, Tag } from "@dui4/ui";
 import { Sidebar } from "./components/Sidebar";
 import { findPage, type Page } from "./pages";
 

@@ -1,9 +1,9 @@
 import { For, createSignal } from "solid-js";
-import type { SolidNode } from "@nui/solid";
-import { Flex, antdTheme } from "@nui/ui";
+import type { SolidNode } from "@dui4/solid";
+import { Flex, antdTheme } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
-const imageSrc = "assets/nui-demo.png";
+const imageSrc = "assets/dui4-demo.png";
 
 export function PrimitivesPage() {
   const t = () => antdTheme();

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Input, Typography } from "@nui/ui";
+import { Flex, Input, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function InputPage() {

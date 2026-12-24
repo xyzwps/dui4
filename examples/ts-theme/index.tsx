@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { createTheme, mount, setTheme, theme } from "@nui/solid";
+import { createTheme, mount, setTheme, theme } from "@dui4/solid";
 
 const custom = createTheme({
   colors: {
@@ -13,7 +13,7 @@ const custom = createTheme({
 
 function App() {
   const [clicks, setClicks] = createSignal(0);
-  const [name, setName] = createSignal("nui");
+  const [name, setName] = createSignal("dui4");
 
   return (
     <view
@@ -25,7 +25,7 @@ function App() {
       background={theme().colors.background}
     >
       <text sizePx={26} color={theme().colors.text}>
-        nui P5 · 主题体系
+        dui4 P5 · 主题体系
       </text>
       <text sizePx={theme().font.base} color={theme().colors.textMuted}>
         当前主色按钮点击 {clicks()} 次 · 名字：{name()} · 字号 {theme().font.button}/
@@ -56,4 +56,4 @@ function App() {
   );
 }
 
-mount(App, { title: "nui P5 · TS 主题", width: 960, height: 460, theme: "light" });
+mount(App, { title: "dui4 P5 · TS 主题", width: 960, height: 460, theme: "light" });

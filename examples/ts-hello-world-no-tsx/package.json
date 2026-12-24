@@ -1,8 +1,8 @@
 {
-  "name": "nui-example-ts-hello-world-no-tsx",
+  "name": "dui4-example-ts-hello-world-no-tsx",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@nui/core": "0.0.1-alpha.6"
+    "@dui4/core": "0.0.1-alpha.6"
   }
 }

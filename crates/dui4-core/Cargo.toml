@@ -1,0 +1,10 @@
+[package]
+name = "dui4-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+dui4-layout = { path = "../dui4-layout" }
+dui4-gfx = { path = "../dui4-gfx" }
+dui4-text = { path = "../dui4-text" }

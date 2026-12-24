@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { antdTheme, Flex, Space, Typography } from "@nui/ui";
+import { antdTheme, Flex, Space, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function TypographyPage() {

@@ -1,4 +1,4 @@
-import { antdTheme, Button, Flex, Space, Tag } from "@nui/ui";
+import { antdTheme, Button, Flex, Space, Tag } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function SpacePage() {

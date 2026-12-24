@@ -1,9 +1,0 @@
-[package]
-name = "nui-qjs"
-version.workspace = true
-edition.workspace = true
-
-[dependencies]
-nui-bridge = { path = "../nui-bridge" }
-nui-widgets = { path = "../nui-widgets" }
-rquickjs = "0.15"

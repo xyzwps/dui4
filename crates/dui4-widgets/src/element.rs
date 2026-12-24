@@ -1,0 +1,1041 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use dui4_core::{Border, ImageFit, NodeId, Outline, Style};
+use dui4_layout::{Align, Direction, Edges, FlexStyle, Justify, Length};
+use dui4_text::TextStyle;
+
+use crate::theme::{color_to_u8, Theme};
+
+const FOCUS_RING: [f32; 4] = [0.50, 0.70, 1.0, 1.0];
+
+pub struct Callback<T = ()>(Rc<dyn Fn(T)>);
+
+impl<T> Clone for Callback<T> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T> Callback<T> {
+    pub fn new(f: impl Fn(T) + 'static) -> Self {
+        Self(Rc::new(f))
+    }
+
+    pub fn call(&self, arg: T) {
+        (self.0)(arg);
+    }
+}
+
+/// The only escape hatch in the declarative tree: obtain a node's NodeId in the node tree (used for overlay anchors).
+#[derive(Clone, Default)]
+pub struct NodeRef(Rc<RefCell<Option<NodeId>>>);
+
+impl NodeRef {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn get(&self) -> Option<NodeId> {
+        *self.0.borrow()
+    }
+
+    pub(crate) fn set(&self, id: Option<NodeId>) {
+        *self.0.borrow_mut() = id;
+    }
+
+    pub(crate) fn ptr_eq(&self, other: &NodeRef) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+#[derive(Clone)]
+pub struct Element {
+    pub(crate) key: Option<String>,
+    pub(crate) node_ref: Option<NodeRef>,
+    pub(crate) kind: ElementKind,
+}
+
+#[derive(Clone)]
+pub(crate) enum ElementKind {
+    View {
+        props: ViewProps,
+        children: Vec<Element>,
+    },
+    Text(TextProps),
+    Image(ImageProps),
+    Input(InputProps),
+    Button {
+        props: ButtonProps,
+        child: Box<Element>,
+    },
+    Scroll {
+        props: ScrollProps,
+        children: Vec<Element>,
+    },
+    Overlay {
+        props: OverlayProps,
+        children: Vec<Element>,
+    },
+}
+
+impl Element {
+    pub fn key(mut self, key: impl Into<String>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+
+    pub fn attach(mut self, handle: &NodeRef) -> Self {
+        self.node_ref = Some(handle.clone());
+        self
+    }
+
+    pub fn wrap(mut self, wrap: bool) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.wrap = Some(wrap);
+        }
+        self
+    }
+
+    pub fn weight(mut self, weight: u16) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.weight = weight;
+        }
+        self
+    }
+
+    pub fn line_height(mut self, px: f32) -> Self {
+        if let ElementKind::Text(props) = &mut self.kind {
+            props.line_height_px = px;
+        }
+        self
+    }
+}
+
+pub fn view(props: ViewProps, children: Vec<Element>) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::View { props, children },
+    }
+}
+
+pub fn text(content: impl Into<String>, size_px: f32, color: [u8; 4]) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Text(TextProps {
+            content: content.into(),
+            size_px,
+            color,
+            wrap: None,
+            weight: 400,
+            line_height_px: 0.0,
+        }),
+    }
+}
+
+pub fn input(props: InputProps) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Input(props),
+    }
+}
+
+pub fn image(props: ImageProps) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Image(props),
+    }
+}
+
+pub fn button(props: ButtonProps, child: Element) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Button {
+            props,
+            child: Box::new(child),
+        },
+    }
+}
+
+pub fn scroll(props: ScrollProps, children: Vec<Element>) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Scroll { props, children },
+    }
+}
+
+pub fn overlay(props: OverlayProps, children: Vec<Element>) -> Element {
+    Element {
+        key: None,
+        node_ref: None,
+        kind: ElementKind::Overlay { props, children },
+    }
+}
+
+// ---------- View ----------
+
+#[derive(Clone, Debug)]
+pub struct ViewProps {
+    pub direction: Direction,
+    pub justify: Justify,
+    pub align_items: Align,
+    pub gap: f32,
+    pub padding: Edges,
+    pub margin: Edges,
+    pub background: Option<[f32; 4]>,
+    pub grow: f32,
+    pub width: Length,
+    pub height: Length,
+    pub radius: f32,
+    pub border: Option<Border>,
+}
+
+impl Default for ViewProps {
+    fn default() -> Self {
+        Self {
+            direction: Direction::Row,
+            justify: Justify::Start,
+            align_items: Align::Stretch,
+            gap: 0.0,
+            padding: Edges::ZERO,
+            margin: Edges::ZERO,
+            background: None,
+            grow: 0.0,
+            width: Length::Auto,
+            height: Length::Auto,
+            radius: 0.0,
+            border: None,
+        }
+    }
+}
+
+impl ViewProps {
+    pub fn row() -> Self {
+        Self::default()
+    }
+
+    pub fn column() -> Self {
+        Self {
+            direction: Direction::Column,
+            ..Self::default()
+        }
+    }
+
+    pub fn gap(mut self, v: f32) -> Self {
+        self.gap = v;
+        self
+    }
+
+    pub fn padding(mut self, v: Edges) -> Self {
+        self.padding = v;
+        self
+    }
+
+    pub fn margin(mut self, v: Edges) -> Self {
+        self.margin = v;
+        self
+    }
+
+    pub fn background(mut self, color: [f32; 4]) -> Self {
+        self.background = Some(color);
+        self
+    }
+
+    pub fn justify(mut self, v: Justify) -> Self {
+        self.justify = v;
+        self
+    }
+
+    pub fn align_items(mut self, v: Align) -> Self {
+        self.align_items = v;
+        self
+    }
+
+    pub fn grow(mut self, v: f32) -> Self {
+        self.grow = v;
+        self
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+}
+
+fn edges(e: Edges, s: f32) -> Edges {
+    Edges {
+        top: e.top * s,
+        right: e.right * s,
+        bottom: e.bottom * s,
+        left: e.left * s,
+    }
+}
+
+fn len(l: Length, s: f32) -> Length {
+    match l {
+        Length::Px(v) => Length::Px(v * s),
+        other => other,
+    }
+}
+
+fn border(b: Option<Border>, s: f32) -> Option<Border> {
+    b.map(|b| Border {
+        width: b.width * s,
+        color: b.color,
+    })
+}
+
+pub(crate) fn view_style(props: &ViewProps, s: f32) -> Style {
+    Style {
+        layout: FlexStyle {
+            direction: props.direction,
+            justify: props.justify,
+            align_items: props.align_items,
+            gap: props.gap * s,
+            padding: edges(props.padding, s),
+            margin: edges(props.margin, s),
+            width: len(props.width, s),
+            height: len(props.height, s),
+            flex_grow: props.grow,
+            ..Default::default()
+        },
+        background: props.background,
+        clip: false,
+        outline: None,
+        radius: props.radius * s,
+        border: border(props.border, s),
+    }
+}
+
+// ---------- Text ----------
+
+#[derive(Clone, Debug)]
+pub struct TextProps {
+    pub content: String,
+    pub size_px: f32,
+    pub color: [u8; 4],
+    pub wrap: Option<bool>,
+    pub weight: u16,
+    pub line_height_px: f32,
+}
+
+impl TextProps {
+    pub(crate) fn text_style(&self, s: f32, inherited_wrap: bool) -> TextStyle {
+        let size = self.size_px * s;
+        let line_height = if self.line_height_px > 0.0 {
+            self.line_height_px * s
+        } else {
+            (size * 1.4).ceil()
+        };
+        TextStyle {
+            size_px: size,
+            line_height_px: line_height,
+            color: self.color,
+            max_width: None,
+            wrap: self.wrap.unwrap_or(inherited_wrap),
+            weight: self.weight,
+        }
+    }
+}
+
+// ---------- Image ----------
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImageProps {
+    pub src: String,
+    pub width: Length,
+    pub height: Length,
+    pub fit: ImageFit,
+}
+
+impl Default for ImageProps {
+    fn default() -> Self {
+        Self {
+            src: String::new(),
+            width: Length::Auto,
+            height: Length::Auto,
+            fit: ImageFit::Contain,
+        }
+    }
+}
+
+impl ImageProps {
+    pub fn src(mut self, v: impl Into<String>) -> Self {
+        self.src = v.into();
+        self
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn fit(mut self, v: ImageFit) -> Self {
+        self.fit = v;
+        self
+    }
+}
+
+pub(crate) fn image_style(props: &ImageProps, s: f32) -> Style {
+    Style {
+        layout: FlexStyle {
+            width: len(props.width, s),
+            height: len(props.height, s),
+            ..Default::default()
+        },
+        background: None,
+        clip: false,
+        outline: None,
+        ..Default::default()
+    }
+}
+
+// ---------- Button ----------
+
+#[derive(Clone)]
+pub struct ButtonProps {
+    pub background: [f32; 4],
+    pub hover_background: [f32; 4],
+    pub active_background: [f32; 4],
+    pub color: [u8; 4],
+    pub size_px: f32,
+    pub padding: Edges,
+    pub margin: Edges,
+    pub width: Length,
+    pub height: Length,
+    pub grow: f32,
+    pub justify: Justify,
+    pub radius: f32,
+    pub border: Option<Border>,
+    pub hover_border: Option<[f32; 4]>,
+    pub active_border: Option<[f32; 4]>,
+    pub on_press: Option<Callback>,
+}
+
+fn hover_of(c: [f32; 4]) -> [f32; 4] {
+    [
+        (c[0] * 1.15 + 0.03).min(1.0),
+        (c[1] * 1.15 + 0.03).min(1.0),
+        (c[2] * 1.15 + 0.03).min(1.0),
+        c[3],
+    ]
+}
+
+fn active_of(c: [f32; 4]) -> [f32; 4] {
+    [c[0] * 0.75, c[1] * 0.75, c[2] * 0.75, c[3]]
+}
+
+impl Default for ButtonProps {
+    fn default() -> Self {
+        Self::themed(&Theme::dark())
+    }
+}
+
+impl ButtonProps {
+    pub fn themed(theme: &Theme) -> Self {
+        Self {
+            background: theme.colors.primary,
+            hover_background: hover_of(theme.colors.primary),
+            active_background: active_of(theme.colors.primary),
+            color: color_to_u8(theme.colors.primary_text),
+            size_px: theme.font.button,
+            padding: Edges::xy(theme.space.lg, theme.space.sm),
+            margin: Edges::ZERO,
+            width: Length::Auto,
+            height: Length::Auto,
+            grow: 0.0,
+            justify: Justify::Center,
+            radius: 0.0,
+            border: None,
+            hover_border: None,
+            active_border: None,
+            on_press: None,
+        }
+    }
+
+    pub fn background(mut self, c: [f32; 4]) -> Self {
+        self.background = c;
+        self.hover_background = hover_of(c);
+        self.active_background = active_of(c);
+        self
+    }
+
+    pub fn hover_background(mut self, c: [f32; 4]) -> Self {
+        self.hover_background = c;
+        self
+    }
+
+    pub fn active_background(mut self, c: [f32; 4]) -> Self {
+        self.active_background = c;
+        self
+    }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+
+    pub fn hover_border(mut self, color: [f32; 4]) -> Self {
+        self.hover_border = Some(color);
+        self
+    }
+
+    pub fn active_border(mut self, color: [f32; 4]) -> Self {
+        self.active_border = Some(color);
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn grow(mut self, v: f32) -> Self {
+        self.grow = v;
+        self
+    }
+
+    pub fn color(mut self, c: [u8; 4]) -> Self {
+        self.color = c;
+        self
+    }
+
+    pub fn size_px(mut self, v: f32) -> Self {
+        self.size_px = v;
+        self
+    }
+
+    pub fn padding(mut self, v: Edges) -> Self {
+        self.padding = v;
+        self
+    }
+
+    pub fn margin(mut self, v: Edges) -> Self {
+        self.margin = v;
+        self
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn justify(mut self, v: Justify) -> Self {
+        self.justify = v;
+        self
+    }
+
+    pub fn on_press(mut self, f: impl Fn() + 'static) -> Self {
+        self.on_press = Some(Callback::new(move |_: ()| f()));
+        self
+    }
+}
+
+pub(crate) fn button_style(
+    props: &ButtonProps,
+    hovered: bool,
+    pressed: bool,
+    focused: bool,
+    s: f32,
+) -> Style {
+    let bg = if pressed && hovered {
+        props.active_background
+    } else if hovered {
+        props.hover_background
+    } else {
+        props.background
+    };
+    let border = props.border.map(|b| Border {
+        width: b.width * s,
+        color: if pressed && hovered {
+            props.active_border.unwrap_or(b.color)
+        } else if hovered {
+            props.hover_border.unwrap_or(b.color)
+        } else {
+            b.color
+        },
+    });
+    Style {
+        layout: FlexStyle {
+            direction: Direction::Row,
+            justify: props.justify,
+            align_items: Align::Center,
+            padding: edges(props.padding, s),
+            margin: edges(props.margin, s),
+            width: len(props.width, s),
+            height: len(props.height, s),
+            flex_grow: props.grow,
+            ..Default::default()
+        },
+        background: Some(bg),
+        clip: true,
+        outline: focused.then_some(Outline {
+            width: 2.0 * s,
+            offset: 2.0 * s,
+            color: FOCUS_RING,
+        }),
+        radius: props.radius * s,
+        border,
+    }
+}
+
+// ---------- Input ----------
+
+#[derive(Clone)]
+pub struct InputProps {
+    pub value: String,
+    pub placeholder: String,
+    pub size_px: f32,
+    pub color: [u8; 4],
+    pub placeholder_color: [u8; 4],
+    pub background: [f32; 4],
+    pub caret_color: [f32; 4],
+    pub selection_color: [f32; 4],
+    pub padding: Edges,
+    pub margin: Edges,
+    pub width: Length,
+    pub height: Length,
+    pub grow: f32,
+    pub wrap: bool,
+    pub radius: f32,
+    pub border: Option<Border>,
+    pub focus_border: Option<[f32; 4]>,
+    pub on_change: Option<Callback<String>>,
+    pub on_submit: Option<Callback<String>>,
+}
+
+impl Default for InputProps {
+    fn default() -> Self {
+        Self::themed(&Theme::dark())
+    }
+}
+
+impl InputProps {
+    pub fn themed(theme: &Theme) -> Self {
+        Self {
+            value: String::new(),
+            placeholder: String::new(),
+            size_px: theme.font.input,
+            color: color_to_u8(theme.colors.text),
+            placeholder_color: color_to_u8(theme.colors.placeholder),
+            background: theme.colors.input_background,
+            caret_color: theme.colors.caret,
+            selection_color: theme.colors.selection,
+            padding: Edges::xy(theme.space.md, theme.space.sm),
+            margin: Edges::ZERO,
+            width: Length::Auto,
+            height: Length::Px(38.0),
+            grow: 0.0,
+            wrap: false,
+            radius: 0.0,
+            border: None,
+            focus_border: None,
+            on_change: None,
+            on_submit: None,
+        }
+    }
+    pub fn value(mut self, v: impl Into<String>) -> Self {
+        self.value = v.into();
+        self
+    }
+
+    pub fn placeholder(mut self, v: impl Into<String>) -> Self {
+        self.placeholder = v.into();
+        self
+    }
+
+    pub fn size_px(mut self, v: f32) -> Self {
+        self.size_px = v;
+        self
+    }
+
+    pub fn color(mut self, c: [u8; 4]) -> Self {
+        self.color = c;
+        self
+    }
+
+    pub fn background(mut self, c: [f32; 4]) -> Self {
+        self.background = c;
+        self
+    }
+
+    pub fn padding(mut self, v: Edges) -> Self {
+        self.padding = v;
+        self
+    }
+
+    pub fn margin(mut self, v: Edges) -> Self {
+        self.margin = v;
+        self
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn grow(mut self, v: f32) -> Self {
+        self.grow = v;
+        self
+    }
+
+    pub fn wrap(mut self, v: bool) -> Self {
+        self.wrap = v;
+        self
+    }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+
+    pub fn focus_border(mut self, color: [f32; 4]) -> Self {
+        self.focus_border = Some(color);
+        self
+    }
+
+    pub fn on_change(mut self, f: impl Fn(String) + 'static) -> Self {
+        self.on_change = Some(Callback::new(f));
+        self
+    }
+
+    pub fn on_submit(mut self, f: impl Fn(String) + 'static) -> Self {
+        self.on_submit = Some(Callback::new(f));
+        self
+    }
+
+    pub(crate) fn text_style(&self, s: f32) -> TextStyle {
+        let size = self.size_px * s;
+        TextStyle {
+            size_px: size,
+            line_height_px: (size * 1.4).ceil(),
+            color: self.color,
+            max_width: None,
+            wrap: self.wrap,
+            weight: 400,
+        }
+    }
+
+    pub(crate) fn placeholder_style(&self, s: f32) -> TextStyle {
+        TextStyle {
+            color: self.placeholder_color,
+            ..self.text_style(s)
+        }
+    }
+}
+
+pub(crate) fn input_style(props: &InputProps, focused: bool, s: f32) -> Style {
+    let has_border = props.border.is_some_and(|b| b.width > 0.0);
+    let border = props.border.map(|b| Border {
+        width: b.width * s,
+        color: if focused {
+            props.focus_border.unwrap_or(b.color)
+        } else {
+            b.color
+        },
+    });
+    Style {
+        layout: FlexStyle {
+            direction: Direction::Row,
+            justify: Justify::Start,
+            align_items: Align::Center,
+            padding: edges(props.padding, s),
+            margin: edges(props.margin, s),
+            width: len(props.width, s),
+            height: len(props.height, s),
+            flex_grow: props.grow,
+            ..Default::default()
+        },
+        background: Some(props.background),
+        clip: true,
+        outline: (focused && !has_border).then_some(Outline {
+            width: 2.0 * s,
+            offset: 2.0 * s,
+            color: FOCUS_RING,
+        }),
+        radius: props.radius * s,
+        border,
+    }
+}
+
+// ---------- Scroll ----------
+
+#[derive(Clone, Debug)]
+pub struct ScrollProps {
+    pub width: Length,
+    pub height: Length,
+    pub grow: f32,
+    pub padding: Edges,
+    pub gap: f32,
+    pub background: Option<[f32; 4]>,
+    pub radius: f32,
+    pub border: Option<Border>,
+}
+
+impl Default for ScrollProps {
+    fn default() -> Self {
+        Self {
+            width: Length::Auto,
+            height: Length::Px(200.0),
+            grow: 0.0,
+            padding: Edges::ZERO,
+            gap: 0.0,
+            background: None,
+            radius: 0.0,
+            border: None,
+        }
+    }
+}
+
+impl ScrollProps {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn height(mut self, v: Length) -> Self {
+        self.height = v;
+        self
+    }
+
+    pub fn grow(mut self, v: f32) -> Self {
+        self.grow = v;
+        self
+    }
+
+    pub fn padding(mut self, v: Edges) -> Self {
+        self.padding = v;
+        self
+    }
+
+    pub fn gap(mut self, v: f32) -> Self {
+        self.gap = v;
+        self
+    }
+
+    pub fn background(mut self, color: [f32; 4]) -> Self {
+        self.background = Some(color);
+        self
+    }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+}
+
+pub(crate) fn scroll_outer_style(props: &ScrollProps, s: f32) -> Style {
+    let auto_height = matches!(props.height, Length::Auto);
+    Style {
+        layout: FlexStyle {
+            direction: Direction::Column,
+            justify: Justify::Start,
+            align_items: Align::Stretch,
+            padding: edges(props.padding, s),
+            width: len(props.width, s),
+            height: len(props.height, s),
+            min_width: Length::Px(0.0),
+            min_height: Length::Px(0.0),
+            flex_grow: props.grow,
+            flex_basis: if auto_height && props.grow > 0.0 {
+                Length::Px(0.0)
+            } else {
+                Length::Auto
+            },
+            ..Default::default()
+        },
+        background: props.background,
+        clip: true,
+        outline: None,
+        radius: props.radius * s,
+        border: border(props.border, s),
+    }
+}
+
+pub(crate) fn scroll_content_style(props: &ScrollProps, s: f32) -> Style {
+    Style {
+        layout: FlexStyle {
+            direction: Direction::Column,
+            justify: Justify::Start,
+            align_items: Align::Stretch,
+            gap: props.gap * s,
+            flex_grow: 0.0,
+            flex_shrink: 0.0,
+            ..Default::default()
+        },
+        background: None,
+        clip: false,
+        outline: None,
+        ..Default::default()
+    }
+}
+
+// ---------- Overlay ----------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Placement {
+    Below,
+    Above,
+}
+
+#[derive(Clone)]
+pub struct OverlayProps {
+    pub open: bool,
+    pub anchor: Option<NodeRef>,
+    pub placement: Placement,
+    pub offset: f32,
+    pub on_dismiss: Option<Callback>,
+    pub background: Option<[f32; 4]>,
+    pub padding: Edges,
+    pub gap: f32,
+    pub width: Length,
+    pub radius: f32,
+    pub border: Option<Border>,
+}
+
+impl Default for OverlayProps {
+    fn default() -> Self {
+        Self::themed(&Theme::dark())
+    }
+}
+
+impl OverlayProps {
+    pub fn themed(theme: &Theme) -> Self {
+        Self {
+            open: false,
+            anchor: None,
+            placement: Placement::Below,
+            offset: 6.0,
+            on_dismiss: None,
+            background: Some(theme.colors.overlay_background),
+            padding: Edges::all(theme.space.sm),
+            gap: theme.space.xs,
+            width: Length::Auto,
+            radius: 0.0,
+            border: None,
+        }
+    }
+    pub fn open(mut self, v: bool) -> Self {
+        self.open = v;
+        self
+    }
+
+    pub fn anchor(mut self, handle: &NodeRef) -> Self {
+        self.anchor = Some(handle.clone());
+        self
+    }
+
+    pub fn placement(mut self, v: Placement) -> Self {
+        self.placement = v;
+        self
+    }
+
+    pub fn offset(mut self, v: f32) -> Self {
+        self.offset = v;
+        self
+    }
+
+    pub fn on_dismiss(mut self, f: impl Fn() + 'static) -> Self {
+        self.on_dismiss = Some(Callback::new(move |_: ()| f()));
+        self
+    }
+
+    pub fn background(mut self, color: [f32; 4]) -> Self {
+        self.background = Some(color);
+        self
+    }
+
+    pub fn padding(mut self, v: Edges) -> Self {
+        self.padding = v;
+        self
+    }
+
+    pub fn gap(mut self, v: f32) -> Self {
+        self.gap = v;
+        self
+    }
+
+    pub fn width(mut self, v: Length) -> Self {
+        self.width = v;
+        self
+    }
+
+    pub fn radius(mut self, v: f32) -> Self {
+        self.radius = v;
+        self
+    }
+
+    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.border = Some(Border { width, color });
+        self
+    }
+}
+
+pub(crate) fn overlay_style(props: &OverlayProps, s: f32) -> Style {
+    Style {
+        layout: FlexStyle {
+            direction: Direction::Column,
+            justify: Justify::Start,
+            align_items: Align::Stretch,
+            gap: props.gap * s,
+            padding: edges(props.padding, s),
+            width: len(props.width, s),
+            ..Default::default()
+        },
+        background: props.background,
+        clip: false,
+        outline: None,
+        radius: props.radius * s,
+        border: border(props.border, s),
+    }
+}

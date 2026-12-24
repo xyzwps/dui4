@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Select, Typography } from "@nui/ui";
+import { Flex, Select, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function SelectPage() {
@@ -13,7 +13,7 @@ export function SelectPage() {
           onChange={(value) => setPlane(String(value))}
           options={[
             { label: "Ant Design", value: "ant" },
-            { label: "Nui Native", value: "nui" },
+            { label: "Dui4 Native", value: "dui4" },
             { label: "Solid Renderer", value: "solid" },
             { label: "Disabled option", value: "off", disabled: true },
           ]}

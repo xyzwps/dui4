@@ -1,13 +1,13 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/nui-text",
-    "crates/nui-gfx",
-    "crates/nui-layout",
-    "crates/nui-core",
-    "crates/nui-widgets",
-    "crates/nui-bridge",
-    "crates/nui-qjs",
+    "crates/dui4-text",
+    "crates/dui4-gfx",
+    "crates/dui4-layout",
+    "crates/dui4-core",
+    "crates/dui4-widgets",
+    "crates/dui4-bridge",
+    "crates/dui4-qjs",
 ]
 
 [workspace.package]

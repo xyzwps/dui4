@@ -1,7 +1,0 @@
-[package]
-name = "nui-layout"
-version.workspace = true
-edition.workspace = true
-
-[dependencies]
-taffy = { version = "0.17.0", default-features = false, features = ["flexbox", "std", "taffy_tree"] }

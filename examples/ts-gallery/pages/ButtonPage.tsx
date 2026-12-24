@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { antdTheme, Button, Flex, Space } from "@nui/ui";
+import { antdTheme, Button, Flex, Space } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function ButtonPage() {

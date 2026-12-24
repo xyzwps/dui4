@@ -1,13 +1,13 @@
 import { beforeEach, expect, test } from "bun:test";
 import { createRoot, createSignal, flush, type Element as SolidElement } from "solid-js";
-import type { ButtonSpec, InputSpec, OverlaySpec, TreeOp } from "@nui/core/protocol";
-import { toRgba } from "@nui/core/spec";
+import type { ButtonSpec, InputSpec, OverlaySpec, TreeOp } from "@dui4/core/protocol";
+import { toRgba } from "@dui4/core/spec";
 import {
   createSolidRenderer,
   type RendererSink,
   type SolidNode,
   type SolidRenderer,
-} from "@nui/solid/renderer";
+} from "@dui4/solid/renderer";
 import {
   Alert,
   Breadcrumb,

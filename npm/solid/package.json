@@ -1,5 +1,5 @@
 {
-  "name": "@nui/solid",
+  "name": "@dui4/solid",
   "version": "0.0.1-alpha.6",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,7 +33,7 @@
   "dependencies": {
     "@babel/core": "7.29.21",
     "@babel/preset-typescript": "7.29.17",
-    "@nui/core": "0.0.1-alpha.6",
+    "@dui4/core": "0.0.1-alpha.6",
     "@solidjs/babel-plugin": "2.0.5",
     "@solidjs/universal": "2.0.6"
   },

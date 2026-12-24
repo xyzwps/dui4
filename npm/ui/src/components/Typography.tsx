@@ -1,7 +1,7 @@
 // Ant Design style Typography components: Typography.Text / Title / Paragraph / Link.
 
 import type { Element as SolidElement } from "solid-js";
-import type { Color } from "@nui/core/spec";
+import type { Color } from "@dui4/core/spec";
 import { antdTheme, type AntdTheme } from "../theme";
 import { transparent } from "../internal";
 

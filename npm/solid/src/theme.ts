@@ -13,7 +13,7 @@ import {
   type ThemeName,
   type ThemeOverrides,
   type ThemeSpace,
-} from "@nui/core/theme";
+} from "@dui4/core/theme";
 
 const [theme, applyTheme] = createSignal<Theme>(getTheme());
 onThemeChange(() => applyTheme(getTheme()));

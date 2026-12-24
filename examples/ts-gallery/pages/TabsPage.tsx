@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { antdTheme, Space, Tabs, Tag, Typography } from "@nui/ui";
+import { antdTheme, Space, Tabs, Tag, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function TabsPage() {
@@ -39,8 +39,8 @@ export function TabsPage() {
             label: "API",
             children: (
               <Typography.Paragraph>
-                Components are exported from @nui/ui and accept Ant Design style props while
-                rendering to nui primitives.
+                Components are exported from @dui4/ui and accept Ant Design style props while
+                rendering to dui4 primitives.
               </Typography.Paragraph>
             ),
           },

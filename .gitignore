@@ -1,5 +1,5 @@
 /target
 **/node_modules
-/npm/nui/dist
+/npm/core/dist
 /npm/solid/dist
 /npm/ui/dist

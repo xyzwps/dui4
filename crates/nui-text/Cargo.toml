@@ -1,7 +1,0 @@
-[package]
-name = "nui-text"
-version.workspace = true
-edition.workspace = true
-
-[dependencies]
-cosmic-text = "0.19"

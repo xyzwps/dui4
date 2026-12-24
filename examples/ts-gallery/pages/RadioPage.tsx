@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Radio, Typography } from "@nui/ui";
+import { Flex, Radio, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function RadioPage() {
@@ -13,7 +13,7 @@ export function RadioPage() {
           onChange={(value) => setRadio(String(value))}
           options={[
             { label: "Ant", value: "ant" },
-            { label: "Nui", value: "nui" },
+            { label: "Dui4", value: "dui4" },
             { label: "Disabled", value: "off", disabled: true },
           ]}
         />

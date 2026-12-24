@@ -1,11 +1,11 @@
 {
-  "name": "nui-example-ts-gallery",
+  "name": "dui4-example-ts-gallery",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@nui/core": "0.0.1-alpha.6",
-    "@nui/solid": "0.0.1-alpha.6",
-    "@nui/ui": "0.0.1-alpha.6",
+    "@dui4/core": "0.0.1-alpha.6",
+    "@dui4/solid": "0.0.1-alpha.6",
+    "@dui4/ui": "0.0.1-alpha.6",
     "solid-js": "2.0.6"
   }
 }

@@ -10,7 +10,7 @@ import type {
   ImageFitInput,
   InsetsInput,
   JustifyInput,
-} from "@nui/core/spec";
+} from "@dui4/core/spec";
 import type { SolidNode } from "./renderer";
 
 export type RefInput = SolidRef<SolidNode>;

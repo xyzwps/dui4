@@ -753,6 +753,76 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
+name = "dui4-bridge"
+version = "0.0.1-alpha.6"
+dependencies = [
+ "dui4-core",
+ "dui4-layout",
+ "dui4-widgets",
+ "postcard",
+ "serde",
+]
+
+[[package]]
+name = "dui4-core"
+version = "0.0.1-alpha.6"
+dependencies = [
+ "dui4-gfx",
+ "dui4-layout",
+ "dui4-text",
+ "image",
+]
+
+[[package]]
+name = "dui4-gfx"
+version = "0.0.1-alpha.6"
+dependencies = [
+ "bytemuck",
+ "dui4-text",
+ "pollster",
+ "wgpu",
+ "winit",
+]
+
+[[package]]
+name = "dui4-layout"
+version = "0.0.1-alpha.6"
+dependencies = [
+ "taffy",
+]
+
+[[package]]
+name = "dui4-qjs"
+version = "0.0.1-alpha.6"
+dependencies = [
+ "dui4-bridge",
+ "dui4-widgets",
+ "rquickjs",
+]
+
+[[package]]
+name = "dui4-text"
+version = "0.0.1-alpha.6"
+dependencies = [
+ "cosmic-text",
+]
+
+[[package]]
+name = "dui4-widgets"
+version = "0.0.1-alpha.6"
+dependencies = [
+ "accesskit",
+ "accesskit_winit",
+ "arboard",
+ "dui4-core",
+ "dui4-gfx",
+ "dui4-layout",
+ "dui4-text",
+ "unicode-segmentation",
+ "winit",
+]
+
+[[package]]
 name = "embedded-io"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1481,76 +1551,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873"
 dependencies = [
  "jni-sys 0.3.1",
-]
-
-[[package]]
-name = "nui-bridge"
-version = "0.0.1-alpha.6"
-dependencies = [
- "nui-core",
- "nui-layout",
- "nui-widgets",
- "postcard",
- "serde",
-]
-
-[[package]]
-name = "nui-core"
-version = "0.0.1-alpha.6"
-dependencies = [
- "image",
- "nui-gfx",
- "nui-layout",
- "nui-text",
-]
-
-[[package]]
-name = "nui-gfx"
-version = "0.0.1-alpha.6"
-dependencies = [
- "bytemuck",
- "nui-text",
- "pollster",
- "wgpu",
- "winit",
-]
-
-[[package]]
-name = "nui-layout"
-version = "0.0.1-alpha.6"
-dependencies = [
- "taffy",
-]
-
-[[package]]
-name = "nui-qjs"
-version = "0.0.1-alpha.6"
-dependencies = [
- "nui-bridge",
- "nui-widgets",
- "rquickjs",
-]
-
-[[package]]
-name = "nui-text"
-version = "0.0.1-alpha.6"
-dependencies = [
- "cosmic-text",
-]
-
-[[package]]
-name = "nui-widgets"
-version = "0.0.1-alpha.6"
-dependencies = [
- "accesskit",
- "accesskit_winit",
- "arboard",
- "nui-core",
- "nui-gfx",
- "nui-layout",
- "nui-text",
- "unicode-segmentation",
- "winit",
 ]
 
 [[package]]

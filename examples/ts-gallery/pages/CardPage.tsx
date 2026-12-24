@@ -1,4 +1,4 @@
-import { Card, Flex, Typography } from "@nui/ui";
+import { Card, Flex, Typography } from "@dui4/ui";
 
 export function CardPage() {
   return (

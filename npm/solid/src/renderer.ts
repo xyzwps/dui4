@@ -1,9 +1,9 @@
-// Solid universal renderer adapter: translates compiled node primitives into nui TreeOp batches and maintains a JS-side tree mirror.
+// Solid universal renderer adapter: translates compiled node primitives into dui4 TreeOp batches and maintains a JS-side tree mirror.
 
 import { flush as flushSolid, untrack } from "solid-js";
 import { createRenderer } from "@solidjs/universal";
 import type { Renderer } from "@solidjs/universal";
-import type { Theme } from "@nui/core/theme";
+import type { Theme } from "@dui4/core/theme";
 import {
   ALIGN,
   AXIS,
@@ -21,7 +21,7 @@ import {
   type ImageFitInput,
   type InsetsInput,
   type JustifyInput,
-} from "@nui/core/spec";
+} from "@dui4/core/spec";
 import type {
   ButtonSpec,
   ImageSpec,
@@ -32,7 +32,7 @@ import type {
   TextSpec,
   TreeOp,
   ViewSpec,
-} from "@nui/core/protocol";
+} from "@dui4/core/protocol";
 import { setActiveRenderer } from "./instance";
 import { theme } from "./theme";
 
@@ -43,7 +43,7 @@ const HOST_KINDS = new Set<string>(["view", "text", "image", "button", "input", 
 export interface SolidNode {
   kind: HostKind;
   id: number;
-  /** Plain text node produced by createTextNode; acts as a virtual fragment inside a text element and does not enter the nui tree */
+  /** Plain text node produced by createTextNode; acts as a virtual fragment inside a text element and does not enter the dui4 tree */
   raw: boolean;
   props: Record<string, unknown>;
   children: SolidNode[];
@@ -189,7 +189,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
   }
 
   function createElement(tag: string, staticProps?: Record<string, unknown>): SolidNode {
-    if (!HOST_KINDS.has(tag)) throw new Error(`[nui] 不支持的标签：<${tag}>`);
+    if (!HOST_KINDS.has(tag)) throw new Error(`[dui4] 不支持的标签：<${tag}>`);
     const node = newNode(tag as HostKind, false);
     if (staticProps) {
       for (const k in staticProps) {
@@ -238,7 +238,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
 
     if (isTextEl(parent)) {
       if (!node.raw) {
-        console.error("[nui] Text 只能包含文本内容");
+        console.error("[dui4] Text 只能包含文本内容");
         return;
       }
       const oldParent = node.parent;
@@ -295,7 +295,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
             if (old.attached) removeFromRust(old);
           }
         } else {
-          console.error("[nui] 根节点只能有一个");
+          console.error("[dui4] 根节点只能有一个");
           return;
         }
       }

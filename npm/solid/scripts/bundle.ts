@@ -3,7 +3,7 @@
 
 import { mkdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { nuiSolidPlugin } from "../src/plugin";
+import { dui4SolidPlugin } from "../src/plugin";
 
 const [entryArg, outArg] = process.argv.slice(2);
 if (!entryArg || !outArg) {
@@ -23,7 +23,7 @@ const result = await Bun.build({
   target: "browser",
   conditions: ["browser"],
   minify: false,
-  plugins: [nuiSolidPlugin],
+  plugins: [dui4SolidPlugin],
 });
 
 if (!result.success) {

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Breadcrumb, Flex, Typography } from "@nui/ui";
+import { Breadcrumb, Flex, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function BreadcrumbPage() {

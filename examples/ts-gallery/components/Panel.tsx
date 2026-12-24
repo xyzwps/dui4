@@ -1,5 +1,5 @@
 import type { Element as SolidElement } from "solid-js";
-import { Card, Flex } from "@nui/ui";
+import { Card, Flex } from "@dui4/ui";
 
 export function Panel(props: { children?: SolidElement }) {
   return (

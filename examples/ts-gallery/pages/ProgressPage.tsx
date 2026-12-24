@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Progress } from "@nui/ui";
+import { Button, Flex, Progress } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function ProgressPage() {

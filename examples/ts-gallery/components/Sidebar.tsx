@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { antdTheme, Button, Tag } from "@nui/ui";
+import { antdTheme, Button, Tag } from "@dui4/ui";
 import { pageGroups } from "../pages";
 
 export function Sidebar(props: {
@@ -15,7 +15,7 @@ export function Sidebar(props: {
       <view direction="column" gap={4} padding={{ top: 18, right: 16, bottom: 14, left: 16 }}>
         <view direction="row" align="center" gap={8}>
           <text sizePx={16} weight={600} color={t().heading} lineHeight={24} wrap={false}>
-            nui · UI
+            dui4 · UI
           </text>
           <Tag color="primary">alpha.6</Tag>
         </view>

@@ -1,4 +1,4 @@
-import { Button, Text, View, getTheme, mount, signal } from "@nui/core";
+import { Button, Text, View, getTheme, mount, signal } from "@dui4/core";
 
 function Counter() {
   const t = getTheme();
@@ -38,4 +38,4 @@ function Counter() {
   );
 }
 
-mount(Counter, { title: "nui · 计数器（无 TSX）", width: 900, height: 520 });
+mount(Counter, { title: "dui4 · 计数器（无 TSX）", width: 900, height: 520 });

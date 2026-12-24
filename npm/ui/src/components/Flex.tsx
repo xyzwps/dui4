@@ -1,7 +1,7 @@
 // Ant Design style Flex layout container.
 
 import type { Element as SolidElement } from "solid-js";
-import type { AlignInput, BorderInput, Color, DimInput, InsetsInput, JustifyInput } from "@nui/core/spec";
+import type { AlignInput, BorderInput, Color, DimInput, InsetsInput, JustifyInput } from "@dui4/core/spec";
 import { resolveGap, type GapSize } from "../internal";
 
 export type FlexJustify =

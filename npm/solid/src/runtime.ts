@@ -1,8 +1,8 @@
-// Solid binding runtime: mounts the component tree into a nui native window and syncs theme changes to the renderer.
+// Solid binding runtime: mounts the component tree into a dui4 native window and syncs theme changes to the renderer.
 
 import { createComponent, createRoot, type Component as SolidComponent } from "solid-js";
-import { Host } from "@nui/core/host";
-import type { ThemeInput } from "@nui/core/theme";
+import { Host } from "@dui4/core/host";
+import type { ThemeInput } from "@dui4/core/theme";
 import { createSolidRenderer, type SolidNode, type SolidRenderer } from "./renderer";
 import { theme } from "./theme";
 
@@ -34,12 +34,12 @@ export function mount(App: Component, options: MountOptions): App {
     try {
       disposeApp?.();
     } catch (err) {
-      console.error("[nui] 卸载组件树失败：", err);
+      console.error("[dui4] 卸载组件树失败：", err);
     }
     try {
       disposeTheme?.();
     } catch (err) {
-      console.error("[nui] 清理主题监听失败：", err);
+      console.error("[dui4] 清理主题监听失败：", err);
     }
     disposeApp = null;
     disposeTheme = null;
@@ -49,7 +49,7 @@ export function mount(App: Component, options: MountOptions): App {
       try {
         options.onClose?.();
       } catch (err) {
-        console.error("[nui] onClose 回调失败：", err);
+        console.error("[dui4] onClose 回调失败：", err);
       }
     }
   }

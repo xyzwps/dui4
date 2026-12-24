@@ -1,8 +1,8 @@
-// Ant Design style Button built on the nui button primitive.
+// Ant Design style Button built on the dui4 button primitive.
 
 import { Show, createMemo } from "solid-js";
 import type { Element as SolidElement } from "solid-js";
-import type { Color, DimInput, InsetsInput } from "@nui/core/spec";
+import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import { antdTheme, type AntdTheme } from "../theme";
 import { transparent } from "../internal";
 

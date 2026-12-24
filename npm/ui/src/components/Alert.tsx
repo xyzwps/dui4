@@ -2,7 +2,7 @@
 
 import { Show } from "solid-js";
 import type { Element as SolidElement } from "solid-js";
-import type { Color, DimInput, InsetsInput } from "@nui/core/spec";
+import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import { antdTheme, type AntdTheme } from "../theme";
 import { Label } from "../internal";
 

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { For, Show, createRoot, createSignal, type Element as SolidElement } from "solid-js";
-import type { ButtonSpec, InputSpec, TextSpec, TreeOp } from "@nui/core/protocol";
-import { setTheme } from "@nui/core/theme";
+import type { ButtonSpec, InputSpec, TextSpec, TreeOp } from "@dui4/core/protocol";
+import { setTheme } from "@dui4/core/theme";
 import {
   createSolidRenderer,
   type RendererSink,
@@ -149,7 +149,7 @@ test("文本元素的文本子节点合并为 content，更新只发 update", ()
 
 test("input 回调触发信号更新并回写 value", () => {
   setTheme("dark");
-  const [name, setName] = createSignal("nui");
+  const [name, setName] = createSignal("dui4");
   const { cap, inst, dispose } = mountTree(() => (
     <view>
       <input value={name()} onChange={(text) => setName(text)} />
@@ -161,7 +161,7 @@ test("input 回调触发信号更新并回写 value", () => {
       o.type === "insert" && o.node.type === "input",
   )!;
   const spec = (inputOp.node as { type: "input"; spec: InputSpec }).spec;
-  expect(spec.value).toBe("nui");
+  expect(spec.value).toBe("dui4");
   expect(typeof spec.on_change).toBe("number");
 
   const base = cap.ops.length;

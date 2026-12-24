@@ -1,7 +1,7 @@
-# nui Architecture Design (v0 draft)
+# dui4 Architecture Design (v0 draft)
 
 > Positioning: a custom-drawn, cross-platform GUI library. Rust core (wgpu rendering), exposing both a Rust API and a TS API to external developers.
-> The TS side ships as npm packages and runs on an embedded QuickJS host runtime (`nui-qjs`); `just pack` appends the JS bundle to the runtime executable to produce a single native executable. Bun is used only as the build and test toolchain.
+> The TS side ships as npm packages and runs on an embedded QuickJS host runtime (`dui4-qjs`); `just pack` appends the JS bundle to the runtime executable to produce a single native executable. Bun is used only as the build and test toolchain.
 > This document settles three things: how to split the layers, what API each layer provides, and which technology each layer picks. Open decisions live in §9.
 
 ## 1. Scope
@@ -18,21 +18,21 @@
 ├──────────────────────────────────────────────┤
 │ L4 Language surfaces (TS / Rust) + bridge    │
 ├──────────────────────────────────────────────┤
-│ L3 Components & interaction   nui-widgets    │
+│ L3 Components & interaction   dui4-widgets    │
 │    Declarative elements → reconcile →        │
 │    incremental node-tree updates             │
 │    State / focus / gestures / text editing / │
 │    animation / theme                         │
 ├──────────────────────────────────────────────┤
-│ L2 Scene & layout nui-core::scene, nui-layout│
+│ L2 Scene & layout dui4-core::scene, dui4-layout│
 │    Retained node tree, styles, layout        │
 │    computation, hit testing, event routing   │
 ├──────────────────────────────────────────────┤
-│ L1 Graphics          nui-gfx, nui-text       │
+│ L1 Graphics          dui4-gfx, dui4-text       │
 │    DrawList → batching → wgpu; text shaping; │
 │    atlases                                   │
 ├──────────────────────────────────────────────┤
-│ L0 Platform          nui-platform            │
+│ L0 Platform          dui4-platform            │
 │    Window / event loop / GPU surface / IME / │
 │    clipboard / cursor / accessibility /      │
 │    font enumeration / DPI                    │
@@ -47,9 +47,9 @@ Three principles:
 
 ## 3. Layer Responsibilities and APIs
 
-### L0 Platform Layer `nui-platform`
+### L0 Platform Layer `dui4-platform`
 
-Responsibility: wrap OS capabilities and translate platform events into nui's own event enums. The event loop belongs here; winit is the first choice internally, and winit types are not exposed externally.
+Responsibility: wrap OS capabilities and translate platform events into dui4's own event enums. The event loop belongs here; winit is the first choice internally, and winit types are not exposed externally.
 
 ```rust
 pub struct WindowOptions {
@@ -92,7 +92,7 @@ pub enum PlatformEvent {
 }
 ```
 
-### L1 Graphics Layer `nui-gfx` + `nui-text`
+### L1 Graphics Layer `dui4-gfx` + `dui4-text`
 
 Responsibility: GPU device/surface, draw-command batching, glyph and image atlases, clipping/transforms/layers, dirty-region repaint. `Frame` only accepts draw commands and never touches the node tree.
 
@@ -113,9 +113,9 @@ pub enum PaintOp {
 }
 ```
 
-Text engine (`nui-text`): shaping, line breaking, font fallback, `TextRun` cache; externally it only exposes `shape(text, style, width) -> TextRun`. The IME text-editing model does not live here; it lives in L3.
+Text engine (`dui4-text`): shaping, line breaking, font fallback, `TextRun` cache; externally it only exposes `shape(text, style, width) -> TextRun`. The IME text-editing model does not live here; it lives in L3.
 
-### L2 Scene and Layout Layer `nui-core::scene` + `nui-layout`
+### L2 Scene and Layout Layer `dui4-core::scene` + `dui4-layout`
 
 Responsibility: retained node tree (arena storage), styles, layout computation and caching, hit testing, event routing primitives (capture → target → bubble, pointer capture).
 
@@ -150,7 +150,7 @@ pub trait LayoutEngine {
 - Other styles follow the common CSS subset: padding/margin, sizing, background, border, border radius, text.
 - Incremental layout: dirty flags bubble upward, and unchanged subtrees reuse their previous results.
 
-### L3 Component and Interaction Layer `nui-widgets`
+### L3 Component and Interaction Layer `dui4-widgets`
 
 Responsibility: collapse "rewrite the whole description tree whenever state changes" into minimal changes against L2, and provide all interaction subsystems.
 
@@ -185,7 +185,7 @@ pub fn mount(root: impl Fn(&mut BuildCx) -> Element, window: WindowId) -> Handle
   - `Theme`: design tokens → style resolution
 - Built-in basic controls: View, Text, Image, Button, Input, Scroll, Checkbox, Radio, Switch, List, etc.
 
-### L4 Language Surfaces and Bridge `nui-bridge`
+### L4 Language Surfaces and Bridge `dui4-bridge`
 
 The Rust surface and the TS surface share one protocol.
 
@@ -214,7 +214,7 @@ LayoutResult { node, rect }
 Conceptual TS surface API:
 
 ```ts
-import { mount, signal, View, Text, Button } from "@nui/core";
+import { mount, signal, View, Text, Button } from "@dui4/core";
 
 function Counter() {
   const n = signal(0);
@@ -224,16 +224,16 @@ function Counter() {
   ]);
 }
 
-mount(Counter, { title: "nui demo", width: 800, height: 600 });
+mount(Counter, { title: "dui4 demo", width: 800, height: 600 });
 ```
 
 The TS side diffs the virtual tree and produces `TreeOp`s to send over. The Rust surface calls L3 directly and does not go through the protocol, which suits pure Rust hosts and internal tests.
 
-A Solid binding `@nui/solid` (Solid 2.0 + `@solidjs/universal` custom renderer) is also provided:
+A Solid binding `@dui4/solid` (Solid 2.0 + `@solidjs/universal` custom renderer) is also provided:
 
 ```tsx
 import { createSignal } from "solid-js";
-import { mount } from "@nui/solid";
+import { mount } from "@dui4/solid";
 
 function Counter() {
   const [n, setN] = createSignal(0);
@@ -245,22 +245,22 @@ function Counter() {
   );
 }
 
-mount(Counter, { title: "nui demo", width: 800, height: 600 });
+mount(Counter, { title: "dui4 demo", width: 800, height: 600 });
 ```
 
-- Shared layer: subpath exports `./protocol`, `./spec`, `./theme`, and `./host` of `@nui/core` extract protocol types, prop conversion, theme, and window session (callback table, batched Patch, close flow); the built-in mini runtime and the Solid binding share them, and only `./native` talks to the host through the injected `globalThis.__nuiHost` contract.
+- Shared layer: subpath exports `./protocol`, `./spec`, `./theme`, and `./host` of `@dui4/core` extract protocol types, prop conversion, theme, and window session (callback table, batched Patch, close flow); the built-in mini runtime and the Solid binding share them, and only `./native` talks to the host through the injected `globalThis.__dui4Host` contract.
 - Fine-grained updates: Solid signals turn only changed nodes into `update`, and structural changes into `insert`/`move`/`remove` batches; `<text>` text children are merged on the JS side into a single `text` node's `content` without producing child nodes; a theme switch marks the entire mounted tree dirty to recompute default tokens. Built-in tags are lowercase; custom components are uppercase.
-- Compilation: the Bun plugin (`@nui/solid/plugin`) compiles `.tsx` with `@solidjs/babel-plugin` (`generate: "universal", moduleName: "@nui/solid"`) + `@babel/preset-typescript`; the app's `tsconfig` sets `jsxImportSource` to `@nui/solid`, whose `./jsx-runtime` / `./jsx-dev-runtime` provide the JSX types. `npm/solid/scripts/bundle.ts` runs `Bun.build` with that plugin, outputting a browser-targeted IIFE bundle to `target/bundles/<name>.js`; `just e <name>` runs the QuickJS host on that file, and `just pack <name>` appends it to the release runtime executable. Bun resolves `solid-js` under the `node` condition by default and would pick the non-reactive server build, so bundling and tests need `--conditions=browser` / `conditions: ["browser"]` (already included in the bundle script, `test-solid`, and `test-ui`).
+- Compilation: the Bun plugin (`@dui4/solid/plugin`) compiles `.tsx` with `@solidjs/babel-plugin` (`generate: "universal", moduleName: "@dui4/solid"`) + `@babel/preset-typescript`; the app's `tsconfig` sets `jsxImportSource` to `@dui4/solid`, whose `./jsx-runtime` / `./jsx-dev-runtime` provide the JSX types. `npm/solid/scripts/bundle.ts` runs `Bun.build` with that plugin, outputting a browser-targeted IIFE bundle to `target/bundles/<name>.js`; `just e <name>` runs the QuickJS host on that file, and `just pack <name>` appends it to the release runtime executable. Bun resolves `solid-js` under the `node` condition by default and would pick the non-reactive server build, so bundling and tests need `--conditions=browser` / `conditions: ["browser"]` (already included in the bundle script, `test-solid`, and `test-ui`).
 
 **Host implementation: npm packages + embedded QuickJS runtime**
 
-- Language surfaces ship as npm packages: `@nui/core` (JS + type declarations built from TS), `@nui/solid`, and `@nui/ui`. There are no per-platform binary packages.
-- The host is `nui-qjs` (`crates/nui-qjs`): a Rust executable embedding QuickJS (`rquickjs`) that evaluates the JS bundle and owns the window. Bun remains the build and test toolchain only.
-- QuickJS runs on the main thread; a separate `nui-ui` thread runs the winit event loop and the Rust `Runtime`. Commands go JS → UI over an mpsc channel plus a wake callback; outgoing events are queued and pulled by the JS side each tick. On Windows / Linux this works; see §5 for macOS.
-- Host contract: the runtime installs `globalThis.__nuiHost = { protocolVersion, createWindow, sendCommand, pollEvent, shutdown, log }` before evaluating `bootstrap.js` and the app bundle. `sendCommand` takes a `Uint8Array`, and `pollEvent` returns a `Uint8Array` or `undefined`, so binary postcard messages cross directly without base64. The bundle assigns `globalThis.__nuiPump`, which the runtime calls every 25 ms tick to drain outgoing events. `@nui/core`'s `native.ts` resolves the host lazily on first use, keeping the JS layer host-agnostic and importable under Bun tests.
-- `bootstrap.js` provides `console` / `print` (routed to the host log), `TextEncoder` / `TextDecoder`, `queueMicrotask`, timers (`setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` driven by `__nuiRunTimers`), and `performance.now`.
-- The `Bridge` in `nui-qjs` maintains a mirror of the TS tree, rebuilds the Element tree after applying a Patch, and batches events back on each host tick.
-- Packaging: `nui-qjs pack <bundle.js> <output>` copies the runtime executable and appends `[bundle][u64 LE bundle_len][magic "NUIAPP01"]` (16-byte trailer). On startup, the runtime checks its own executable for that trailer first and falls back to a bundle path given on the command line. Release profile uses `opt-level = "z"`, LTO, `codegen-units = 1`, `strip`, and `panic = "abort"`. `just pack <name>` produces `target/<name>.exe` at roughly 6 MiB (vs ~85 MiB with Bun `--compile --aot`; see [why-quick-js.md](why-quick-js.md)).
+- Language surfaces ship as npm packages: `@dui4/core` (JS + type declarations built from TS), `@dui4/solid`, and `@dui4/ui`. There are no per-platform binary packages.
+- The host is `dui4-qjs` (`crates/dui4-qjs`): a Rust executable embedding QuickJS (`rquickjs`) that evaluates the JS bundle and owns the window. Bun remains the build and test toolchain only.
+- QuickJS runs on the main thread; a separate `dui4-ui` thread runs the winit event loop and the Rust `Runtime`. Commands go JS → UI over an mpsc channel plus a wake callback; outgoing events are queued and pulled by the JS side each tick. On Windows / Linux this works; see §5 for macOS.
+- Host contract: the runtime installs `globalThis.__dui4Host = { protocolVersion, createWindow, sendCommand, pollEvent, shutdown, log }` before evaluating `bootstrap.js` and the app bundle. `sendCommand` takes a `Uint8Array`, and `pollEvent` returns a `Uint8Array` or `undefined`, so binary postcard messages cross directly without base64. The bundle assigns `globalThis.__dui4Pump`, which the runtime calls every 25 ms tick to drain outgoing events. `@dui4/core`'s `native.ts` resolves the host lazily on first use, keeping the JS layer host-agnostic and importable under Bun tests.
+- `bootstrap.js` provides `console` / `print` (routed to the host log), `TextEncoder` / `TextDecoder`, `queueMicrotask`, timers (`setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` driven by `__dui4RunTimers`), and `performance.now`.
+- The `Bridge` in `dui4-qjs` maintains a mirror of the TS tree, rebuilds the Element tree after applying a Patch, and batches events back on each host tick.
+- Packaging: `dui4-qjs pack <bundle.js> <output>` copies the runtime executable and appends `[bundle][u64 LE bundle_len][magic "DUI4APP1"]` (16-byte trailer). On startup, the runtime checks its own executable for that trailer first and falls back to a bundle path given on the command line. Release profile uses `opt-level = "z"`, LTO, `codegen-units = 1`, `strip`, and `panic = "abort"`. `just pack <name>` produces `target/<name>.exe` at roughly 6 MiB (vs ~85 MiB with Bun `--compile --aot`; see [why-quick-js.md](why-quick-js.md)).
 
 P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardware):
 
@@ -268,13 +268,13 @@ P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardw
 - **Accessibility**: integrated `accesskit` + `accesskit_winit`. `Runtime` maps the node tree to an AccessKit tree (Window / Group / GenericContainer / Label / Button / TextInput, physical-pixel bounds, focused node); buttons and inputs expose Click / Focus / Blur / SetValue / ReplaceSelectedText; action requests return to Runtime to execute and trigger a repaint update. Verified on Windows with UI Automation: roles, names, values, and bounds are correct; Invoke on a button drives the TS callback and refreshes UI text; SetValue / SetFocus on an input updates the TS model, typed value, and focused node.
 - **devtools**: F12 toggles the built-in inspector panel (overlaid at the end of draw commands, not part of the node tree); it shows viewport, scale, node count, overlay count, layout/frame timings, draw-command count, focus, and the node tree with logical coordinates / focus and hover markers / text labels and font sizes. The panel area intercepts pointers so controls underneath cannot be clicked by accident; programmable access via `Runtime::stats()` / `devtools_open()` / `set_devtools()`.
 - **Theme switching and caching**: when a text node only changes `TextStyle` (e.g. font size), the taffy node is explicitly marked dirty, otherwise layout reuses stale measurements; a regression test has been added.
-- **Platform status**: only Windows is verified locally. The Linux code path has no platform-specific branches (winit / wgpu / accesskit / arboard are all cross-platform), but has not been run on hardware. macOS is still limited by the conflict between QuickJS's main-thread event loop and winit's main-thread requirement: `nui-qjs` refuses to create windows on macOS outright.
-- **Solid binding**: `@nui/solid` landed the Solid universal renderer adapter (lowercase built-in tags `view`/`text`/`button`/`input`/`scroll`/`overlay`, ref, Overlay anchor, reactive theme), the Bun JSX plugin, the `examples/ts-hello-world` example, and `just build-ts-solid` / `test-solid` / `e` / `pack`; the shared layer was extracted into `host.ts` / `spec.ts` of `@nui/core`, the original `@nui/core` mini-runtime example `examples/ts-hello-world-no-tsx` did not regress, and the theme example `examples/ts-theme` was migrated to the TSX style of `@nui/solid`. It has now been upgraded to Solid 2.0.6 (`@solidjs/universal` 2.0.6 + `@solidjs/babel-plugin` 2.0.5): ref uses Solid 2's standard variable ref / callback ref (removing `createRef`), JSX types are provided by `@nui/solid/jsx-runtime`, and `inst.flush()` first syncs Solid 2's transaction queue before emitting `TreeOp`s.
+- **Platform status**: only Windows is verified locally. The Linux code path has no platform-specific branches (winit / wgpu / accesskit / arboard are all cross-platform), but has not been run on hardware. macOS is still limited by the conflict between QuickJS's main-thread event loop and winit's main-thread requirement: `dui4-qjs` refuses to create windows on macOS outright.
+- **Solid binding**: `@dui4/solid` landed the Solid universal renderer adapter (lowercase built-in tags `view`/`text`/`button`/`input`/`scroll`/`overlay`, ref, Overlay anchor, reactive theme), the Bun JSX plugin, the `examples/ts-hello-world` example, and `just build-ts-solid` / `test-solid` / `e` / `pack`; the shared layer was extracted into `host.ts` / `spec.ts` of `@dui4/core`, the original `@dui4/core` mini-runtime example `examples/ts-hello-world-no-tsx` did not regress, and the theme example `examples/ts-theme` was migrated to the TSX style of `@dui4/solid`. It has now been upgraded to Solid 2.0.6 (`@solidjs/universal` 2.0.6 + `@solidjs/babel-plugin` 2.0.5): ref uses Solid 2's standard variable ref / callback ref (removing `createRef`), JSX types are provided by `@dui4/solid/jsx-runtime`, and `inst.flush()` first syncs Solid 2's transaction queue before emitting `TreeOp`s.
 
 ### L5 Component Library and Tools
 
 - The design system (theme tokens, full component set) is a separate package, not stuffed into the core.
-- `@nui/ui` (`npm/ui/`) implements the Ant Design v6 design language as components built on the built-in primitives: reactive light/dark `AntdTheme` tokens plus the implemented subset (Button, Typography, Flex, Space, Divider, Input, Checkbox, Radio, Switch, Select, Card, Tag, Statistic, Alert, Progress, Tabs, Breadcrumb). It is precompiled with the Solid JSX plugin into `dist/` because the Bun JSX plugin skips `node_modules`. The full component checklist and known limitations live in `docs/ui/antd-components.md`; `examples/ts-gallery` exercises both built-in primitives and the implemented components; `just build-ts-ui` / `test-ui` / `e ts-gallery` cover it.
+- `@dui4/ui` (`npm/ui/`) implements the Ant Design v6 design language as components built on the built-in primitives: reactive light/dark `AntdTheme` tokens plus the implemented subset (Button, Typography, Flex, Space, Divider, Input, Checkbox, Radio, Switch, Select, Card, Tag, Statistic, Alert, Progress, Tabs, Breadcrumb). It is precompiled with the Solid JSX plugin into `dist/` because the Bun JSX plugin skips `node_modules`. The full component checklist and known limitations live in `docs/ui/antd-components.md`; `examples/ts-gallery` exercises both built-in primitives and the implemented components; `just build-ts-ui` / `test-ui` / `e ts-gallery` cover it.
 - devtools: node-tree inspector, performance panel, reload.
 - CLI: create, build, package.
 
@@ -291,8 +291,8 @@ P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardw
 | Clipboard | arboard | Native per platform | Sufficient |
 | File dialogs | rfd | — | Optional, not in the core |
 | JS bridge encoding | serde + postcard | msgpack | Small, fast, native to Rust |
-| Binding | Embedded QuickJS host `nui-qjs` (`rquickjs`) with the `globalThis.__nuiHost` contract | napi-rs (future Node / Electron host) | No per-platform binary packages, no FFI callback threading issues, and a single executable ~6 MiB instead of Bun's ~85 MiB; QuickJS is slower than JSC but only interaction callbacks cross into JS |
-| Packaging | `nui-qjs pack` appends the JS bundle to the runtime executable | — | Single-file native executable |
+| Binding | Embedded QuickJS host `dui4-qjs` (`rquickjs`) with the `globalThis.__dui4Host` contract | napi-rs (future Node / Electron host) | No per-platform binary packages, no FFI callback threading issues, and a single executable ~6 MiB instead of Bun's ~85 MiB; QuickJS is slower than JSC but only interaction callbacks cross into JS |
+| Packaging | `dui4-qjs pack` appends the JS bundle to the runtime executable | — | Single-file native executable |
 | Font enumeration | fontdb | — | Same ecosystem as cosmic-text |
 
 ## 5. Threads and Frame Loop
@@ -306,20 +306,20 @@ P5 has landed (verified on Windows hardware; macOS / Linux not verified on hardw
 ## 6. Repository Layout
 
 ```
-nui/
+dui4/
   crates/
-    nui-platform/    L0
-    nui-gfx/         L1 rendering
-    nui-text/        L1 text
-    nui-layout/      L2 layout
-    nui-core/        L2 scene tree, event routing
-    nui-widgets/     L3 components and interaction
-    nui-bridge/      L4 protocol (no host binding)
-    nui-qjs/         L4 embedded QuickJS host runtime (evaluate bundle, pack executable)
+    dui4-platform/    L0
+    dui4-gfx/         L1 rendering
+    dui4-text/        L1 text
+    dui4-layout/      L2 layout
+    dui4-core/        L2 scene tree, event routing
+    dui4-widgets/     L3 components and interaction
+    dui4-bridge/      L4 protocol (no host binding)
+    dui4-qjs/         L4 embedded QuickJS host runtime (evaluate bundle, pack executable)
   npm/
-    nui/             npm package @nui/core (TS surface + type declarations; built-in mini runtime)
-    solid/           npm package @nui/solid (Solid binding + Bun JSX plugin)
-    ui/              npm package @nui/ui (Ant Design style component library on top of the primitives)
+    core/            npm package @dui4/core (TS surface + type declarations; built-in mini runtime)
+    solid/           npm package @dui4/solid (Solid binding + Bun JSX plugin)
+    ui/              npm package @dui4/ui (Ant Design style component library on top of the primitives)
   examples/
   docs/
 ```
@@ -350,4 +350,3 @@ nui/
 
 - How to resolve the macOS main-thread conflict (Rust owns the main thread + QuickJS on a worker thread, or support only Win / Linux for now).
 - The first platform is Windows (easier local debugging), with mac / Linux deferred to P5.
-- Whether repo name, crate naming, and npm scope should just use `nui` / `@nui`.

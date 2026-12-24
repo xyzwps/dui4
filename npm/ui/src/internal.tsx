@@ -1,8 +1,8 @@
-// Shared internal helpers for @nui/ui components.
+// Shared internal helpers for @dui4/ui components.
 
 import { Show } from "solid-js";
 import type { Element as SolidElement } from "solid-js";
-import { toRgba, type Color } from "@nui/core/spec";
+import { toRgba, type Color } from "@dui4/core/spec";
 import { antdTheme } from "./theme";
 
 export const transparent: Color = [0, 0, 0, 0];

@@ -1,8 +1,8 @@
 # Ant Design Component Checklist
 
-`@nui/ui` follows the Ant Design v6 **design language** (light/dark tokens, component anatomy, states) while rendering to nui's built-in primitives. The goal is full coverage over time; this page is the working checklist and is updated whenever a component lands.
+`@dui4/ui` follows the Ant Design v6 **design language** (light/dark tokens, component anatomy, states) while rendering to dui4's built-in primitives. The goal is full coverage over time; this page is the working checklist and is updated whenever a component lands.
 
-- `[x]` implemented and exported from `@nui/ui`
+- `[x]` implemented and exported from `@dui4/ui`
 - `[ ]` not implemented yet
 
 ## Summary
@@ -113,10 +113,10 @@
 
 ## Theme Tokens
 
-`@nui/ui` exposes a reactive `AntdTheme` with Ant Design v6 light and dark palettes: brand, success, warning, error, info, and link colors (base/hover/active/bg/border/text), text and background hierarchy, fill and border tokens, typography sizes and line heights, control heights, `borderRadius` scale, and padding scale.
+`@dui4/ui` exposes a reactive `AntdTheme` with Ant Design v6 light and dark palettes: brand, success, warning, error, info, and link colors (base/hover/active/bg/border/text), text and background hierarchy, fill and border tokens, typography sizes and line heights, control heights, `borderRadius` scale, and padding scale.
 
 ```tsx
-import { antdTheme, setAntdTheme } from "@nui/ui";
+import { antdTheme, setAntdTheme } from "@dui4/ui";
 
 setAntdTheme("dark"); // switch palette; all components re-render
 setAntdTheme({ primary: "#1677ff" }); // override individual tokens
@@ -139,7 +139,7 @@ These are deliberate consequences of the current built-in primitive surface; eac
 
 ## Adding a Component
 
-1. Build it in `npm/ui/src/components/<Name>.tsx` using only nui built-in primitives (`view`, `text`, `button`, `input`, `scroll`, `overlay`, `image`).
+1. Build it in `npm/ui/src/components/<Name>.tsx` using only dui4 built-in primitives (`view`, `text`, `button`, `input`, `scroll`, `overlay`, `image`).
 2. Read tokens through `antdTheme()` inside reactive expressions so theme switches propagate.
 3. Export the component and its prop types from `npm/ui/src/index.ts`.
 4. Add rendering/behavior coverage in `npm/ui/test/ui.test.tsx`.

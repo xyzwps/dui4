@@ -1,0 +1,9 @@
+[package]
+name = "dui4-qjs"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+dui4-bridge = { path = "../dui4-bridge" }
+dui4-widgets = { path = "../dui4-widgets" }
+rquickjs = "0.15"

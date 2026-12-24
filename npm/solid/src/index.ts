@@ -1,4 +1,4 @@
-// @nui/solid public entry: mounts the runtime, theme, and the host primitives required by the Solid compiler; built-in components use lowercase JSX tags.
+// @dui4/solid public entry: mounts the runtime, theme, and the host primitives required by the Solid compiler; built-in components use lowercase JSX tags.
 
 import { createMemo, createRenderEffect, getOwner, untrack } from "solid-js";
 import type { RendererEffectOptions } from "@solidjs/universal";

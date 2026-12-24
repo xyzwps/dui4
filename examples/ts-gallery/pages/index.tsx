@@ -40,7 +40,7 @@ export const pageGroups: PageGroup[] = [
         title: "Built-in primitives",
         group: "Primitives",
         description:
-          "The seven built-in nodes — view, text, button, input, image, scroll, overlay — that every @nui/ui component is assembled from.",
+          "The seven built-in nodes — view, text, button, input, image, scroll, overlay — that every @dui4/ui component is assembled from.",
         content: () => <PrimitivesPage />,
       },
     ],

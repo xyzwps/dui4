@@ -7,6 +7,6 @@ export function setActiveRenderer(renderer: SolidRenderer | null): void {
 }
 
 export function getActiveRenderer(): SolidRenderer {
-  if (!active) throw new Error("[nui] 渲染器尚未挂载：需要先调用 mount()");
+  if (!active) throw new Error("[dui4] 渲染器尚未挂载：需要先调用 mount()");
   return active;
 }

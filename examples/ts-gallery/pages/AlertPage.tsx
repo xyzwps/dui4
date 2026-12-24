@@ -1,4 +1,4 @@
-import { Alert } from "@nui/ui";
+import { Alert } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function AlertPage() {
@@ -8,7 +8,7 @@ export function AlertPage() {
         type="info"
         showIcon
         message="Informational notice"
-        description="Ant Design components are assembled from nui built-in primitives."
+        description="Ant Design components are assembled from dui4 built-in primitives."
       />
       <Alert type="success" showIcon message="Operation completed successfully." />
       <Alert type="warning" showIcon message="This is a warning message." />

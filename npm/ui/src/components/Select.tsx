@@ -2,8 +2,8 @@
 
 import { For, Show, createSignal } from "solid-js";
 import type { Element as SolidElement } from "solid-js";
-import type { SolidNode } from "@nui/solid";
-import type { Color, DimInput, InsetsInput } from "@nui/core/spec";
+import type { SolidNode } from "@dui4/solid";
+import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import { antdTheme, type AntdTheme } from "../theme";
 import { transparent } from "../internal";
 import type { InputSize, InputStatus } from "./Input";

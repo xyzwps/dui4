@@ -1,10 +1,10 @@
 # Why QuickJS
 
-nui's TS surface runs on a host embedded in the Rust process. The host is `nui-qjs`, built on QuickJS via `rquickjs` (QuickJS-NG). This note records why that engine was picked and what it costs.
+dui4's TS surface runs on a host embedded in the Rust process. The host is `dui4-qjs`, built on QuickJS via `rquickjs` (QuickJS-NG). This note records why that engine was picked and what it costs.
 
 ## The constraint
 
-nui is a custom-drawn UI library: layout, painting, text shaping, hit testing, scrolling, and caret movement stay in Rust. JS only holds app state, diffs the tree, and runs interaction callbacks. The JS engine is therefore a small part of the product, and its runtime should not dominate the shipped executable.
+dui4 is a custom-drawn UI library: layout, painting, text shaping, hit testing, scrolling, and caret movement stay in Rust. JS only holds app state, diffs the tree, and runs interaction callbacks. The JS engine is therefore a small part of the product, and its runtime should not dominate the shipped executable.
 
 The TS side still needs the JS ecosystem for development (`solid-js`, TSX, the normal build tooling), so the goal is a single-file desktop executable that carries a modern JS engine without carrying an entire application runtime along with it.
 
@@ -34,14 +34,14 @@ Windows x64, release profile (`opt-level = "z"`, LTO, `codegen-units = 1`, `stri
 | Artifact | Size |
 |---|---|
 | `ts-hello-world` JS bundle | 144,961 B (142 KiB) |
-| `nui-qjs` runtime executable | 6,168,576 B (5.88 MiB) |
+| `dui4-qjs` runtime executable | 6,168,576 B (5.88 MiB) |
 | Packed `target/ts-hello-world.exe` | 6,313,553 B (6.02 MiB) |
 
-The bundle is appended as plain bytes after the runtime executable and found through a 16-byte trailer (`[u64 LE bundle_len][magic "NUIAPP01"]`); nothing is extracted to disk. For comparison, the earlier Bun host produced an 88 MB executable for the same app.
+The bundle is appended as plain bytes after the runtime executable and found through a 16-byte trailer (`[u64 LE bundle_len][magic "DUI4APP1"]`); nothing is extracted to disk. For comparison, the earlier Bun host produced an 88 MB executable for the same app.
 
 ## What we pay for it
 
 - **Speed**: QuickJS is slower than JSC or Hermes. That is acceptable today because only interaction callbacks and tree diffing run in JS; layout and rendering never cross the bridge. Heavy JS interaction workloads have not been benchmarked yet.
-- **Runtime surface**: QuickJS has no Node or Bun APIs. [`crates/nui-qjs/src/bootstrap.js`](../crates/nui-qjs/src/bootstrap.js) provides the small set the UI layer expects: `console` / `print`, `TextEncoder` / `TextDecoder`, `queueMicrotask`, timers, and `performance.now`. Bundling stays on Bun (`Bun.build` in the build toolchain) and produces a browser-targeted IIFE.
-- **Threading**: QuickJS is single-threaded and not thread-safe. It owns the main thread and drives its loop from `__nuiPump`; a separate `nui-ui` thread runs the winit event loop and Rust `Runtime`. Commands move over an mpsc channel, outgoing events are queued and pulled by the JS tick. This also leaves the macOS main-thread conflict open.
-- **Host contract**: the runtime installs `globalThis.__nuiHost` (`protocolVersion`, `createWindow`, `sendCommand`, `pollEvent`, `shutdown`, `log`) and keeps `@nui/core` host-agnostic. A future Node / Electron host remains possible behind the same contract.
+- **Runtime surface**: QuickJS has no Node or Bun APIs. [`crates/dui4-qjs/src/bootstrap.js`](../crates/dui4-qjs/src/bootstrap.js) provides the small set the UI layer expects: `console` / `print`, `TextEncoder` / `TextDecoder`, `queueMicrotask`, timers, and `performance.now`. Bundling stays on Bun (`Bun.build` in the build toolchain) and produces a browser-targeted IIFE.
+- **Threading**: QuickJS is single-threaded and not thread-safe. It owns the main thread and drives its loop from `__dui4Pump`; a separate `dui4-ui` thread runs the winit event loop and Rust `Runtime`. Commands move over an mpsc channel, outgoing events are queued and pulled by the JS tick. This also leaves the macOS main-thread conflict open.
+- **Host contract**: the runtime installs `globalThis.__dui4Host` (`protocolVersion`, `createWindow`, `sendCommand`, `pollEvent`, `shutdown`, `log`) and keeps `@dui4/core` host-agnostic. A future Node / Electron host remains possible behind the same contract.

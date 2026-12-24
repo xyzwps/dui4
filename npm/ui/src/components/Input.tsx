@@ -1,7 +1,7 @@
-// Ant Design style Input and Input.TextArea built on the nui input primitive.
+// Ant Design style Input and Input.TextArea built on the dui4 input primitive.
 
 import type { Element as SolidElement } from "solid-js";
-import type { Color, DimInput, InsetsInput } from "@nui/core/spec";
+import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import { antdTheme, type AntdTheme } from "../theme";
 import { withAlpha } from "../internal";
 

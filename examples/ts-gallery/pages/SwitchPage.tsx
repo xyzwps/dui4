@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Switch, Typography } from "@nui/ui";
+import { Flex, Switch, Typography } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function SwitchPage() {

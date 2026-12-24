@@ -1,0 +1,11 @@
+[package]
+name = "dui4-gfx"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+dui4-text = { path = "../dui4-text" }
+wgpu = "31"
+winit = "0.30"
+pollster = "1"
+bytemuck = { version = "1", features = ["derive"] }

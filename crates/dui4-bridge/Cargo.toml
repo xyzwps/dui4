@@ -1,0 +1,11 @@
+[package]
+name = "dui4-bridge"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+dui4-core = { path = "../dui4-core" }
+dui4-layout = { path = "../dui4-layout" }
+dui4-widgets = { path = "../dui4-widgets" }
+serde = { version = "1", features = ["derive"] }
+postcard = { version = "1", features = ["use-std"] }

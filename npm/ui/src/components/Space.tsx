@@ -1,7 +1,7 @@
 // Ant Design style Space spacing container.
 
 import type { Element as SolidElement } from "solid-js";
-import type { AlignInput, DimInput, InsetsInput } from "@nui/core/spec";
+import type { AlignInput, DimInput, InsetsInput } from "@dui4/core/spec";
 import { resolveGap, type GapSize } from "../internal";
 
 export interface SpaceProps {

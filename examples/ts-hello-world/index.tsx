@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { mount, theme } from "@nui/solid";
+import { mount, theme } from "@dui4/solid";
 
 function Counter() {
   const [count, setCount] = createSignal(0);
@@ -37,4 +37,4 @@ function Counter() {
   );
 }
 
-mount(Counter, { title: "nui · 计数器（TSX）", width: 900, height: 520 });
+mount(Counter, { title: "dui4 · 计数器（TSX）", width: 900, height: 520 });

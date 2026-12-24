@@ -1,4 +1,4 @@
-import { antdTheme, Flex, Statistic } from "@nui/ui";
+import { antdTheme, Flex, Statistic } from "@dui4/ui";
 import { Panel } from "../components/Panel";
 
 export function StatisticPage() {

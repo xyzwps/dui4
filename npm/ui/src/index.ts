@@ -1,4 +1,4 @@
-// @nui/ui public entry: Ant Design v6 design-language components built on nui primitives.
+// @dui4/ui public entry: Ant Design v6 design-language components built on dui4 primitives.
 
 export { Alert } from "./components/Alert";
 export type { AlertProps, AlertType } from "./components/Alert";
