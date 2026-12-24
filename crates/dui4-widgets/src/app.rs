@@ -7,7 +7,9 @@ use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy};
 use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
-use winit::window::{Theme, Window, WindowId};
+use winit::window::{Icon as WindowIcon, Theme, Window, WindowId};
+#[cfg(windows)]
+use winit::platform::windows::WindowAttributesExtWindows;
 
 use crate::element::Element;
 use crate::runtime::{Key, Modifiers, Runtime, WindowAction};
@@ -35,6 +37,15 @@ impl WindowOptions {
         self.decorations = decorations;
         self
     }
+}
+
+/// The dui4 brand icon embedded into every host window.
+fn window_icon() -> Option<WindowIcon> {
+    let rgba = image::load_from_memory(include_bytes!("../assets/dui4-icon.png"))
+        .ok()?
+        .to_rgba8();
+    let (width, height) = (rgba.width(), rgba.height());
+    WindowIcon::from_rgba(rgba.into_raw(), width, height).ok()
 }
 
 pub(crate) enum HostSignal {
@@ -166,11 +177,18 @@ impl ApplicationHandler<HostSignal> for Runner {
         if self.window.is_some() {
             return;
         }
+        #[cfg(windows)]
+        crate::platform_windows::set_app_id();
+        let icon = window_icon();
         let attrs = Window::default_attributes()
             .with_title(self.title.clone())
             .with_inner_size(LogicalSize::new(self.size.0, self.size.1))
             .with_decorations(self.decorations)
+            .with_window_icon(icon.clone())
             .with_visible(false);
+        // winit maps with_window_icon to ICON_SMALL only; the taskbar reads ICON_BIG.
+        #[cfg(windows)]
+        let attrs = attrs.with_taskbar_icon(icon);
         let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
         #[cfg(windows)]
         if !self.decorations {

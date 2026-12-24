@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "@dui4/router";
-import { antdTheme, Tag } from "@dui4/ui";
+import { antdTheme, Logo, Tag } from "@dui4/ui";
 import { For } from "solid-js";
 import { pageGroups } from "../pages";
 
@@ -12,10 +12,11 @@ export function Sidebar() {
     <view direction="column" width={224} height="100%" background={t().bgContainer}>
       <view direction="column" gap={4} padding={{ top: 18, right: 16, bottom: 14, left: 16 }}>
         <view direction="row" align="center" gap={8}>
+          <Logo size={20} />
           <text fontSize={16} fontWeight={600} color={t().heading} lineHeight={24} wrap={false}>
             dui4 · UI
           </text>
-          <Tag color="primary">alpha.11</Tag>
+          <Tag color="primary">alpha.12</Tag>
         </view>
         <text fontSize={t().fontSizeSM} color={t().textTertiary} lineHeight={t().lineHeightSM}>
           Ant Design Gallery

@@ -3,6 +3,7 @@
 import { type Color, type FontStyleInput, type TextDecorationInput, toRgba } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
+import dui4Logo from "./assets/dui4-logo.png";
 import blackCheckIcon from "./assets/icons/black/check.png";
 import blackCloseIcon from "./assets/icons/black/close.png";
 import blackDownIcon from "./assets/icons/black/down.png";
@@ -28,6 +29,9 @@ import whiteWarningIcon from "./assets/icons/white/warning.png";
 import { antdTheme } from "./theme";
 
 export const transparent: Color = [0, 0, 0, 0];
+
+// Brand logo src, resolved relative to the bundled dist entry like other assets.
+export const DUI4_LOGO_SRC = dui4Logo;
 
 export function withAlpha(color: Color, alpha: number): Color {
   const c = toRgba(color);

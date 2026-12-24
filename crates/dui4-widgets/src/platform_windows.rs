@@ -16,6 +16,7 @@ use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     TrackMouseEvent, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT,
 };
+use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallWindowProcW, DefWindowProcW, GetClientRect, IsZoomed, PostMessageW, SC_MAXIMIZE,
     SC_MINIMIZE, SC_RESTORE, SetWindowLongPtrW, GWLP_WNDPROC, HTBOTTOM, HTBOTTOMLEFT,
@@ -36,6 +37,15 @@ thread_local! {
     static REGIONS: RefCell<Vec<WindowHitRegion>> = const { RefCell::new(Vec::new()) };
     static SCALE: Cell<f32> = const { Cell::new(1.0) };
     static PROXY: RefCell<Option<EventLoopProxy<HostSignal>>> = const { RefCell::new(None) };
+}
+
+/// Without an explicit AppUserModelID the taskbar groups the window under the executable and
+/// shows the exe's (missing) icon; claiming one makes it use the window icon instead.
+/// The id must stay stable per release but be rotated when the icon story changes, because
+/// Explorer caches the taskbar button icon per AppUserModelID.
+pub(crate) fn set_app_id() {
+    let app_id: Vec<u16> = "com.dui4.app\0".encode_utf16().collect();
+    unsafe { SetCurrentProcessExplicitAppUserModelID(app_id.as_ptr()) };
 }
 
 pub(crate) fn install(window: &Window, proxy: EventLoopProxy<HostSignal>) {

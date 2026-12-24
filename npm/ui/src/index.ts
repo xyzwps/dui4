@@ -16,6 +16,8 @@ export type { FlexAlign, FlexJustify, FlexProps } from "./components/Flex";
 export { Flex } from "./components/Flex";
 export type { InputProps, InputSize, InputStatus, TextAreaProps } from "./components/Input";
 export { Input } from "./components/Input";
+export type { LogoProps } from "./components/Logo";
+export { Logo } from "./components/Logo";
 export type { ProgressProps, ProgressStatus } from "./components/Progress";
 export { Progress } from "./components/Progress";
 export type { RadioGroupProps, RadioOption, RadioProps } from "./components/Radio";

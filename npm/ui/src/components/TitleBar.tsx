@@ -1,4 +1,5 @@
 // Ant Design style custom window title bar; pair with `decorations: false` in mount options.
+// Shows the dui4 logo in the brand slot by default; override it via `icon`.
 
 import type { Color } from "@dui4/core/spec";
 import { closeWindow, minimizeWindow, toggleMaximizeWindow, windowMaximized } from "@dui4/solid";
@@ -6,6 +7,7 @@ import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
 import { Icon, Label, transparent } from "../internal";
 import { antdTheme } from "../theme";
+import { Logo } from "./Logo";
 
 export interface TitleBarProps {
   title?: string;
@@ -66,7 +68,7 @@ export function TitleBar(props: TitleBarProps): SolidElement {
           padding={{ top: 0, right: 8, bottom: 0, left: 12 }}
         >
           <view direction="row" align="center" gap={8}>
-            <Show when={props.icon}>{props.icon}</Show>
+            {props.icon ?? <Logo size={16} />}
             <Show when={props.title !== undefined}>
               <Label fontSize={13} color={t().text} fontWeight={500} lineHeight={20} wrap={false}>
                 {props.title}

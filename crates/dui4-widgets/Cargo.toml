@@ -9,11 +9,12 @@ dui4-layout = { path = "../dui4-layout" }
 dui4-text = { path = "../dui4-text" }
 dui4-gfx = { path = "../dui4-gfx" }
 winit = "0.30"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 arboard = "3"
 unicode-segmentation = "1"
 accesskit = "0.25"
 accesskit_winit = "0.34"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
