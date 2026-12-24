@@ -54,17 +54,18 @@ test-solid: build-ts-solid
 test-ui: build-ts-ui
     cd npm/ui && bun test --conditions=browser test
 
-# Bundle an example's JS into target/bundles/<name>.js
+# Bundle an example's JS and assets into target/bundles/<name>/
 bundle name: build-ts-ui build-ts-fetch
-    if [ -f "examples/{{name}}/index.tsx" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.tsx target/bundles/{{name}}.js; elif [ -f "examples/{{name}}/index.ts" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.ts target/bundles/{{name}}.js; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
+    rm -rf "target/bundles/{{name}}"
+    if [ -f "examples/{{name}}/index.tsx" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.tsx target/bundles/{{name}}/index.js; elif [ -f "examples/{{name}}/index.ts" ]; then bun npm/solid/scripts/bundle.ts examples/{{name}}/index.ts target/bundles/{{name}}/index.js; else echo "No example found at examples/{{name}}" >&2; exit 1; fi
 
 # Run an example from examples/ in development mode
 e name: (bundle name)
-    cd "examples/{{name}}" && cargo run --manifest-path ../../Cargo.toml -p dui4-qjs -- ../../target/bundles/{{name}}.js
+    cd "examples/{{name}}" && cargo run --manifest-path ../../Cargo.toml -p dui4-qjs -- ../../target/bundles/{{name}}/index.js
 
-# Package an example into a single native executable (QuickJS runtime + embedded bundle)
+# Package an example into a native executable with its assets next to it
 pack example: (bundle example)
-    cargo run --release -p dui4-qjs -- pack target/bundles/{{example}}.js target/{{example}}.exe
+    cargo run --release -p dui4-qjs -- pack target/bundles/{{example}}/index.js target/{{example}}.exe
 
 # Alias for packing an example
 ec name: (pack name)

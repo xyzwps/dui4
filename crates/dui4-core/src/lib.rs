@@ -55,6 +55,7 @@ pub struct TextContent {
 pub struct ImageContent {
     pub src: String,
     pub fit: ImageFit,
+    pub tint: Option<[f32; 4]>,
 }
 
 #[derive(Clone, Debug)]
@@ -117,11 +118,18 @@ impl Tree {
         id
     }
 
-    pub fn create_image(&mut self, style: Style, src: &str, fit: ImageFit) -> NodeId {
+    pub fn create_image(
+        &mut self,
+        style: Style,
+        src: &str,
+        fit: ImageFit,
+        tint: Option<[f32; 4]>,
+    ) -> NodeId {
         let id = self.create(style);
         self.node_mut(id).image = Some(ImageContent {
             src: src.to_string(),
             fit,
+            tint,
         });
         id
     }
@@ -195,7 +203,7 @@ impl Tree {
         self.engine.mark_dirty(layout_id);
     }
 
-    pub fn set_image_node(&mut self, id: NodeId, src: &str, fit: ImageFit) {
+    pub fn set_image_node(&mut self, id: NodeId, src: &str, fit: ImageFit, tint: Option<[f32; 4]>) {
         {
             let node = self.node_mut(id);
             match &mut node.image {
@@ -205,11 +213,13 @@ impl Tree {
                         img.src.push_str(src);
                     }
                     img.fit = fit;
+                    img.tint = tint;
                 }
                 None => {
                     node.image = Some(ImageContent {
                         src: src.to_string(),
                         fit,
+                        tint,
                     })
                 }
             }
@@ -290,7 +300,7 @@ impl Tree {
     ) {
         let mut texts: HashMap<LayoutId, (String, TextStyle)> = HashMap::new();
         self.collect_texts(root, &mut texts);
-        let mut image_srcs: HashMap<LayoutId, String> = HashMap::new();
+        let mut image_srcs: HashMap<LayoutId, (String, Option<[f32; 4]>)> = HashMap::new();
         self.collect_images(root, &mut image_srcs);
         if self.layout_scale != Some(scale) {
             self.layout_scale = Some(scale);
@@ -299,12 +309,9 @@ impl Tree {
             }
         }
         let mut image_sizes: HashMap<LayoutId, [f32; 2]> = HashMap::new();
-        for (lid, src) in &image_srcs {
-            if let Some(data) = images.load(src) {
-                image_sizes.insert(
-                    *lid,
-                    [data.width as f32 * scale, data.height as f32 * scale],
-                );
+        for (lid, (src, tint)) in &image_srcs {
+            if let Some(data) = images.load(src, *tint) {
+                image_sizes.insert(*lid, [data.width as f32 * scale, data.height as f32 * scale]);
             }
         }
 
@@ -357,10 +364,10 @@ impl Tree {
         }
     }
 
-    fn collect_images(&self, id: NodeId, out: &mut HashMap<LayoutId, String>) {
+    fn collect_images(&self, id: NodeId, out: &mut HashMap<LayoutId, (String, Option<[f32; 4]>)>) {
         let node = self.node(id);
         if let Some(img) = &node.image {
-            out.insert(node.layout_id, img.src.clone());
+            out.insert(node.layout_id, (img.src.clone(), img.tint));
         }
         for &c in &node.children {
             self.collect_images(c, out);
@@ -531,7 +538,7 @@ impl Tree {
             return;
         }
         if let Some(img) = &node.image {
-            images.load(&img.src);
+            images.load(&img.src, img.tint);
         }
         for &c in &node.children {
             self.ensure_image(c, images);
@@ -576,7 +583,7 @@ impl Tree {
         }
         if let Some(img) = &node.image {
             if l.w > 0.0 && l.h > 0.0 {
-                if let Some(data) = images.get(&img.src) {
+                if let Some(data) = images.get(&img.src, img.tint) {
                     frame.push(PaintOp::Image {
                         rect: dui4_gfx::Rect {
                             x: l.x,
@@ -870,7 +877,7 @@ mod tests {
             },
             ..Default::default()
         });
-        let auto = tree.create_image(Style::default(), &src, ImageFit::Contain);
+        let auto = tree.create_image(Style::default(), &src, ImageFit::Contain, None);
         let fixed_w = tree.create_image(
             Style {
                 layout: FlexStyle {
@@ -881,6 +888,7 @@ mod tests {
             },
             &src,
             ImageFit::Cover,
+            None,
         );
         let fixed_h = tree.create_image(
             Style {
@@ -892,11 +900,13 @@ mod tests {
             },
             &src,
             ImageFit::Fill,
+            None,
         );
         let missing = tree.create_image(
             Style::default(),
             &format!("{src}.missing"),
             ImageFit::Contain,
+            None,
         );
         tree.set_children(root, &[auto, fixed_w, fixed_h, missing]);
         tree.layout(root, [400.0, 300.0], &mut tp, &mut images, 1.0);

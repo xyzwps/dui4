@@ -3,7 +3,7 @@
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
-import { Label } from "../internal";
+import { Icon, Label } from "../internal";
 import { type AntdTheme, antdTheme } from "../theme";
 
 export type AlertType = "info" | "success" | "warning" | "error";
@@ -23,25 +23,25 @@ interface AlertPalette {
   background: Color;
   border: Color;
   icon: Color;
-  glyph: string;
 }
 
 function paletteFor(t: AntdTheme, type: AlertType): AlertPalette {
   switch (type) {
     case "success":
-      return { background: t.successBg, border: t.successBorder, icon: t.success, glyph: "✓" };
+      return { background: t.successBg, border: t.successBorder, icon: t.success };
     case "warning":
-      return { background: t.warningBg, border: t.warningBorder, icon: t.warning, glyph: "!" };
+      return { background: t.warningBg, border: t.warningBorder, icon: t.warning };
     case "error":
-      return { background: t.errorBg, border: t.errorBorder, icon: t.error, glyph: "×" };
+      return { background: t.errorBg, border: t.errorBorder, icon: t.error };
     default:
-      return { background: t.infoBg, border: t.infoBorder, icon: t.info, glyph: "i" };
+      return { background: t.infoBg, border: t.infoBorder, icon: t.info };
   }
 }
 
 export function Alert(props: AlertProps): SolidElement {
   const t = () => antdTheme();
-  const palette = () => paletteFor(t(), props.type ?? "info");
+  const type = () => props.type ?? "info";
+  const palette = () => paletteFor(t(), type());
 
   return (
     <view
@@ -58,11 +58,7 @@ export function Alert(props: AlertProps): SolidElement {
     >
       <Show when={props.showIcon}>
         <view height={t().lineHeight} justify="center" align="center">
-          <view width={16} height={16} radius={8} background={palette().icon} justify="center" align="center">
-            <text fontSize={11} color={t().white} fontWeight={700} lineHeight={16} wrap={false}>
-              {palette().glyph}
-            </text>
-          </view>
+          <Icon name={type()} size={16} color={palette().icon} />
         </view>
       </Show>
       <view direction="column" grow={1} gap={4}>

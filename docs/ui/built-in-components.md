@@ -63,8 +63,10 @@ Props: `open`, `anchor`, `placement` (`"below"` / `"above"`, default `"below"`),
 
 ### image
 
-Image node. `src` is a file path; PNG and JPEG files are supported. Core form `Image({ src, ... })`, Solid form `<image src="..." />`.
+Image node. `src` is a PNG or JPEG file path, or an inline PNG data URI (`data:image/png;base64,...`). Relative file paths resolve against the app's asset directory: the directory containing the JS bundle in development, or the executable's directory in a packed app. Core form `Image({ src, ... })`, Solid form `<image src="..." />`.
 
-Props: `src` (required), `width`, `height` (default `"auto"`), `fit` (`"contain"` / `"cover"` / `"fill"`, default `"contain"`).
+Props: `src` (required), `width`, `height` (default `"auto"`), `fit` (`"contain"` / `"cover"` / `"fill"`, default `"contain"`), `tint` (optional color multiplied into every channel at decode time, intended for tinting white alpha masks).
+
+When bundling with Bun, image imports such as `import icon from "./icon.png"` are emitted as raw files next to the JS bundle and evaluate to relative paths; components such as `@dui4/ui` icons use this instead of embedding base64 in JS. The emitted asset files must be shipped with the app: `just pack` copies non-JS files next to the bundle into the executable's directory.
 
 When `width` or `height` is `"auto"`, the intrinsic image pixels are used as the logical size (scaled by the display scale factor), and the other dimension follows the image aspect ratio. `"contain"` fits the whole image inside the box preserving aspect ratio, `"cover"` fills the box and crops overflow while preserving aspect ratio, and `"fill"` stretches the image to the box. A missing or undecodable image logs once to stderr and lays out at `0 × 0` without painting.

@@ -1,6 +1,6 @@
 // TS-side types for the L4 bridge protocol, matching crates/dui4-bridge/src/protocol.rs field by field.
 
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 export interface Insets {
   top: number;
@@ -136,6 +136,7 @@ export interface ImageSpec {
   width: Dim;
   height: Dim;
   fit: ImageFit;
+  tint: Rgba | null;
 }
 
 export type NodeKind =

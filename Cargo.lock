@@ -809,6 +809,7 @@ dependencies = [
 name = "dui4-core"
 version = "0.0.1-alpha.9"
 dependencies = [
+ "base64",
  "dui4-gfx",
  "dui4-layout",
  "dui4-text",

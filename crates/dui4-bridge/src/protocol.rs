@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const PROTOCOL_VERSION: u32 = 8;
+pub const PROTOCOL_VERSION: u32 = 9;
 
 // ---------- Commands: TS → Rust ----------
 
@@ -442,6 +442,7 @@ pub struct ImageSpec {
     pub width: Dim,
     pub height: Dim,
     pub fit: ImageFit,
+    pub tint: Option<Rgba>,
 }
 
 impl Default for ImageSpec {
@@ -451,6 +452,7 @@ impl Default for ImageSpec {
             width: Dim::Auto,
             height: Dim::Auto,
             fit: ImageFit::Contain,
+            tint: None,
         }
     }
 }

@@ -3,7 +3,7 @@
 import type { Color, InsetsInput } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
-import { Label, transparent } from "../internal";
+import { Icon, Label, transparent } from "../internal";
 import { type AntdTheme, antdTheme } from "../theme";
 
 export type TagColor = "default" | "primary" | "success" | "warning" | "error" | "info";
@@ -71,9 +71,7 @@ export function Tag(props: TagProps): SolidElement {
           justify="center"
           onPress={props.onClose}
         >
-          <text fontSize={t().fontSizeSM} color={palette().text} lineHeight={16} wrap={false}>
-            ×
-          </text>
+          <Icon name="close" size={10} color={palette().text} />
         </button>
       </Show>
     </view>

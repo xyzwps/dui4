@@ -3,6 +3,13 @@
 import { type Color, type FontStyleInput, type TextDecorationInput, toRgba } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
+import checkIcon from "./assets/icons/check.png";
+import closeIcon from "./assets/icons/close.png";
+import downIcon from "./assets/icons/down.png";
+import errorIcon from "./assets/icons/error.png";
+import infoIcon from "./assets/icons/info.png";
+import successIcon from "./assets/icons/success.png";
+import warningIcon from "./assets/icons/warning.png";
 import { antdTheme } from "./theme";
 
 export const transparent: Color = [0, 0, 0, 0];
@@ -19,6 +26,32 @@ export function resolveGap(gap: number | GapSize | undefined, fallback: number):
   if (typeof gap === "number") return gap;
   const t = antdTheme();
   return gap === "small" ? t.paddingXS : gap === "middle" ? t.padding : t.paddingLG;
+}
+
+export type IconName = "info" | "success" | "warning" | "error" | "check" | "down" | "close";
+
+export interface IconProps {
+  name: IconName;
+  size: number;
+  color: Color;
+}
+
+const ICON_SRC: Record<IconName, string> = {
+  info: infoIcon,
+  success: successIcon,
+  warning: warningIcon,
+  error: errorIcon,
+  check: checkIcon,
+  down: downIcon,
+  close: closeIcon,
+};
+
+// Icons are monochrome PNG masks tinted at render time so their geometry stays consistent
+// across platforms instead of depending on fallback symbol fonts.
+export function Icon(props: IconProps): SolidElement {
+  const size = () => props.size;
+  const src = () => ICON_SRC[props.name];
+  return <image src={src()} width={size()} height={size()} fit="contain" tint={props.color} />;
 }
 
 export interface LabelProps {

@@ -2,7 +2,7 @@
 
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
-import { Label, transparent } from "../internal";
+import { Icon, Label, transparent } from "../internal";
 import { antdTheme } from "../theme";
 
 export interface CheckboxProps {
@@ -57,9 +57,7 @@ export function Checkbox(props: CheckboxProps): SolidElement {
           align="center"
         >
           <Show when={checked()}>
-            <text fontSize={11} color={checkColor()} fontWeight={700} lineHeight={16} wrap={false}>
-              ✓
-            </text>
+            <Icon name="check" size={12} color={checkColor()} />
           </Show>
         </view>
         <Show when={props.children !== undefined && props.children !== null}>

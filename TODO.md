@@ -16,7 +16,7 @@ This document SHOULD be totally maintained by human beings. AI agent MUST NOT me
 - [x] Radius
 - [x] Native executables
 - [ ] npm/ui has a lot of details to deal with
-     - [ ] weird icons
+     - [x] weird icons
 - [x] sizePx is weird!!
 - [ ] Research router solution
 - [ ] Animation

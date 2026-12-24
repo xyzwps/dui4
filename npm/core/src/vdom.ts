@@ -120,6 +120,7 @@ export interface ImageOptions extends BaseOptions {
   width?: DimInput;
   height?: DimInput;
   fit?: ImageFitInput;
+  tint?: Color;
 }
 
 export interface ButtonOptions extends BaseOptions {
@@ -336,6 +337,7 @@ export function Image(props: ImageOptions): VNode {
     width: toDim(props.width),
     height: toDim(props.height),
     fit: FIT[props.fit ?? "contain"],
+    tint: props.tint ? toRgba(props.tint) : null,
   };
   return makeNode("image", props.key ?? null, props.ref ?? null, spec, []);
 }

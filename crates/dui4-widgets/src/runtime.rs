@@ -1,5 +1,6 @@
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -136,6 +137,12 @@ impl Runtime {
             self.scale = scale;
             self.mark_dirty();
         }
+    }
+
+    /// Resolve relative image file paths against this directory (the app's asset directory).
+    pub fn set_asset_dir(&mut self, dir: impl Into<PathBuf>) {
+        self.images.set_base_dir(dir);
+        self.mark_dirty();
     }
 
     pub fn needs_redraw(&self) -> bool {

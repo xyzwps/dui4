@@ -56,6 +56,7 @@ export interface ImageProps extends BaseProps {
   width?: DimInput;
   height?: DimInput;
   fit?: ImageFitInput;
+  tint?: Color;
 }
 
 export interface ButtonProps extends BaseProps {

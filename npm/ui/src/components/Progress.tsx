@@ -3,6 +3,7 @@
 import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import type { Element as SolidElement } from "solid-js";
 import { Show } from "solid-js";
+import { Icon } from "../internal";
 import { antdTheme } from "../theme";
 
 export type ProgressStatus = "normal" | "active" | "success" | "exception";
@@ -34,9 +35,8 @@ export function Progress(props: ProgressProps): SolidElement {
     if (status() === "exception") return t().error;
     return t().primary;
   };
-  const infoText = () => (status() === "success" ? "✓" : status() === "exception" ? "×" : `${Math.round(clamped())}%`);
   const infoColor = () => (status() === "success" ? t().success : status() === "exception" ? t().error : t().text);
-  const infoWeight = () => (status() === "success" || status() === "exception" ? 600 : 400);
+  const showStatusIcon = () => status() === "success" || status() === "exception";
 
   return (
     <view
@@ -59,15 +59,16 @@ export function Progress(props: ProgressProps): SolidElement {
         </Show>
       </view>
       <Show when={props.showInfo ?? true}>
-        <text
-          fontSize={t().fontSize}
-          color={infoColor()}
-          fontWeight={infoWeight()}
-          lineHeight={t().lineHeight}
-          wrap={false}
+        <Show
+          when={showStatusIcon()}
+          fallback={
+            <text fontSize={t().fontSize} color={infoColor()} lineHeight={t().lineHeight} wrap={false}>
+              {`${Math.round(clamped())}%`}
+            </text>
+          }
         >
-          {infoText()}
-        </text>
+          <Icon name={status() === "success" ? "success" : "error"} size={16} color={infoColor()} />
+        </Show>
       </Show>
     </view>
   );

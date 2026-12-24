@@ -111,6 +111,10 @@
 - [ ] ConfigProvider
 - [ ] Util
 
+## Icons and Assets
+
+`@dui4/ui` keeps its monochrome component icons as raw 32×32 white PNG alpha masks under `npm/ui/src/assets/icons/` and imports them as ESM assets. The built package preserves those imports and ships the PNGs in `dist/assets/icons/`. When an app bundle is built with Bun, the imported icons are emitted as PNG files next to the JS bundle; `dui4-qjs` resolves relative `image` paths against the bundle directory in development and against the executable directory in packed apps, and `just pack` copies the sibling asset files next to the output executable. Consumers packaging apps outside these recipes must ship the emitted PNG files next to the executable; the icons are not embedded as base64 in JS.
+
 ## Theme Tokens
 
 `@dui4/ui` exposes a reactive `AntdTheme` with Ant Design v6 light and dark palettes: brand, success, warning, error, info, and link colors (base/hover/active/bg/border/text), text and background hierarchy, fill and border tokens, typography sizes and line heights, control heights, `borderRadius` scale, and padding scale.

@@ -1,9 +1,10 @@
 import type { SolidNode } from "@dui4/solid";
 import { antdTheme, Flex } from "@dui4/ui";
 import { createSignal, For } from "solid-js";
+import demoImage from "../assets/dui4-demo.png";
 import { Panel } from "../components/Panel";
 
-const imageSrc = "assets/dui4-demo.png";
+const imageSrc = demoImage;
 
 export function PrimitivesPage() {
   const t = () => antdTheme();

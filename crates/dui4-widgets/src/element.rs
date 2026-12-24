@@ -407,6 +407,7 @@ pub struct ImageProps {
     pub width: Length,
     pub height: Length,
     pub fit: ImageFit,
+    pub tint: Option<[f32; 4]>,
 }
 
 impl Default for ImageProps {
@@ -416,6 +417,7 @@ impl Default for ImageProps {
             width: Length::Auto,
             height: Length::Auto,
             fit: ImageFit::Contain,
+            tint: None,
         }
     }
 }
@@ -438,6 +440,11 @@ impl ImageProps {
 
     pub fn fit(mut self, v: ImageFit) -> Self {
         self.fit = v;
+        self
+    }
+
+    pub fn tint(mut self, v: Option<[f32; 4]>) -> Self {
+        self.tint = v;
         self
     }
 }

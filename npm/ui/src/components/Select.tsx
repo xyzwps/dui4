@@ -4,8 +4,7 @@ import type { Color, DimInput, InsetsInput } from "@dui4/core/spec";
 import type { SolidNode } from "@dui4/solid";
 import type { Element as SolidElement } from "solid-js";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { transparent } from "../internal";
-import { type AntdTheme, antdTheme } from "../theme";
+import { Icon, transparent } from "../internal";import { type AntdTheme, antdTheme } from "../theme";
 import type { InputSize, InputStatus } from "./Input";
 
 const MAX_VISIBLE_OPTIONS = 8;
@@ -170,15 +169,11 @@ export function Select(props: SelectProps): SolidElement {
           >
             {displayText()}
           </text>
-          <text
-            fontSize={12}
+          <Icon
+            name="down"
+            size={12}
             color={props.disabled ? t().textDisabled : t().textQuaternary}
-            fontWeight={400}
-            lineHeight={metrics().lineHeight}
-            wrap={false}
-          >
-            ▾
-          </text>
+          />
         </view>
       </button>
       <overlay
@@ -260,15 +255,11 @@ export function Select(props: SelectProps): SolidElement {
                         {option.label}
                       </text>
                       <Show when={isSelected()}>
-                        <text
-                          fontSize={12}
+                        <Icon
+                          name="check"
+                          size={metrics().fontSize}
                           color={isDisabled() ? t().textDisabled : t().primary}
-                          fontWeight={400}
-                          lineHeight={metrics().lineHeight}
-                          wrap={false}
-                        >
-                          ✓
-                        </text>
+                        />
                       </Show>
                     </view>
                   </button>

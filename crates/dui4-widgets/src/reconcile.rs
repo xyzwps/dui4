@@ -224,23 +224,26 @@ impl Runtime {
                     self.tree.update_style(m.node, style);
                 }
                 let changed = match &self.tree.node(m.node).image {
-                    Some(img) => img.src != props.src || img.fit != props.fit,
+                    Some(img) => img.src != props.src || img.fit != props.fit || img.tint != props.tint,
                     None => true,
                 };
                 if changed {
-                    self.tree.set_image_node(m.node, &props.src, props.fit);
+                    self.tree
+                        .set_image_node(m.node, &props.src, props.fit, props.tint);
                 }
                 (m.node, m.node_ref)
             }
             Some(m) => {
                 self.unmount(m);
                 (
-                    self.tree.create_image(style, &props.src, props.fit),
+                    self.tree
+                        .create_image(style, &props.src, props.fit, props.tint),
                     None,
                 )
             }
             None => (
-                self.tree.create_image(style, &props.src, props.fit),
+                self.tree
+                    .create_image(style, &props.src, props.fit, props.tint),
                 None,
             ),
         };

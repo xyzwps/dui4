@@ -2,13 +2,15 @@
 //! The Rust process embeds QuickJS (rquickjs) and evaluates the JS app bundle.
 //! Threading: QuickJS runs on the main thread; a separate `dui4-ui` thread runs the winit event loop + Runtime.
 //! Commands go from the JS thread to the UI thread over an mpsc channel; events queue back for the JS side to pull.
-//! Packaging: `dui4-qjs pack <bundle.js> <output>` appends the bundle to a copy of this executable. At startup the runtime
-//! checks its own executable for that trailer first and otherwise reads the bundle path given on the command line.
+//! Packaging: `dui4-qjs pack <bundle.js> <output>` appends the bundle to a copy of this executable and copies non-JS
+//! sibling files next to the output as assets. At startup the runtime checks its own executable for that trailer first
+//! and otherwise reads the bundle path given on the command line; relative image paths resolve against the bundle
+//! directory or the executable's directory.
 
 use std::collections::VecDeque;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, OnceLock};
@@ -46,6 +48,7 @@ static QUEUE: OnceLock<Mutex<VecDeque<Vec<u8>>>> = OnceLock::new();
 static NOTIFY: OnceLock<Mutex<Option<Sender<()>>>> = OnceLock::new();
 static STOPPING: AtomicBool = AtomicBool::new(false);
 static SYSTEM_FONTS: OnceLock<Vec<String>> = OnceLock::new();
+static ASSET_DIR: OnceLock<PathBuf> = OnceLock::new();
 
 fn queue() -> &'static Mutex<VecDeque<Vec<u8>>> {
     QUEUE.get_or_init(|| Mutex::new(VecDeque::new()))
@@ -125,7 +128,10 @@ fn ui_thread(
     ready: Sender<Result<(Notify, Notify), String>>,
 ) {
     let bridge = Bridge::new();
-    let runtime = bridge.runtime();
+    let mut runtime = bridge.runtime();
+    if let Some(dir) = ASSET_DIR.get() {
+        runtime.set_asset_dir(dir.clone());
+    }
     let hooks = RuntimeHooks {
         ready: Some(ready),
         wake: None,
@@ -362,16 +368,73 @@ fn executable_bytes() -> Result<Vec<u8>, String> {
     fs::read(&exe).map_err(|err| format!("cannot read {}: {err}", exe.display()))
 }
 
-fn load_bundle(arg: Option<&str>) -> Result<String, String> {
+fn asset_dir_for(path: &Path) -> Option<PathBuf> {
+    let dir = path.parent().filter(|p| !p.as_os_str().is_empty())?;
+    if dir.is_absolute() {
+        Some(dir.to_path_buf())
+    } else {
+        std::env::current_dir().ok().map(|cwd| cwd.join(dir))
+    }
+}
+
+fn load_bundle(arg: Option<&str>) -> Result<(String, Option<PathBuf>), String> {
     let self_bytes = executable_bytes()?;
-    let bundle = if let Some((_, embedded)) = split_embedded(&self_bytes) {
-        embedded.to_vec()
+    let (bundle, asset_dir) = if let Some((_, embedded)) = split_embedded(&self_bytes) {
+        let dir = std::env::current_exe()
+            .ok()
+            .and_then(|exe| asset_dir_for(&exe));
+        (embedded.to_vec(), dir)
     } else if let Some(path) = arg {
-        fs::read(path).map_err(|err| format!("cannot read bundle {path}: {err}"))?
+        let path = Path::new(path);
+        let bytes = fs::read(path)
+            .map_err(|err| format!("cannot read bundle {}: {err}", path.display()))?;
+        (bytes, asset_dir_for(path))
     } else {
         return Err(usage());
     };
-    String::from_utf8(bundle).map_err(|err| format!("bundle is not valid UTF-8: {err}"))
+    let bundle =
+        String::from_utf8(bundle).map_err(|err| format!("bundle is not valid UTF-8: {err}"))?;
+    Ok((bundle, asset_dir))
+}
+
+fn copy_bundle_assets(bundle_path: &Path, out_path: &Path) -> Result<(), String> {
+    let Some(src_dir) = bundle_path.parent().filter(|p| !p.as_os_str().is_empty()) else {
+        return Ok(());
+    };
+    let dst_dir = match out_path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    if src_dir == dst_dir {
+        return Ok(());
+    }
+    let entries = match fs::read_dir(src_dir) {
+        Ok(entries) => entries,
+        Err(_) => return Ok(()),
+    };
+    for entry in entries {
+        let entry = entry.map_err(|err| format!("cannot read {}: {err}", src_dir.display()))?;
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let is_js = path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("js"));
+        if is_js {
+            continue;
+        }
+        let dest = dst_dir.join(entry.file_name());
+        fs::copy(&path, &dest).map_err(|err| {
+            format!(
+                "cannot copy {} to {}: {err}",
+                path.display(),
+                dest.display()
+            )
+        })?;
+    }
+    Ok(())
 }
 
 fn pack(bundle_path: &Path, out_path: &Path) -> Result<(), String> {
@@ -400,7 +463,7 @@ fn pack(bundle_path: &Path, out_path: &Path) -> Result<(), String> {
             let _ = fs::set_permissions(out_path, perm);
         }
     }
-    Ok(())
+    copy_bundle_assets(bundle_path, out_path)
 }
 
 fn run_bundle(bundle: &str) -> Result<(), String> {
@@ -468,7 +531,10 @@ fn real_main() -> Result<(), String> {
     if args.len() > 2 {
         return Err(usage());
     }
-    let bundle = load_bundle(args.get(1).map(String::as_str))?;
+    let (bundle, asset_dir) = load_bundle(args.get(1).map(String::as_str))?;
+    if let Some(dir) = asset_dir {
+        let _ = ASSET_DIR.set(dir);
+    }
     run_bundle(&bundle)
 }
 

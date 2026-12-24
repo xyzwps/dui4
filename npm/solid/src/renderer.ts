@@ -454,6 +454,7 @@ export function createSolidRenderer(options: { sink: RendererSink }): SolidRende
           width: toDim(p.width as DimInput | undefined),
           height: toDim(p.height as DimInput | undefined),
           fit: FIT[(p.fit as ImageFitInput | undefined) ?? "contain"],
+          tint: p.tint ? toRgba(p.tint as Color) : null,
         };
         return { type: "image", spec };
       }

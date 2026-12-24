@@ -408,6 +408,7 @@ fn image_props(s: &ImageSpec) -> ImageProps {
             ProtoImageFit::Cover => WidgetImageFit::Cover,
             ProtoImageFit::Fill => WidgetImageFit::Fill,
         })
+        .tint(s.tint.map(rgba_f32))
 }
 
 fn widget_font_style(s: ProtoFontStyle) -> WidgetFontStyle {
